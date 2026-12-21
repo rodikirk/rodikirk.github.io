@@ -1,6 +1,7 @@
 // 2. record: the bio is the groove. Spin it to scratch a loop; the motor pulls it back to speed.
 let widths = [], total = 0, R, node = null, loopBuf = null;
 let angle = 0, omega = 0, motorOn = true, grab = null;
+let rkDeck = null, rkRate = null;
 const TS = 15, BPM = 92;
 const BASE = () => (33.333 / 60) * Math.PI * 2 / 60; // rad per frame at 33 rpm, 60fps
 
@@ -96,9 +97,23 @@ async function startDeck() {
     node = scriptDeck(ctx); // file:// pages can't load blob worklets
   }
   const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 9000; lp.Q.value = 2;
-  node.connect(lp).connect(Audio.dest(0.15));
+  // Old sound: this page's own player, heard only when the switch is on the old engine.
+  node.gate = ctx.createGain(); node.gate.gain.value = Audio.engine === "old" ? 1 : 0;
+  node.connect(lp).connect(node.gate).connect(AudioOld.dest(0.15));
   node.lp = lp;
   node.port.postMessage({ buf: loopBuf.getChannelData(0) });
+  // New sound: the same loop as a record on rk-sound's turntable deck.
+  if (AudioNew && AudioNew.rk) {
+    const rk = AudioNew.rk;
+    rk.loadSample("rk-record", loopBuf).then(() => {
+      rk.deck().level(Audio.engine === "new" ? 1 : 0).load("rk-record");
+      rkDeck = rk.deck();
+    }).catch((e) => console.warn(e));
+  }
+  Audio.onengine = (name) => {
+    if (node && node.gate) node.gate.gain.setTargetAtTime(name === "old" ? 1 : 0, ctx.currentTime, 0.01);
+    if (rkDeck) rkDeck.level(name === "new" ? 1 : 0);
+  };
 }
 
 function draw() {
@@ -118,6 +133,8 @@ function draw() {
     node.port.postMessage({ rate });
     node.lp.frequency.value = 400 + 8600 * constrain(abs(rate), 0, 1);
   }
+  // The engine's deck follows the same hand. Only told when the speed changes, and only once it is running.
+  if (rkDeck && AudioNew.running && abs(rate - rkRate) > 0.0005) { rkDeck.scratch(rate); rkRate = rate; }
 
   push(); translate(cx, cy); rotate(angle);
   noFill(); stroke(theme().fg); strokeWeight(1);

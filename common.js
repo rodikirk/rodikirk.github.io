@@ -164,7 +164,7 @@ const Audio = {
       return localStorage.getItem("rk-engine") === "old" ? "old" : "new";
     } catch (e) { return "new"; }
   })(),
-  _dests: new Map(),
+  _dests: new Map(), onengine: null,
   get _a() { return this.engine === "new" ? AudioNew : AudioOld; },
   get ctx() { return AudioOld.ctx; },
   get muted() { return AudioOld.muted; },
@@ -180,6 +180,7 @@ const Audio = {
     this.engine = name === "new" && AudioNew ? "new" : "old";
     try { localStorage.setItem("rk-engine", this.engine); } catch (e) {}
     for (const d of this._dests.values()) this._route(d);
+    if (this.onengine) this.onengine(this.engine);
     soundSwitch.update();
   },
   now() { return AudioOld.now(); },
