@@ -1,7 +1,6 @@
 // 2. record: the bio is the groove. Spin it to scratch a loop; the motor pulls it back to speed.
-let widths = [], total = 0, R, node = null, loopBuf = null;
+let widths = [], total = 0, R, deck = null, sentRate = null;
 let angle = 0, omega = 0, motorOn = true, grab = null;
-let rkDeck = null, rkRate = null;
 const TS = 15, BPM = 92;
 const BASE = () => (33.333 / 60) * Math.PI * 2 / 60; // rad per frame at 33 rpm, 60fps
 
@@ -47,73 +46,17 @@ async function makeLoop(ctx) {
   return off.startRendering();
 }
 
-// Variable-rate (incl. reverse) buffer player, as an AudioWorklet from a blob.
-const WORKLET = `
-class Deck extends AudioWorkletProcessor {
-  constructor() { super(); this.buf = null; this.pos = 0; this.rate = 1; this.target = 1;
-    this.port.onmessage = (e) => { if (e.data.buf) this.buf = e.data.buf; if ('rate' in e.data) this.target = e.data.rate; }; }
-  process(_, outputs) {
-    const out = outputs[0][0]; if (!this.buf) return true; const b = this.buf, n = b.length;
-    for (let i = 0; i < out.length; i++) {
-      this.rate += (this.target - this.rate) * 0.004;
-      let p = this.pos % n; if (p < 0) p += n;
-      const i0 = Math.floor(p), f = p - i0;
-      out[i] = (b[i0] * (1 - f) + b[(i0 + 1) % n] * f) * Math.min(1, Math.abs(this.rate) * 1.5);
-      this.pos += this.rate;
-    }
-    return true;
-  }
-}
-registerProcessor('deck', Deck);`;
-
-// Same deck on the main thread, with a port-shaped shim so the rest of the code doesn't care.
-function scriptDeck(ctx) {
-  const sp = ctx.createScriptProcessor(512, 0, 1);
-  const st = { buf: null, pos: 0, rate: 1, target: 1 };
-  sp.port = { postMessage: (m) => { if (m.buf) st.buf = m.buf; if ("rate" in m) st.target = m.rate; } };
-  sp.onaudioprocess = (e) => {
-    const out = e.outputBuffer.getChannelData(0), b = st.buf; if (!b) return out.fill(0);
-    const n = b.length;
-    for (let i = 0; i < out.length; i++) {
-      st.rate += (st.target - st.rate) * 0.004;
-      let p = st.pos % n; if (p < 0) p += n;
-      const i0 = Math.floor(p), f = p - i0;
-      out[i] = (b[i0] * (1 - f) + b[(i0 + 1) % n] * f) * Math.min(1, Math.abs(st.rate) * 1.5);
-      st.pos += st.rate;
-    }
-  };
-  return sp;
-}
-
+// The loop goes on rk-sound's turntable deck as a record; the hand (or the motor) sets its speed.
 async function startDeck() {
-  const ctx = Audio.unlock(); if (node || !ctx) return;
-  node = "pending";
-  loopBuf = await makeLoop(ctx);
-  { const d = loopBuf.getChannelData(0); let m = 0; for (const v of d) m = Math.max(m, Math.abs(v)); for (let i = 0; i < d.length; i++) d[i] *= 0.7 / m; }
+  const ctx = Audio.unlock(); if (deck || !ctx) return;
+  deck = "pending";
   try {
-    await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET], { type: "application/javascript" })));
-    node = new AudioWorkletNode(ctx, "deck", { outputChannelCount: [1] });
-  } catch (e) {
-    node = scriptDeck(ctx); // file:// pages can't load blob worklets
-  }
-  const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 9000; lp.Q.value = 2;
-  // Old sound: this page's own player, heard only when the switch is on the old engine.
-  node.gate = ctx.createGain(); node.gate.gain.value = Audio.engine === "old" ? 1 : 0;
-  node.connect(lp).connect(node.gate).connect(AudioOld.dest(0.15));
-  node.lp = lp;
-  node.port.postMessage({ buf: loopBuf.getChannelData(0) });
-  // New sound: the same loop as a record on rk-sound's turntable deck.
-  if (AudioNew && AudioNew.rk) {
-    const rk = AudioNew.rk;
-    rk.loadSample("rk-record", loopBuf).then(() => {
-      rk.deck().level(Audio.engine === "new" ? 1 : 0).load("rk-record");
-      rkDeck = rk.deck();
-    }).catch((e) => console.warn(e));
-  }
-  Audio.onengine = (name) => {
-    if (node && node.gate) node.gate.gain.setTargetAtTime(name === "old" ? 1 : 0, ctx.currentTime, 0.01);
-    if (rkDeck) rkDeck.level(name === "new" ? 1 : 0);
-  };
+    const loop = await makeLoop(ctx);
+    { const d = loop.getChannelData(0); let m = 0; for (const v of d) m = Math.max(m, Math.abs(v)); for (let i = 0; i < d.length; i++) d[i] *= 0.7 / m; }
+    await Audio.rk.loadSample("rk-record", loop);
+    Audio.deck.load("rk-record");
+    deck = Audio.deck;
+  } catch (e) { deck = null; console.warn(e); }
 }
 
 function draw() {
@@ -129,12 +72,8 @@ function draw() {
     angle += omega;
   }
   const rate = omega / BASE();
-  if (node && node.port) {
-    node.port.postMessage({ rate });
-    node.lp.frequency.value = 400 + 8600 * constrain(abs(rate), 0, 1);
-  }
-  // The engine's deck follows the same hand. Only told when the speed changes, and only once it is running.
-  if (rkDeck && AudioNew.running && abs(rate - rkRate) > 0.0005) { rkDeck.scratch(rate); rkRate = rate; }
+  // Tell the deck only when the speed changes, and only once sound is running.
+  if (deck && deck.scratch && Audio.running && abs(rate - sentRate) > 0.0005) { deck.scratch(rate); sentRate = rate; }
 
   push(); translate(cx, cy); rotate(angle);
   noFill(); stroke(theme().fg); strokeWeight(1);

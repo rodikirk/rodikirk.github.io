@@ -7,3 +7,5 @@ Use only rk-design tokens, type styles and parts. No new colours, fonts, radii, 
 Run rk-design's avoid list (rules/avoid.json) over any new styles before calling UI work done.
 
 The sub pages are built: edit `content.json`, run `python3 _build_subpages.py`. See README.md.
+
+Sound: every widget plays through rk-sound (~/dev/rk-sound). `rk-sound/` holds a copy of its web build (`make web`, then copy `rk-sound.global.js`, `rk-processor.js`, `rk-sound.wasm` from `web/dist/`). `common.js` sets it up as `Audio`; the widget voices are defined in rk-sound's `web/src/rk-compat.js`. Sound needs a web server (not file://).

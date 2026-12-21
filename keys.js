@@ -37,13 +37,7 @@ function playKey(k, vel = 0.8, live = true) {
   return true;
 }
 
-function tom(f, vel) {
-  if (!Audio.ctx || Audio.tom(f, vel)) return; const ctx = Audio.ctx, t = ctx.currentTime, out = Audio.dest(0.25);
-  const o = ctx.createOscillator(), g = ctx.createGain();
-  o.frequency.setValueAtTime(f * 1.6, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.08);
-  g.gain.setValueAtTime(vel * 0.8, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
-  o.connect(g).connect(out); o.start(t); o.stop(t + 0.55);
-}
+function tom(f, vel) { Audio.tom(f, vel); }
 
 function spawn(k, r, c, live) {
   const seed = k.charCodeAt(0);
