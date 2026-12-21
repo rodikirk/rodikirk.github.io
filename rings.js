@@ -22,7 +22,7 @@ const LEFT = ["r", "o", "d", "i"], RIGHT = ["k", "r", "i", "k"];  // index 0 = o
 // two notes shrinks as the rings do: a fifth (D A), a fourth (C F), a third (G B), a second (D E).
 const NOTES = [[38, 45], [48, 53], [55, 59], [62, 64]];
 const HOLD_AFTER = 0.22;               // seconds a still finger rests on a ring before it starts to brake
-const BRAKE = 1.6;                     // how fast a held ring slows (per second)
+const BRAKE = 2.2;                     // how fast a held ring slows (per second)
 
 // rk-sound: one strip per ring (1 to 4), each with its own tape deck for the hold.
 RK_SOUND_OPTIONS.strips = 5; RK_SOUND_OPTIONS.stripDecks = [1, 2, 3, 4]; RK_SOUND_OPTIONS.deckSeconds = 2;
@@ -100,7 +100,7 @@ function lockTo(g, index, t, ease = 3) { g.P = RATES[index]; g.off = freePhase(g
 function startHold(g) { g.held = true; g.tape = 1; g.sentTape = 1; }
 function endHold(g, t) {
   g.held = false; g.tape = 1; g.sentTape = 1;
-  const rk = sound(); if (rk && Audio.running) rk.deck(g.i + 1).start(0.35);   // the motor pulls the sound back up to pitch
+  const rk = sound(); if (rk && Audio.running) rk.deck(g.i + 1).start(0.25);   // the motor pulls the sound back up to pitch
   if (!g.P) return;
   if (abs(g.omega) < 0.5 * lockSpeed(RATES[0])) { g.P = 0; return; }           // held nearly to a stop: let it coast out
   lockTo(g, rateFor(abs(g.omega)), t);
@@ -262,9 +262,9 @@ function release() {
           // From rest, or turned round: it winds up to speed, and the ring's sound winds up with it
           // (its tape deck starts slow and the motor pulls it up to pitch).
           g.omega = dir * lockSpeed(RATES[index]) * 0.5;
-          if (rk && Audio.running) { const at = rk.now() + 0.01; rk.deck(g.i + 1).scratch(0.6, at).start(0.5, at + 0.05); }
+          if (rk && Audio.running) { const at = rk.now() + 0.01; rk.deck(g.i + 1).scratch(0.6, at).start(0.35, at + 0.05); }
         }
-        g.dir = dir; lockTo(g, index, now(), 1.2);
+        g.dir = dir; lockTo(g, index, now(), 1.8);
         ringPluck(g, grab.p.phi, 0.6, rk ? rk.now() + 0.03 : undefined, tune);
       } else ringPluck(g, grab.p.phi, 0.6);
       played = true;
