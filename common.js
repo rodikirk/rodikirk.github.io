@@ -24,8 +24,10 @@ function scaleFreq(step, base = 146.83) { // D3
 // finger lifting does. So the first strum on a phone happens before audio may run. Notes asked for in
 // that gap are kept and replayed, with their rhythm, the moment audio starts: the first gesture still
 // sounds, just a beat late on phones.
+// AudioOld is the site's own Web Audio sound. AudioNew is rk-sound (rk-sound/), with the same calls.
+// Audio, further down, passes each call to whichever one the "new engine" switch picks.
 const WHEN_ARG = { bell: 4, kick: 1, hat: 2, clap: 1, pluck: 4 };
-const Audio = {
+const AudioOld = {
   ctx: null, out: null, send: null, _missed: [],
   muted: (() => { try { return localStorage.getItem("rk-muted") === "1"; } catch (e) { return false; } })(),
   get running() { return !!this.ctx && this.ctx.state === "running"; },
@@ -147,6 +149,66 @@ const Audio = {
   },
 };
 
+// rk-sound, on the same AudioContext as the old sound so the two can be swapped mid-note.
+const RK_SOUND_OPTIONS = { baseUrl: "rk-sound/" };
+const AudioNew = typeof rkWidgetAudio === "function" ? rkWidgetAudio(RK_SOUND_OPTIONS) : null;
+if (AudioNew) AudioNew.onchange = () => soundSwitch.update();
+
+// Preview switch between the two. Default is the new engine; ?engine=old or the switch in the set bar changes it.
+const Audio = {
+  engine: (() => {
+    if (!AudioNew) return "old";
+    try {
+      const q = new URLSearchParams(location.search).get("engine");
+      if (q === "old" || q === "new") { localStorage.setItem("rk-engine", q); return q; }
+      return localStorage.getItem("rk-engine") === "old" ? "old" : "new";
+    } catch (e) { return "new"; }
+  })(),
+  _dests: new Map(),
+  get _a() { return this.engine === "new" ? AudioNew : AudioOld; },
+  get ctx() { return AudioOld.ctx; },
+  get muted() { return AudioOld.muted; },
+  get running() { return this._a.running; },
+  get on() { return this._a.on; },
+  unlock() {
+    const ctx = AudioOld.unlock();
+    if (AudioNew) { RK_SOUND_OPTIONS.context = ctx; try { AudioNew.unlock(); } catch (e) { console.warn(e); } }
+    return ctx;
+  },
+  setMuted(m) { AudioOld.setMuted(m); if (AudioNew) AudioNew.setMuted(m); },
+  setEngine(name) {
+    this.engine = name === "new" && AudioNew ? "new" : "old";
+    try { localStorage.setItem("rk-engine", this.engine); } catch (e) {}
+    for (const d of this._dests.values()) this._route(d);
+    soundSwitch.update();
+  },
+  now() { return AudioOld.now(); },
+  noise(seconds) { return AudioOld.noise(seconds); },
+  // A node for a widget's own sources (the record, the old tom). It feeds both engines; only the chosen one is open.
+  dest(wet = 0.3) {
+    const ctx = AudioOld.ctx; let d = this._dests.get(wet);
+    if (!d) {
+      d = { in: ctx.createGain(), old: ctx.createGain(), neu: AudioNew && AudioNew.rk ? ctx.createGain() : null };
+      d.in.connect(d.old).connect(AudioOld.dest(wet));
+      if (d.neu) d.in.connect(d.neu).connect(AudioNew.dest(wet));
+      this._dests.set(wet, d); this._route(d);
+    }
+    const g = ctx.createGain(); g.connect(d.in); return g;
+  },
+  _route(d) {
+    const t = AudioOld.ctx.currentTime, neu = this.engine === "new" && !!d.neu;
+    d.old.gain.setTargetAtTime(neu ? 0 : 1, t, 0.01);
+    if (d.neu) d.neu.gain.setTargetAtTime(neu ? 1 : 0, t, 0.01);
+  },
+  bell(...a) { this._a.bell(...a); },
+  kick(...a) { this._a.kick(...a); },
+  hat(...a) { this._a.hat(...a); },
+  clap(...a) { this._a.clap(...a); },
+  pluck(...a) { this._a.pluck(...a); },
+  // The new engine has the keys page's tom built in. Returns false when the page should play its own.
+  tom(freq, vel) { if (this.engine !== "new") return false; AudioNew.tom(freq, vel); return true; },
+};
+
 // Start audio from any gesture the browser accepts: mouse press, finger lift, key press.
 for (const type of ["pointerdown", "pointerup", "touchend", "keydown"]) window.addEventListener(type, () => Audio.unlock(), { capture: true });
 // iPhone: treat the page as media playback, so the silent switch doesn't mute it (Safari 17+).
@@ -156,19 +218,29 @@ try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } ca
 const soundSwitch = {
   el: null, shownOn: false,
   mount(parent) {
-    const l = document.createElement("label"); l.className = "sound";
+    const l = document.createElement("label");
     l.innerHTML = '<span>sound</span><input type="checkbox" role="switch" class="rk-switch">';
     const b = l.querySelector("input");
     b.addEventListener("change", () => {
       if (!b.checked) Audio.setMuted(true);
       else { Audio.unlock(); Audio.setMuted(false); }
     });
-    parent.appendChild(l); this.el = b; this.update();
+    const box = document.createElement("div"); box.className = "switches";
+    if (AudioNew) {
+      // Preview only: flips between the site's old sound and rk-sound.
+      const n = document.createElement("label");
+      n.innerHTML = '<span>new engine</span><input type="checkbox" role="switch" class="rk-switch">';
+      this.engineEl = n.querySelector("input");
+      this.engineEl.addEventListener("change", () => Audio.setEngine(this.engineEl.checked ? "new" : "old"));
+      box.appendChild(n);
+    }
+    box.appendChild(l); parent.appendChild(box); this.el = b; this.update();
   },
   update() {
     if (!this.el) return;
     this.shownOn = Audio.on;
     this.el.checked = this.shownOn;
+    if (this.engineEl) this.engineEl.checked = Audio.engine === "new";
   },
 };
 

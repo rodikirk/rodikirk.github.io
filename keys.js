@@ -38,7 +38,7 @@ function playKey(k, vel = 0.8, live = true) {
 }
 
 function tom(f, vel) {
-  if (!Audio.ctx) return; const ctx = Audio.ctx, t = ctx.currentTime, out = Audio.dest(0.25);
+  if (!Audio.ctx || Audio.tom(f, vel)) return; const ctx = Audio.ctx, t = ctx.currentTime, out = Audio.dest(0.25);
   const o = ctx.createOscillator(), g = ctx.createGain();
   o.frequency.setValueAtTime(f * 1.6, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.08);
   g.gain.setValueAtTime(vel * 0.8, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
