@@ -91,7 +91,7 @@ function land(s) {
 }
 
 // --- input (pointer events, so one tap is one event on phones) ---
-function onUI(e) { return e.target.closest && e.target.closest("a, header, .set"); }
+function onUI(e) { return e.target.closest && e.target.closest("a, header, .set, .fieldbtn"); }
 window.addEventListener("pointerdown", (e) => {
   if (onUI(e) || !ball) return;
   if (dist(e.clientX, e.clientY, ball.x, ball.y) > ball.r + 40) return;
@@ -130,7 +130,7 @@ function draw() {
   b.sv += -0.25 * b.squash; b.sv *= 0.78; b.squash += b.sv;
 
   // printed letters
-  textFont("Newsreader"); textAlign(CENTER, CENTER); noStroke();
+  textFont("Besley"); textAlign(CENTER, CENTER); noStroke();
   for (const s of stamps) {
     const age = (millis() - s.t0) / 1000, a = s === stamps[stamps.length - 1] ? max(0.5, 1 - age / 4) : max(0, 0.9 - age / 3);
     if (a <= 0) continue;
@@ -156,7 +156,7 @@ function draw() {
     rect(gx + i * cw + 2, gy, cw - 4, 8, 1);
     if (cur >= 0 && cur % 16 === i) { drawingContext.globalAlpha = 1; line(gx + i * cw + 2, gy + 12, gx + (i + 1) * cw - 2, gy + 12); }
   }
-  drawingContext.globalAlpha = 0.7; noStroke(); fill(theme().fg); textFont("IBM Plex Mono"); textSize(11); textAlign(LEFT, CENTER);
+  drawingContext.globalAlpha = 0.7; noStroke(); fill(theme().fg); textFont("Archivo"); textSize(11); textAlign(LEFT, CENTER);
   text(mode === "fly" ? `${bpm} bpm` : thrown ? "throw again" : "throw it", gx + 16 * cw + 10, gy + 4);
   drawingContext.globalAlpha = 1;
 }

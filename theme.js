@@ -1,36 +1,36 @@
-// Site-wide colour theme: one palette for every page, remembered as you move between pages,
-// and drawn into the favicon so the tab shifts colour with the site.
-var THEMES = [
-  { bg: "#1a1916", fg: "#faf8f4" },
-  { bg: "#b4452e", fg: "#faf8f4" },
-  { bg: "#e8b23a", fg: "#1a1916" },
-  { bg: "#2f5d50", fg: "#faf8f4" },
-  { bg: "#2a3fd1", fg: "#faf8f4" },
-  { bg: "#f2a7c3", fg: "#2a0d18" },
-  { bg: "#faf8f4", fg: "#1a1916" },
-];
+// The field of colour, from rk-design (rk/rk.css holds every colour; nothing is written here).
+// A plain script, loaded in the head after rk.css, so the page is in the right field before it paints
+// and the sketches can ask for colours while they draw: theme().bg, theme().fg, nextTheme().
+var FIELDS = ["ink", "clay", "ochre", "bush", "blue", "pink", "cream", "sand"];
+var HOME_FIELD = "ochre";
 let themeIndex = (() => {
-  try { const i = parseInt(localStorage.getItem("rk-theme"), 10); return i >= 0 && i < THEMES.length ? i : 0; } catch (e) { return 0; }
+  try {
+    const name = localStorage.getItem("rk-field"); if (FIELDS.includes(name)) return FIELDS.indexOf(name);
+    const old = parseInt(localStorage.getItem("rk-theme"), 10); if (old >= 0 && old < 7) return old;   // a returning visitor keeps their colour
+  } catch (e) {}
+  return FIELDS.indexOf(HOME_FIELD);
 })();
+document.documentElement.setAttribute("data-rk-field", FIELDS[themeIndex]);
+
+// Colours are read back from the stylesheet, once per field.
+function readField(name) {
+  const probe = document.createElement("i"); probe.setAttribute("data-rk-field", name); probe.hidden = true; document.documentElement.appendChild(probe);
+  const cs = getComputedStyle(probe), v = (k) => cs.getPropertyValue("--rk-" + k).trim();
+  const f = { name, bg: v("ground"), fg: v("ink"), spot: v("spot"), dim: v("dim"), line: v("line") }; probe.remove(); return f;
+}
+var THEMES = FIELDS.map((n) => null);
+for (let i = 0; i < FIELDS.length; i++) Object.defineProperty(THEMES, i, { get() { return (this["_" + i] ||= readField(FIELDS[i])); } });
 const theme = () => THEMES[themeIndex];
 
-// Favicon: three strings, the middle one plucked.
-function iconSVG(t) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${t.bg}"/>` +
-    `<g fill="none" stroke="${t.fg}" stroke-width="5" stroke-linecap="round"><path d="M13 19H51"/><path d="M13 32Q32 45 51 32"/><path d="M13 45H51"/></g></svg>`;
-}
-
-function applyTheme() {
-  const t = theme(), root = document.documentElement.style;
-  root.setProperty("--bg", t.bg); root.setProperty("--fg", t.fg);
-  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute("content", t.bg);
-  const icon = document.querySelector('link[rel="icon"][type="image/svg+xml"]');
-  if (icon) icon.href = "data:image/svg+xml," + encodeURIComponent(iconSVG(t));
-}
 function setTheme(i) {
-  themeIndex = ((i % THEMES.length) + THEMES.length) % THEMES.length;
-  try { localStorage.setItem("rk-theme", themeIndex); } catch (e) {}
-  applyTheme();
+  themeIndex = ((i % FIELDS.length) + FIELDS.length) % FIELDS.length;
+  const name = FIELDS[themeIndex];
+  if (window.RKField) window.RKField.set(name);   // also redraws the favicon and the browser bar
+  else { document.documentElement.setAttribute("data-rk-field", name); try { localStorage.setItem("rk-field", name); } catch (e) {} }
 }
 function nextTheme() { setTheme(themeIndex + 1); }
-applyTheme();
+document.addEventListener("rk-field", (e) => { const i = FIELDS.indexOf(e.detail.name); if (i >= 0) themeIndex = i; });
+// The field button (the mark, top left of every page) steps to the next colour.
+document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest(".fieldbtn")) nextTheme(); });
+// Canvas text needs the fonts loaded before it draws.
+if (document.fonts) { document.fonts.load('900 40px "Besley"'); document.fonts.load('500 40px "Besley"'); document.fonts.load('600 12px "Archivo"'); }

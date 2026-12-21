@@ -23,20 +23,24 @@ pages = content["pages"]
 names = list(pages)
 
 for slug, d in pages.items():
-    crumbs = " ".join(
+    doors = "".join(
         '<a href="../%s/"%s>%s</a>' % (s, ' aria-current="page"' if s == slug else "", s) for s in names)
     items = []
     for it in d["items"]:
         link = it.get("link") or {}
-        a = f'\n      <a class="go" href="{E(link["href"])}">{E(link["label"])}</a>' if link.get("href") else ""
-        items.append(f'''  <li class="item">
+        # The arrow is a drawn symbol now, so a typed one at the end of a label is dropped.
+        label = re.sub(r"\s*→\s*$", "", link.get("label", ""))
+        a = (f'\n      <a class="rk-link" href="{E(link["href"])}">{E(label)} <rk-symbol name="arrow-right"></rk-symbol></a>'
+             if link.get("href") else "")
+        items.append(f"""  <li class="rk-item">
     <img src="../assets/thumbs/{E(it["thumb"])}" alt="{E(it.get("alt", ""))}" width="128" height="128" loading="lazy">
-    <div class="body">
-      <div class="head"><h2>{E(it["title"])}</h2><div class="meta">{E(it["role"])}</div></div>
+    <div class="rk-item__body">
+      <div class="rk-item__head"><h2>{E(it["title"])}</h2><div class="rk-label rk-dim">{E(it["role"])}</div></div>
       <p>{rich(it["body"])}</p>{a}
     </div>
-  </li>''')
-    out = f'''<!doctype html>
+  </li>""")
+    string = "\n  <li><rk-string></rk-string></li>\n"
+    out = f"""<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -44,29 +48,36 @@ for slug, d in pages.items():
 <title>{E(d["title"])}</title>
 <meta name="description" content="{E(d["description"])}">
 <link rel="canonical" href="https://rodikirk.com/{slug}/">
-<meta name="theme-color" content="#1a1916">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../sub.css?v=3">
+<meta name="theme-color" content="#e8b23a">
+<link rel="stylesheet" href="../rk/rk.css?v=0.4.0">
+<link rel="stylesheet" href="../sub.css?v=4">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<script src="../theme.js?v=3"></script><script type="module" src="../rk/start.js?v=0.4.0"></script>
 </head>
-<body>
-<main>
-<nav class="crumbs" aria-label="sections"><a class="home" href="../">rodi kirk</a> {crumbs}</nav>
-<h1>{E(slug)}</h1>
-<p class="lede">{rich(d["lede"])}</p>
+<body class="rk">
+<a class="rk-hide" href="#main">Skip to the content</a>
+<rk-spine cat="rk 001" name="rodi kirk"></rk-spine>
+<main id="main">
+<header class="top">
+  <button class="fieldbtn" type="button" aria-label="Next colour"><rk-mark kind="rk"></rk-mark></button>
+  <a class="name" href="../" aria-label="Rodi Kirk, home"><rk-name of="rodi kirk"></rk-name></a>
+  <nav class="rk-doors" aria-label="sections">{doors}</nav>
+</header>
+<h1 class="rk-display">{E(slug)}</h1>
+<p class="lede rk-lead rk-dim">{rich(d["lede"])}</p>
 <ul class="work">
-{chr(10).join(items)}
+  <li><rk-string></rk-string></li>
+{string.join(items)}
+  <li><rk-string></rk-string></li>
 </ul>
-<footer><a href="mailto:rodi@melodics.com">email</a><a href="../">home</a></footer>
+<footer><a class="rk-door" href="mailto:rodi@melodics.com">email</a><a class="rk-door" href="../">home</a><p class="rk-small rk-dim rk-sig" data-cat="rk 001">Auckland</p></footer>
 </main>
 <script>if(location.protocol==="file:")for(const a of document.querySelectorAll('a[href$="/"]'))a.href=a.getAttribute("href")+"index.html";</script>
 </body>
 </html>
-'''
+"""
     os.makedirs(os.path.join(ROOT, slug), exist_ok=True)
     open(os.path.join(ROOT, slug, "index.html"), "w").write(out)
     print(f"{slug}/index.html  {len(d['items'])} items")

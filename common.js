@@ -9,7 +9,7 @@ const SECTIONS = [
   { word: "design", href: "design/" },
 ];
 
-// Palette, theme(), nextTheme() live in theme.js (loaded first on every page).
+// Colours, theme() and nextTheme() live in theme.js, which reads them from rk-design (rk/rk.css).
 
 // D minor pentatonic across a few octaves.
 const SCALE = [0, 3, 5, 7, 10];
@@ -156,18 +156,19 @@ try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } ca
 const soundSwitch = {
   el: null, shownOn: false,
   mount(parent) {
-    const b = document.createElement("button"); b.type = "button"; b.className = "sound";
-    b.addEventListener("click", () => {
-      if (this.shownOn) Audio.setMuted(true);
+    const l = document.createElement("label"); l.className = "sound";
+    l.innerHTML = '<span>sound</span><input type="checkbox" role="switch" class="rk-switch">';
+    const b = l.querySelector("input");
+    b.addEventListener("change", () => {
+      if (!b.checked) Audio.setMuted(true);
       else { Audio.unlock(); Audio.setMuted(false); }
     });
-    parent.appendChild(b); this.el = b; this.update();
+    parent.appendChild(l); this.el = b; this.update();
   },
   update() {
     if (!this.el) return;
     this.shownOn = Audio.on;
-    this.el.textContent = this.shownOn ? "● sound on" : "○ sound off";
-    this.el.setAttribute("aria-pressed", String(this.shownOn));
+    this.el.checked = this.shownOn;
   },
 };
 
@@ -188,6 +189,8 @@ function chrome(name, { hint = "tap anywhere for sound" } = {}) {
   set.innerHTML = `<div class="roll"><div>${items}<span>·</span></div><div aria-hidden="true">${items.replaceAll("<a ", '<a tabindex="-1" ')}<span>·</span></div></div>`;
   document.body.appendChild(set);
   soundSwitch.mount(set);
+  // The spine (catalogue number, wide screens only) and the field button (the mark: press for the next colour).
+  document.body.insertAdjacentHTML("afterbegin", '<rk-spine cat="rk 001" name="rodi kirk"></rk-spine><button class="fieldbtn" type="button" aria-label="Next colour"><rk-mark kind="rk"></rk-mark></button>');
   if (hint) { const h = document.createElement("div"); h.id = "hint"; h.textContent = hint; document.body.appendChild(h); }
   window.addEventListener("keydown", (e) => {
     if (e.target.closest && e.target.closest("input, textarea")) return;

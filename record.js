@@ -7,7 +7,7 @@ const BASE = () => (33.333 / 60) * Math.PI * 2 / 60; // rad per frame at 33 rpm,
 function setup() {
   createCanvas(windowWidth, windowHeight);
   chrome("record", { hint: null });
-  textFont("IBM Plex Mono"); textSize(TS); textAlign(CENTER, CENTER);
+  textFont("Archivo"); textSize(TS); textAlign(CENTER, CENTER);
   for (const c of BIO) { const w = textWidth(c); widths.push(w); total += w; }
   R = total / TWO_PI;
   omega = BASE();
@@ -142,7 +142,8 @@ function draw() {
   textSize(TS);
 }
 
-function mousePressed() {
+function mousePressed(e) {
+  if (e && e.target && e.target.closest && e.target.closest(".set, .fieldbtn")) return;
   startDeck();
   const cx = width / 2, cy = height / 2, d = dist(mouseX, mouseY, cx, cy);
   if (d < R * 0.38) { motorOn = !motorOn; nextTheme(); return; }

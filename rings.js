@@ -3,7 +3,7 @@
 // its ball starts to orbit; every time a ball passes a letter it plays that ring's note.
 // Spins lock to a shared bar, so each ring's hits are spread evenly (1 to 8 per bar): a small
 // Euclidean / polyrhythm sequencer. The widest ring is the lowest note.
-// Same family as strings: thin cream strings that wobble, Newsreader letters, Karplus plucks.
+// Same family as strings: thin cream strings that wobble, Besley letters, Karplus plucks.
 
 const N = 120;                         // segments per ring
 const BPM = 92, BAR = (60 / BPM) * 4;  // shared bar the spins lock to
@@ -106,7 +106,7 @@ function draw() {
     beginShape(); for (let j = 0; j <= N; j++) { const a = (j / N) * TWO_PI, r = g.r + g.u[j % N]; vertex(c.x + r * Math.cos(a), c.y + r * Math.sin(a)); } endShape();
     drawingContext.globalAlpha = 1;
     // letters sit on the ring at 9 and 3 o'clock, knocking the line out behind them
-    textFont("Newsreader"); textAlign(CENTER, CENTER);
+    textFont("Besley"); textAlign(CENTER, CENTER);
     [[PI, g.left, 0], [0, g.right, 1]].forEach(([a, ch, side]) => {
       const r = g.r + uAt(g, a), x = c.x + r * Math.cos(a), y = c.y + r * Math.sin(a);
       const size = s * 0.07 * (1 + g.flash[side] * 0.22);
@@ -121,7 +121,7 @@ function draw() {
 
 // --- input: flick along a ring to spin its ball; swipe across rings to strum; tap a ball to stop it ---
 function polar(e) { const c = C(), dx = e.clientX - c.x, dy = e.clientY - c.y; return { rho: Math.hypot(dx, dy), phi: Math.atan2(dy, dx), x: e.clientX, y: e.clientY }; }
-function onUI(e) { return e.target.closest && e.target.closest("a, .set"); }
+function onUI(e) { return e.target.closest && e.target.closest("a, .set, .fieldbtn"); }
 
 window.addEventListener("pointerdown", (e) => {
   if (onUI(e) || !rings.length) return;

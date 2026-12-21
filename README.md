@@ -1,22 +1,32 @@
 # rodikirk.com
 
-Personal site for Rodi Kirk. Static HTML, CSS and JS (p5.js + Web Audio), no build step for the pages themselves. Served by GitHub Pages from `master` (`CNAME` → www.rodikirk.com). `.nojekyll` makes files serve as-is.
+Personal site for Rodi Kirk. Catalogue number rk 001. Static HTML, CSS and JS (p5.js + Web Audio), no build step for the pages themselves. Served by GitHub Pages from `master` (`CNAME` → www.rodikirk.com). `.nojekyll` makes files serve as-is.
 
 ## Structure
 
 ```
 index.html            home: "strings". Name + music / education / design ride four tuned strings
 strings.js            home interaction (real HTML links positioned on the strings)
-common.js             shared palette, Web Audio voices, the rolling "set" bar, bio header
-style.css             home + sketch styles (bump ?v= in the html when changing it)
+rk/                   rk-design, copied in: rk.css, rk.js, fonts (see "The look" below)
+theme.js              the field of colour: reads colours from rk.css; theme(), nextTheme()
+common.js             Web Audio voices, the rolling "set" bar, bio header
+style.css             home + sketch layout (bump ?v= in the html when changing it)
 rings.html / .js      homepage variant: flick a ring, its ball plays the letters, locked to a bar
 keys.html / .js       homepage variant: every key is a sound + shape and inks the bio
 bounce.html / .js     homepage variant: throw the ball, hits land on 16ths and print the bio
 sketches.html         "more sketches" list (record, bounce v1 in _archive/v1)
 music/ education/ design/   sub pages, generated from content.json
-sub.css               sub page styles
+sub.css               sub page layout
 assets/thumbs/        square thumbnails for the sub pages
 ```
+
+## The look
+
+Colour, type, the mark, the drawn name, the spine and the parts come from [rk-design](https://github.com/rodikirk/rk-design) (private), version 0.4.0, copied into `rk/`. Nothing in this repo sets a colour or a font of its own.
+
+- To update: in rk-design run `make`, then copy `dist/rk.css`, `dist/rk.js` and `dist/fonts/` over `rk/`, and bump `?v=` on the links.
+- `favicon.svg`, `favicon-32.png` and `apple-touch-icon.png` are the rk mark in the home field (ochre).
+- On the homepage the name is live type cut by its string (`strings.js`, `cutHeight`), the moving twin of the drawn name on the other pages.
 
 ## Edit the sub pages
 

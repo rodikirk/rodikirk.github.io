@@ -6,47 +6,56 @@
 <title>Design · Rodi Kirk</title>
 <meta name="description" content="Rodi Kirk&#x27;s design work: tides, a web artwork of the tide in Auckland; Small music machines, browser music games; and keys, a playable homepage.">
 <link rel="canonical" href="https://rodikirk.com/design/">
-<meta name="theme-color" content="#1a1916">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../sub.css?v=3">
+<meta name="theme-color" content="#e8b23a">
+<link rel="stylesheet" href="../rk/rk.css?v=0.4.0">
+<link rel="stylesheet" href="../sub.css?v=4">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<script src="../theme.js?v=3"></script><script type="module" src="../rk/start.js?v=0.4.0"></script>
 </head>
-<body>
-<main>
-<nav class="crumbs" aria-label="sections"><a class="home" href="../">rodi kirk</a> <a href="../music/">music</a> <a href="../education/">education</a> <a href="../design/" aria-current="page">design</a></nav>
-<h1>design</h1>
-<p class="lede">tools, sketches, and ideas</p>
+<body class="rk">
+<a class="rk-hide" href="#main">Skip to the content</a>
+<rk-spine cat="rk 001" name="rodi kirk"></rk-spine>
+<main id="main">
+<header class="top">
+  <button class="fieldbtn" type="button" aria-label="Next colour"><rk-mark kind="rk"></rk-mark></button>
+  <a class="name" href="../" aria-label="Rodi Kirk, home"><rk-name of="rodi kirk"></rk-name></a>
+  <nav class="rk-doors" aria-label="sections"><a href="../music/">music</a><a href="../education/">education</a><a href="../design/" aria-current="page">design</a></nav>
+</header>
+<h1 class="rk-display">design</h1>
+<p class="lede rk-lead rk-dim">tools, sketches, and ideas</p>
 <ul class="work">
-  <li class="item">
+  <li><rk-string></rk-string></li>
+  <li class="rk-item">
     <img src="../assets/thumbs/tides.jpg" alt="Tides: a soft blue-to-green gradient showing the tide at Cheltenham Beach" width="128" height="128" loading="lazy">
-    <div class="body">
-      <div class="head"><h2>tides</h2><div class="meta">web · generative sound · live data</div></div>
+    <div class="rk-item__body">
+      <div class="rk-item__head"><h2>tides</h2><div class="rk-label rk-dim">web · generative sound · live data</div></div>
       <p>A small web artwork so I know when it's time for a swim.</p>
-      <a class="go" href="https://tides-five.vercel.app/">see the tide now →</a>
+      <a class="rk-link" href="https://tides-five.vercel.app/">see the tide now <rk-symbol name="arrow-right"></rk-symbol></a>
     </div>
   </li>
-  <li class="item">
+  <li><rk-string></rk-string></li>
+  <li class="rk-item">
     <img src="../assets/thumbs/keys.jpg" alt="Flat coloured shapes from the keys sketch" width="128" height="128" loading="lazy">
-    <div class="body">
-      <div class="head"><h2>keys</h2><div class="meta">web · p5.js</div></div>
+    <div class="rk-item__body">
+      <div class="rk-item__head"><h2>keys</h2><div class="rk-label rk-dim">web · p5.js</div></div>
       <p>Every key is a sound and a shape, and mashing the keyboard writes my bio. One of the variants of this homepage.</p>
-      <a class="go" href="../keys.html">play →</a>
+      <a class="rk-link" href="../keys.html">play <rk-symbol name="arrow-right"></rk-symbol></a>
     </div>
   </li>
-  <li class="item">
+  <li><rk-string></rk-string></li>
+  <li class="rk-item">
     <img src="../assets/thumbs/machines.jpg" alt="Screenshot of Small music machines" width="128" height="128" loading="lazy">
-    <div class="body">
-      <div class="head"><h2>Small music machines</h2><div class="meta">web · browser games</div></div>
+    <div class="rk-item__body">
+      <div class="rk-item__head"><h2>Small music machines</h2><div class="rk-label rk-dim">web · browser games</div></div>
       <p>Pocket-sized music games that run in the browser. Daily seeded puzzles on a tiny shared engine.</p>
-      <a class="go" href="https://music-games.rodi-kirk.workers.dev">play →</a>
+      <a class="rk-link" href="https://music-games.rodi-kirk.workers.dev">play <rk-symbol name="arrow-right"></rk-symbol></a>
     </div>
   </li>
+  <li><rk-string></rk-string></li>
 </ul>
-<footer><a href="mailto:rodi@melodics.com">email</a><a href="../">home</a></footer>
+<footer><a class="rk-door" href="mailto:rodi@melodics.com">email</a><a class="rk-door" href="../">home</a><p class="rk-small rk-dim rk-sig" data-cat="rk 001">Auckland</p></footer>
 </main>
 <script>if(location.protocol==="file:")for(const a of document.querySelectorAll('a[href$="/"]'))a.href=a.getAttribute("href")+"index.html";</script>
 </body>

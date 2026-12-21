@@ -29,6 +29,15 @@ function glyphsFor(el) {
   return [...el.children].map((g) => { g.style.transform = "none"; const r = g.getBoundingClientRect(); return { el: g, w: r.width, h: r.height }; });
 }
 
+// How far above the bottom of a letter's box the string should cross it: halfway up the small letters.
+// Worked out from the font's own measurements, so it holds if the font or its size changes.
+function cutHeight(el, fs) {
+  const c = document.createElement("canvas").getContext("2d"), cs = getComputedStyle(el);
+  c.font = `${cs.fontWeight} ${fs}px ${cs.fontFamily}`;
+  const m = c.measureText("x"), asc = m.fontBoundingBoxAscent, desc = m.fontBoundingBoxDescent;
+  return (fs - (asc + desc)) / 2 + desc + m.actualBoundingBoxAscent / 2;   // line-height is 1, so the box is fs tall
+}
+
 function build() {
   const els = [document.querySelector(".home h1"), ...document.querySelectorAll(".home .doors a")];
   const top = height * 0.2, bottom = height * 0.74;
@@ -36,7 +45,8 @@ function build() {
     const old = strings[i];
     const s = { el, name: i === 0, link: el.tagName === "A", y: map(i, 0, els.length - 1, top, bottom), freq: TUNING[i],
       u: old ? old.u : new Float32Array(SEG + 1), v: old ? old.v : new Float32Array(SEG + 1), glow: 0, hover: false };
-    s.glyphs = glyphsFor(el); s.tw = s.glyphs.reduce((t, g) => t + g.w, 0);
+    s.glyphs = glyphsFor(el); s.tw = s.glyphs.reduce((t, g) => t + g.w, 0); s.fs = parseFloat(getComputedStyle(el).fontSize);
+    if (i === 0) { s.cut = cutHeight(el, s.fs); el.style.setProperty("--cut", (s.cut - s.fs * 0.035).toFixed(1) + "px"); }
     if (!el.dataset.wired) wire(s, i);
     return s;
   });
@@ -116,14 +126,16 @@ function drawString(s) {
   beginShape(); for (let i = 0; i <= SEG; i++) vertex(a + i * segW, s.y + s.u[i]); endShape();
   drawingContext.globalAlpha = 1;
   // The words (HTML), riding just above the string.
-  const gap = s.name ? 10 : 7, scale = 1 + s.glow * 0.08;
-  let x = (a + b) / 2 - s.tw / 2, gi = 0;
+  // The doors stand just above their string. The name is cut by its string: the string passes through the middle
+  // of the small letters, and each letter shows a sliver of ground there (style.css), as the drawn name does.
+  const scale = 1 + s.glow * 0.08;
+  let x = a, gi = 0; // hung off the left end of the string, not centred
   for (const g of s.glyphs) {
     // shimmer: a soft band of light running along the word
     g.el.style.opacity = sh ? (1 - sh * 0.55 * (0.5 + 0.5 * Math.sin(millis() / 110 - gi * 0.7))).toFixed(3) : "";
     gi++;
     const cx = x + g.w / 2, slope = (uAt(s, cx + 2) - uAt(s, cx - 2)) / 4;
-    const y = s.y + uAt(s, cx) - gap - g.h;
+    const y = s.y + uAt(s, cx) + (s.name ? s.cut - s.fs : -7 - g.h);
     g.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${atan(slope).toFixed(3)}rad) scale(${scale.toFixed(3)})`;
     x += g.w;
   }
@@ -150,7 +162,7 @@ function crossings(px, py, qx, qy, strength, vel) {
 
 // Pointer events (not p5's mouse/touch handlers) so a tap on a phone is one event, not two.
 let ptr = { x: 0, y: 0, down: false };
-function onChrome(e) { return e.target.closest && e.target.closest(".set"); }
+function onChrome(e) { return e.target.closest && e.target.closest(".set, .fieldbtn"); }
 
 window.addEventListener("pointerdown", (e) => {
   if (onChrome(e)) return;
@@ -158,7 +170,7 @@ window.addEventListener("pointerdown", (e) => {
   prev = { x: ptr.x, y: ptr.y }; downAt = { x: ptr.x, y: ptr.y }; moved = false;
   const first = !engaged; engaged = true;
   for (const s of strings) {
-    if (ptr.y > s.y - (s.name ? 64 : 40) && ptr.y < s.y + 12 && ptr.x > x0() && ptr.x < x1()) { held = { s, y0: ptr.y }; return; }
+    if (ptr.y > s.y - (s.name ? s.fs * 0.6 : 40) && ptr.y < s.y + (s.name ? s.fs * 0.5 : 12) && ptr.x > x0() && ptr.x < x1()) { held = { s, y0: ptr.y }; return; }
   }
   if (first) setTimeout(() => hintPluck(true), 40); // first tap missed the strings: answer it with the top string
 });

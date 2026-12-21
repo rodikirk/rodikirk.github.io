@@ -3,25 +3,41 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rodi Kirk · homepage sketches</title>
 <meta name="robots" content="noindex">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<meta name="theme-color" content="#1a1916">
+<link rel="stylesheet" href="rk/rk.css?v=0.4.0">
+<link rel="stylesheet" href="sub.css?v=4">
+<meta name="theme-color" content="#e8b23a">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script src="theme.js?v=2"></script>
+<script src="theme.js?v=3"></script><script type="module" src="rk/start.js?v=0.4.0"></script>
 <style>
-body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 "IBM Plex Mono",monospace;padding:8vh 8vw}
-h1{font-weight:500;font-size:16px;margin:6vh 0 3vh}h1:first-child{margin-top:0}
-a{display:block;color:inherit;text-decoration:none;padding:16px 0;border-top:1px solid color-mix(in srgb,var(--fg) 16%,var(--bg));max-width:40rem}
-a b{font-weight:500;display:block}a span{opacity:.6}
-a:hover b{text-decoration:underline;text-underline-offset:3px}
-</style></head><body>
-<h1>the set · homepage variants · sound on</h1>
+.list a { display: block; text-decoration: none; padding: var(--rk-space-4) 0; max-width: 40rem; }
+.list a b { display: block; font-family: var(--rk-font-name); font-weight: 500; font-size: var(--rk-heading-size); }
+.list a span { color: var(--rk-dim); }
+.list a:hover b { text-decoration: underline; }
+h2 { margin: var(--rk-space-7) 0 var(--rk-space-2); }
+</style></head><body class="rk">
+<rk-spine cat="rk 001" name="rodi kirk"></rk-spine>
+<main>
+<header class="top"><button class="fieldbtn" type="button" aria-label="Next colour"><rk-mark kind="rk"></rk-mark></button>
+<a class="name" href="./" aria-label="Rodi Kirk, home"><rk-name of="rodi kirk"></rk-name></a></header>
+<h1 class="rk-title">the set</h1>
+<p class="lede rk-lead rk-dim">homepage variants. sound on.</p>
+<div class="list">
+<rk-string></rk-string>
 <a href="index.html"><b>01 strings (home)</b><span>name and the three doors ride four tuned strings. strum, bend, tap a word to go there.</span></a>
+<rk-string></rk-string>
 <a href="rings.html"><b>02 rings</b><span>four ring strings spell rodi kirk across the middle. flick one to set its ball orbiting; every letter it passes plays a note, locked to a shared bar.</span></a>
+<rk-string></rk-string>
 <a href="keys.html"><b>03 keys</b><span>every key is a sound and a shape, and inks the next letter of the bio. enter is a loop pedal.</span></a>
+<rk-string></rk-string>
 <a href="bounce.html"><b>04 bounce</b><span>throw the ball: the throw sets the tempo, every wall hit lands on a 16th and prints a letter of the bio.</span></a>
-<h1>other sketches</h1>
+<rk-string></rk-string>
+<h2 class="rk-label rk-dim">other sketches</h2>
 <a href="record.html"><b>record</b><span>the bio as a record groove; spin it to scratch a loop.</span></a>
+<rk-string></rk-string>
 <a href="_archive/v1/bounce.html"><b>bounce v1</b><span>the first, iansilber-like version: fling the ring, walls are instruments.</span></a>
+</div>
+<footer><p class="rk-small rk-dim rk-sig" data-cat="rk 001">Auckland</p></footer>
+</main>
 </body></html>

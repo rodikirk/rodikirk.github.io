@@ -11,7 +11,7 @@ function setup() {
   createCanvas(windowWidth, windowHeight);
   chrome("keys", { hint: null });
   bio = bioHeader();
-  textFont("IBM Plex Mono");
+  textFont("Archivo");
 }
 function windowResized() { resizeCanvas(windowWidth, windowHeight); }
 
@@ -75,7 +75,7 @@ function keyReleased() { held.delete(key.toLowerCase()); }
 
 // Touch: the screen is the keyboard, three rows.
 function touchStarted(e) {
-  if (e && e.target && e.target.closest && e.target.closest("a, header, .set")) return true; // links stay tappable
+  if (e && e.target && e.target.closest && e.target.closest("a, header, .set, .fieldbtn")) return true; // links stay tappable
   if (!touches.length) return;
   if (touches.some((t) => t.y > height - 40)) return true; // leave the set bar tappable
   if (touches[0].y < 80 && touches[0].x > width - 220) { pedal(); return false; } // tap the loop label
@@ -119,7 +119,7 @@ function draw() {
   if (bigGlyph) {
     const p = (now - bigGlyph.t0) / 700;
     if (p < 1) {
-      push(); textFont("Newsreader"); textAlign(CENTER, CENTER); textSize(min(width, height) * 0.7 * (1 + p * 0.08));
+      push(); textFont("Besley"); textAlign(CENTER, CENTER); textSize(min(width, height) * 0.7 * (1 + p * 0.08));
       fill(theme().fg); drawingContext.globalAlpha = 0.12 * (1 - p); text(bigGlyph.ch, width / 2, height / 2 - height * 0.04); pop();
       drawingContext.globalAlpha = 1;
     }
