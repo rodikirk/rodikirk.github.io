@@ -5,13 +5,13 @@ Personal site for Rodi Kirk. Catalogue number rk 001. Static HTML, CSS and JS (p
 ## Structure
 
 ```
-index.html            home: "strings". Name + music / education / design ride four tuned strings
-strings.js            home interaction (real HTML links positioned on the strings)
+index.html            home: "rings". Flick a ring, its ball plays the letters; rings lock to a shared pulse
+rings.js              home interaction (rates, phases, hold to slow, flick to speed up, effects)
 rk/                   rk-design, copied in: rk.css, rk.js, fonts (see "The look" below)
 theme.js              the field of colour: reads colours from rk.css; theme(), nextTheme()
 common.js             Web Audio voices, the rolling "set" bar, bio header
 style.css             home + sketch layout (bump ?v= in the html when changing it)
-rings.html / .js      homepage variant: flick a ring, its ball plays the letters, locked to a bar
+strings.html / .js    homepage variant: name + music / education / design ride four tuned strings
 keys.html / .js       homepage variant: every key is a sound + shape and inks the bio
 bounce.html / .js     homepage variant: throw the ball, hits land on 16ths and print the bio
 sketches.html         "more sketches" list (record, bounce v1 in _archive/v1)
@@ -26,7 +26,7 @@ Colour, type, the mark, the drawn name, the spine and the parts come from [rk-de
 
 - To update: in rk-design run `make`, then copy `dist/rk.css`, `dist/rk.js` and `dist/fonts/` over `rk/`, and bump `?v=` on the links.
 - `favicon.svg`, `favicon-32.png` and `apple-touch-icon.png` are the rk mark in the home field (ochre).
-- On the homepage the name is live type cut by its string (`strings.js`, `cutHeight`), the moving twin of the drawn name on the other pages.
+- On the strings page the name is live type cut by its string (`strings.js`, `cutHeight`), the moving twin of the drawn name on the other pages.
 
 ## Edit the sub pages
 

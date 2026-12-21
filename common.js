@@ -24,7 +24,9 @@ function scaleFreq(step, base = 146.83) { // D3
 // bell, pluck, kick, hat, clap, tom, and the turntable deck. Browsers only start sound from a gesture, and
 // on phones only the finger lifting counts; the engine keeps notes asked for in that gap and replays them,
 // with their rhythm, the moment sound starts.
-const Audio = rkWidgetAudio({ baseUrl: "rk-sound/" });
+// A page may add engine options (more strips, decks) to RK_SOUND_OPTIONS before the first tap.
+const RK_SOUND_OPTIONS = { baseUrl: "rk-sound/" };
+const Audio = rkWidgetAudio(RK_SOUND_OPTIONS);
 Audio.onchange = () => { if (Audio.running) document.getElementById("hint")?.remove(); soundSwitch.update(); };
 
 // Start audio from any gesture the browser accepts: mouse press, finger lift, key press.
@@ -54,8 +56,8 @@ const soundSwitch = {
 
 // The "set": a slow rolling strip of homepage variants along the bottom, like a DJ's running order.
 const SET = [
-  { id: "strings", label: "strings", href: "index.html" },
-  { id: "rings", label: "rings", href: "rings.html" },
+  { id: "rings", label: "rings", href: "index.html" },
+  { id: "strings", label: "strings", href: "strings.html" },
   { id: "keys", label: "keys", href: "keys.html" },
   { id: "bounce", label: "bounce", href: "bounce.html" },
   { id: "more", label: "more sketches", href: "sketches.html" },
