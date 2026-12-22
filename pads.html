@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>rodi kirk · pads</title>
-<meta name="description" content="Eight pads to finger drum on, made for a phone on its side: a drum kit, a double bass and a vibraphone, in sixteen scales.">
+<meta name="description" content="Pads to finger drum on, in four layouts made for a phone: a drum kit, a double bass and a vibraphone, in sixteen scales.">
 <link rel="canonical" href="https://rodikirk.com/pads.html">
 <meta name="theme-color" content="#e8b23a">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="bar.css?v=497d1e0c">
 <link rel="stylesheet" href="style.css?v=e3290bd2">
 <link rel="stylesheet" href="scale-picker.css?v=0c9ee904">
-<link rel="stylesheet" href="pads.css?v=ea2b22b5">
+<link rel="stylesheet" href="pads.css?v=f8a8bdce">
 <link rel="stylesheet" href="phone.css?v=58c4b05f">
 <script src="bar.js?v=db359a15" defer></script>
 <script src="p5.min.js?v=3af01ec8" defer></script>
@@ -23,7 +23,7 @@
 <script src="scales.js?v=ea30659b" defer></script>
 <script src="scale-picker.js?v=fd43e07f" defer></script>
 <script src="characters.js?v=8eb3f00d" defer></script>
-<script src="pads.js?v=3fecacfc" defer></script>
+<script src="pads.js?v=1ba8d078" defer></script>
 <script src="theme.js?v=6ee9d39c"></script>
 <script type="module" src="rk/start.js?v=0.4.0"></script>
 </head>
@@ -54,7 +54,7 @@
 <h1 class="sr-only">pads</h1>
 <button class="rk-small rk-dim" type="button" id="who"></button>
 <button class="rk-door" type="button" id="lay"></button>
-<div id="loop" role="group" aria-label="loop">
+<div id="loop" hidden role="group" aria-label="loop">
   <button class="rk-go rk-go--line" type="button" id="pedal">loop</button>
   <button class="rk-door" type="button" id="clear" hidden>clear</button>
 </div>

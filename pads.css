@@ -1,4 +1,4 @@
-/* pads: the creature and the loop pedal stand in a column at the left, so the pads get the full height. Colour, type and parts come from rk-design. */
+/* pads: the creature and the layout button stand in a column at the left, so the pads get the full height. Colour, type and parts come from rk-design. */
 :root { --rail: 6.5rem; }
 .who { left: calc(var(--rk-spine) + var(--rk-space-3)); top: calc(var(--bar) + var(--rk-space-3)); width: var(--rail); height: calc(var(--room) + 2.4rem); padding: 0; }
 .picker { --head: calc(var(--bar) + 6.5rem); }
@@ -20,8 +20,8 @@
   #loop { left: auto; right: var(--rk-space-3); top: calc(var(--bar) + var(--rk-space-1)); bottom: auto; width: auto; height: var(--rk-hit); flex-direction: row-reverse; align-items: center; gap: var(--rk-space-4); }
   #pedal { min-width: 5.5rem; min-height: var(--rk-hit); }
 }
+#loop[hidden] { display: none; }
 /* The layout: a tap goes to the next. */
-#lay { position: fixed; z-index: 4; left: calc(var(--rk-spine) + var(--rk-space-3)); bottom: calc(var(--rk-space-3) + 7rem + env(safe-area-inset-bottom)); width: calc(var(--rail) - var(--rk-space-3)); justify-content: center; }
-@media (max-width: 720px), (max-height: 480px) { #lay { left: var(--rk-space-3); } }
-@media (max-height: 480px) { #lay { bottom: calc(var(--rk-space-2) + 2 * var(--rk-hit) + var(--rk-space-1) + env(safe-area-inset-bottom)); } }
-@media (max-width: 599px) and (orientation: portrait) { #lay { left: 50%; width: auto; top: calc(var(--bar) + var(--rk-space-1)); bottom: auto; } }
+#lay { position: fixed; z-index: 4; left: calc(var(--rk-spine) + var(--rk-space-3)); bottom: calc(var(--rk-space-3) + env(safe-area-inset-bottom)); width: calc(var(--rail) - var(--rk-space-3)); justify-content: center; }
+@media (max-width: 720px), (max-height: 480px) { #lay { left: var(--rk-space-3); bottom: calc(var(--rk-space-2) + env(safe-area-inset-bottom)); } }
+@media (max-width: 599px) and (orientation: portrait) { #lay { left: auto; right: var(--rk-space-3); width: auto; top: calc(var(--bar) + var(--rk-space-1)); bottom: auto; } }

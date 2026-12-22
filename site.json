@@ -13,7 +13,7 @@
     { "id": "cells", "cat": "rks 009", "p5": true, "scripts": ["scales.js", "scale-picker.js", "accents.js"], "styles": ["scale-picker.css", "cells.css"], "description": "The Game of Life as a sequencer: beads on strings are born, live and die, and every birth plays a note." },
     { "id": "in-c", "name": "in c", "by": "terry riley", "cat": "rks 010", "p5": true, "scripts": ["in-c-patterns.js", "in-c-players.js", "in-c-sounds.js"], "styles": ["in-c.css"], "description": "Terry Riley's In C on strings: eight players work through 53 patterns, each in their own time, voice and place between left and right." },
     { "id": "acid", "cat": "rks 011", "p5": true, "scripts": ["scales.js", "scale-picker.js", "acid-line.js", "acid-sound.js"], "styles": ["scale-picker.css", "acid.css"], "description": "Acid basslines that write themselves: a string bent into sixteen steps, and the odds that decide what comes next." },
-    { "id": "pads", "cat": "rks 012", "p5": true, "scripts": ["scales.js", "scale-picker.js", "characters.js"], "styles": ["scale-picker.css", "pads.css"], "description": "Eight pads to finger drum on, made for a phone on its side: a drum kit, a double bass and a vibraphone, in sixteen scales." }
+    { "id": "pads", "cat": "rks 012", "p5": true, "scripts": ["scales.js", "scale-picker.js", "characters.js"], "styles": ["scale-picker.css", "pads.css"], "description": "Pads to finger drum on, in four layouts made for a phone: a drum kit, a double bass and a vibraphone, in sixteen scales." }
   ],
   "portfolio": {
     "title": "Portfolio · Rodi Kirk",

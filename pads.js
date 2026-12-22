@@ -197,8 +197,8 @@ function hands() {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if ((e.key === " " || e.key === "Enter") && e.target.matches("button:focus-visible, a:focus-visible, input:focus-visible")) return;   // it presses what the keyboard is on
     if (e.key === " ") { e.preventDefault(); if (!e.repeat) nextTheme(); return; }
-    if (e.key === "Enter") { e.preventDefault(); if (!e.repeat) pedal(timeOf(e)); return; }
-    if (e.key === "Backspace") { e.preventDefault(); clearLoop(); return; }
+    if (LOOP && e.key === "Enter") { e.preventDefault(); if (!e.repeat) pedal(timeOf(e)); return; }
+    if (LOOP && e.key === "Backspace") { e.preventDefault(); clearLoop(); return; }
     const k = CODES[e.code]; if (!k) return;
     e.preventDefault(); if (!e.repeat && !held.has(e.code)) hit(first[k[0]], k[1] || 0, e.code, e);
   });
@@ -210,7 +210,10 @@ function hands() {
   $("clear").addEventListener("click", clearLoop);
 }
 
-// ---------- loop pedal: once to record, again to close the loop, then on and off to add to it ----------
+// ---------- loop pedal (hidden since 2026-12-23: Rodi did not like how it behaves). To bring it back: LOOP here, `hidden` in
+// _pieces/pads.html, and room for it beside #lay in pads.css ----------
+const LOOP = false;
+// Once to record, again to close the loop, then on and off to add to it.
 // What it plays is sent to the engine a little ahead with the exact time, so it keeps the feel you played and does not wait for a frame.
 let loop = { state: "off" }, gap = null;   // gap: the engine's clock less the page's
 const AHEAD = 0.12;
