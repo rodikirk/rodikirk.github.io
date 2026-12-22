@@ -9,3 +9,5 @@ Run rk-design's avoid list (rules/avoid.json) over any new styles before calling
 The sub pages are built: edit `content.json`, run `python3 _build_subpages.py`. See README.md.
 
 Sound: every widget plays through rk-sound (~/dev/rk-sound). `rk-sound/` holds a copy of its web build (`make web`, then copy `rk-sound.global.js`, `rk-processor.js`, `rk-sound.wasm` from `web/dist/`). `common.js` sets it up as `Audio`; the widget voices are defined in rk-sound's `web/src/rk-compat.js`. Sound needs a web server (not file://).
+
+The copy of rk-design in `rk/` is synced from rk-design (`make sync-write` there). Do not edit it here. Run `node rk/check.mjs` before pushing: it fails if the copy is behind or was edited by hand.

@@ -30,7 +30,8 @@ assets/thumbs/        square thumbnails for the sub pages
 
 Colour, type, the mark, the drawn name, the spine and the parts come from [rk-design](https://github.com/rodikirk/rk-design) (private), version 0.4.0, copied into `rk/`. Nothing in this repo sets a colour or a font of its own.
 
-- To update: in rk-design run `make`, then copy `dist/rk.css`, `dist/rk.js` and `dist/fonts/` over `rk/`, and bump `?v=` on the links.
+- To update: in rk-design run `make sync-write`. It copies the new build into `rk/`, bumps `?v=` on the links and rebuilds the sub pages. Then review, commit and push here.
+- `node rk/check.mjs` fails if this copy is behind rk-design or if a file in `rk/` was edited by hand. Never edit `rk/rk.css`, `rk/rk.js` or `rk/fonts/` here; `rk/start.js` is this site's own.
 - `favicon.svg`, `favicon-32.png` and `apple-touch-icon.png` are the rk mark in the home field (ochre).
 - On the strings page the name is live type cut by its string (`strings.js`, `cutHeight`), the moving twin of the drawn name on the other pages.
 
