@@ -24,7 +24,7 @@
   const page = () => performance.now() / 1000;
   const fresh = () => (Math.random() * 4294967296) >>> 0;
 
-  let piece = M.create(fresh()), start = 0, take = 0, written = 0;   // the piece, where it starts, how many stretches are written
+  let piece = M.create(fresh(), { kind: "chords" }), start = 0, take = 0, written = 0;   // the piece, where it starts, how many stretches are written
   let notes = [], chords = [], hands = M.settle(M.REST), dirty = false;
   let pos = calm ? 0 : -0.5, anchor = { pos: 0, at: 0, wind: false }, playing = false, cue = 0, slowing = 0, last = page(), clockOff = null, onAudio = false;
   let box = { top: 0, bottom: 0, left: 0, now: 0, reach: 60, step: 20, size: 30 };
@@ -39,9 +39,7 @@
     const rk = Audio.rk; if (!rk) return null;
     if (wired !== rk) {
       wired = rk;
-      Promise.all([...Snd.OWN.map((o) => rk.loadInstrument(o)), rk.loadPresets(Snd.PRESETS)]).then(() => { loaded = true; voices(); }, (e) => console.error(e));
-      rk.master.delay({ sync: 0.75, feedback: 0.36, tone: 2300, pingpong: 0.5, level: 1 });
-      rk.master.reverb({ size: 1.1, decay: 2.2, damp: 5000, level: 1 });
+      Snd.load(rk).then(() => { loaded = true; voices(); }, (e) => console.error(e));
       rk.master.tape({ drive: 0.2, wow: 0.08, flutter: 0.04 });
       rk.master.tempo(piece.bpm);
     }
@@ -49,7 +47,7 @@
   }
   function voices() {
     const rk = sound(); if (!rk || !loaded) return;
-    ["lo", "hi"].forEach((h, i) => { const s = Snd.sound(h, pair[i]); rk.strip(i + 1).use(s.id).gain(s.level).pan(h === "lo" ? -0.12 : 0.12); });
+    ["lo", "hi"].forEach((h, i) => { Snd.dress(rk, i + 1, h, Snd.sound(h, pair[i])).pan(h === "lo" ? -0.12 : 0.12); });
     rk.master.tempo(piece.bpm);
   }
   const sounding = () => loaded && Audio.running && clockOff !== null;
@@ -128,11 +126,12 @@
     Audio.unlock(); const rk = sound(); clearTimeout(stopping); stopping = 0; rearm();
     slowing = 0; cue = page() + 2.5; button();                       // wait for sound to be ready; without it, play in silence
   }
-  let stopping = 0, held = false, ready = 0;   // held: the deck is stopped. ready: when it can be heard again
+  let stopping = 0, held = false, hushed = false, ready = 0;   // held: the deck is stopped. ready: when it can be heard again
   // Start the motor again. The deck gives out a moment of the old music as it does, so that moment is silent.
   function rearm() {
     const rk = Audio.rk; if (!rk || !held) return; held = false;
     const t = rk.now(); rk.allNotesOff(1); rk.allNotesOff(2);
+    if (hushed) { hushed = false; Snd.unhush(rk); voices(); }
     rk.master.gain(0, t); rk.deck("master").start(0.02, t + 0.03); rk.master.gain(Audio.muted ? 0 : 0.8, t + 0.13); ready = t + 0.14;   // 0.8 is the site's level, set in rkWidgetAudio
     setTimeout(() => { if (Audio.muted) rk.master.gain(0); }, 200);                                                  // in case the sound was turned off meanwhile
   }
@@ -141,7 +140,7 @@
     const rk = sound(), was = playing; playing = false; cue = 0; button(); if (!was) return;
     slowing = 1;
     // The tape stops, with everything on it. Once it is still, let the notes go and start the motor again, so a strum is heard.
-    if (rk && Audio.running) { rk.deck("master").stop(STOP); held = true; stopping = setTimeout(() => { rk.allNotesOff(1); rk.allNotesOff(2); stopping = setTimeout(rearm, 700); }, STOP * 1000 + 60); }
+    if (rk && Audio.running) { rk.deck("master").stop(STOP); held = true; stopping = setTimeout(() => { rk.allNotesOff(1); rk.allNotesOff(2); Snd.hush(rk); hushed = true; stopping = setTimeout(rearm, 900); }, STOP * 1000 + 60); }
   }
   const toggle = () => (playing || cue ? halt() : play());
   function button() { const on = playing || !!cue, b = $("roll-play"); b.querySelector("rk-symbol").setAttribute("name", on ? "stop" : "play"); b.querySelector("span").textContent = on ? "stop" : "play"; }
