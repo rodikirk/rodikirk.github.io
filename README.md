@@ -19,6 +19,7 @@ ticker-rates.js       a year of ECB rates for ticker; the page fetches the days 
 roll.html / .js / .css     sketch: two hands play generated music on a scrolling piano roll (after Daniel Rigler's hands)
 roll-music.js         writes roll's notes
 roll-sounds.js        roll's sounds and pairs; the presets it uses are copied from rk-sound into rk-sound/presets/
+cells.html / .js / .css   sketch: the Game of Life as a sequencer, beads on strings (after Sven Arweiler's zellen)
 sketches.html         "more sketches" list (record, bounce v1 in _archive/v1)
 music/ education/ design/   sub pages, generated from content.json
 sub.css               sub page layout

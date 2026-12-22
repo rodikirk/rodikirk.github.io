@@ -1,0 +1,57 @@
+/* cells: layout only. Colour, type and sizes come from rk-design (rk/rk.css). */
+#board { position: fixed; z-index: 1; touch-action: none; cursor: pointer; }
+.rk #board:focus-visible { outline: none; }  /* the focused cell is drawn on the canvas instead */
+canvas { position: fixed; left: 0; top: 0; }
+
+.tray { position: fixed; z-index: 4; white-space: nowrap; left: calc(var(--rk-spine) + var(--rk-space-3)); right: var(--rk-space-4); bottom: calc(var(--rk-hit) + var(--rk-space-2)); display: flex; align-items: flex-end; justify-content: space-between; gap: var(--rk-space-5); }
+.transport { display: flex; gap: var(--rk-space-2); }
+.corner { position: fixed; z-index: 4; right: var(--rk-space-4); top: var(--rk-space-3); display: flex; align-items: flex-end; gap: var(--rk-space-5); white-space: nowrap; }
+.tray .panel, .corner .panel { display: flex; align-items: flex-end; gap: var(--rk-space-5); }
+.tray .group, .corner .group { display: flex; flex-direction: column; align-items: flex-start; }
+.group .rk-doors { flex-wrap: nowrap; gap: var(--rk-space-3); }
+.tray .rk-go, .corner .rk-go { min-height: var(--rk-hit); }
+.hold { cursor: pointer; }
+#voice { width: 6.5rem; padding: 0; }
+.swing { width: 9rem; --rk-spot: var(--rk-ink); }  /* the spot colour belongs to the bead that is sounding */
+.swing output { font-variant-numeric: tabular-nums; }
+
+/* The sheet holds the same panel when there is no room for it beside the transport: a label, then its control. */
+.rk-sheet { touch-action: pan-y; padding-top: var(--rk-space-3); }
+.rk-sheet .panel + .panel { margin-top: var(--rk-space-1); }
+.rk-sheet .panel { display: grid; gap: var(--rk-space-1) var(--rk-space-6); }
+.rk-sheet .group { display: flex; align-items: center; gap: var(--rk-space-2); min-height: calc(var(--rk-hit) + var(--rk-space-2)); }
+.rk-sheet .group > .rk-label { width: 3rem; flex: none; }
+.rk-sheet .swing { width: 100%; max-width: 20rem; }
+.rk-sheet .swing > .rk-label { white-space: normal; }
+.rk-sheet .rk-doors { flex-wrap: wrap; gap: 0 var(--rk-space-2); }
+.rk-sheet #clear { justify-self: start; margin-top: var(--rk-space-2); }
+.sheethead { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--rk-space-2); }
+.sheethead h2 { margin: 0; }
+
+/* How it works */
+#about p { margin: 0 0 var(--rk-space-4); }
+#about p:last-child { margin-bottom: 0; }
+.key { list-style: none; margin: 0 0 var(--rk-space-4); padding: 0; display: flex; flex-wrap: wrap; gap: var(--rk-space-2) var(--rk-space-5); }
+.key li { display: flex; align-items: center; gap: var(--rk-space-2); }
+
+@media (min-width: 1100px) { #tune { display: none; } }
+@media (max-width: 720px) {
+  .tray { left: var(--rk-space-3); right: var(--rk-space-3); }
+  .corner { right: var(--rk-space-3); top: var(--rk-space-2); }
+  .corner #info { width: var(--rk-hit); padding: 0; }
+  .transport { flex: 1; }
+  .tray .transport .rk-go { flex: 1; padding: 0; }
+}
+/* A phone on its side: name and controls down the left, the board beside them. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .tray { right: auto; width: 18.5rem; }
+  .corner { left: 18.5rem; right: auto; }
+  .corner #info { width: var(--rk-hit); padding: 0; }
+  .transport { flex: 1; }
+  .tray .transport .rk-go { flex: 1; padding: 0; }
+  .rk-sheet .panel { grid-template-columns: auto auto; justify-content: start; }
+  .rk-sheet #feel { grid-template-columns: auto auto 1fr; justify-content: stretch; gap: 0 var(--rk-space-4); }
+  .rk-sheet #feel .group > .rk-label { width: auto; }
+}
+/* The narrowest phones: keep the info button clear of the name. */
+@media (max-width: 340px) { .corner { right: var(--rk-space-1); } }
