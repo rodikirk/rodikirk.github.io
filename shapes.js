@@ -37,7 +37,7 @@ const DRUMS = {
 };
 const LOOPROW = 56;   // the strip above the pads, where the loop pedal is
 
-let anims = [], pads = [], cell = { w: 1, h: 1 };
+let anims = [], pads = [], cell = { w: 1, h: 1 }, drumSize = 1;
 let loop = { state: "off", start: 0, len: 0, events: [], lastPhase: 0 }; // off | rec | play | dub
 
 function setup() {
@@ -49,8 +49,17 @@ function setup() {
 function windowResized() { resizeCanvas(windowWidth, windowHeight); layout(); }
 function layout() {
   const grid = width < 600 && height > width ? TALL : WIDE, cols = grid[0].length, left = width < 600 ? 0 : 40, top = barH + LOOPROW;
+  const wide = grid[0].map((_, c) => (DRUMS[grid[0][c]] ? 1.45 : 1)), all = wide.reduce((a, b) => a + b), unit = (width - left) / all;
   cell = { w: (width - left) / cols, h: (height - top) / grid.length };
-  pads = grid.flatMap((row, r) => row.map((what, c) => ({ what, right: c >= cols / 2, x: left + (c + 0.5) * cell.w, y: top + (r + 0.5) * cell.h })));
+  pads = grid.flatMap((row, r) => { let x = left; return row.map((what, c) => {
+    // Two columns of drums stand in a zigzag, which leaves each one more room.
+    const w = wide[c] * unit, mid = x + w / 2, zig = grid === WIDE && DRUMS[what] ? (c === 0 || c === cols - 1 ? -0.22 : 0.22) * cell.h : 0; x += w;
+    return { what, right: c >= cols / 2, x: mid, y: top + (r + 0.5) * cell.h + zig };
+  }); });
+  // As big as the drums can be without any two covering each other.
+  const drums = pads.filter((p) => DRUMS[p.what]);
+  const touching = () => { const at = drums.map(stand); return drums.some((a, i) => drums.some((b, j) => j > i && Math.hypot(at[i].x - at[j].x, at[i].y - at[j].y) < drumSize * (ROOM[a.what] + ROOM[b.what]))); };
+  drumSize = min(width, height); while (drumSize > 40 && touching()) drumSize *= 0.98;
 }
 
 // ---------- sound: drums on strip 1, the double bass on strip 2, string and bars on the site's own ----------
@@ -84,14 +93,18 @@ function play(what, right, vel = 0.8) {
   const p = pads.find((p) => p.what === what && (p.right === right || typeof what === "number")); if (!p) return;
   spawn(p, vel);
 }
+// It stands where its key is, moved in from the edge far enough to be seen whole.
+function stand(p) {
+  const big = DRUMS[p.what] ? drumSize * ROOM[p.what] : min(width, height) * reach(p.what);
+  return { x: constrain(p.x, big, width - big), y: constrain(p.y, barH + big, height - big) };
+}
 function spawn(p, vel) {
-  const what = p.what, drum = DRUMS[what], now = millis(), big = min(width, height) * (drum ? 0.16 : reach(what));
+  const what = p.what, drum = DRUMS[what], now = millis();
   // Struck again, it starts again. Cut off by another sound, it shuts.
   anims = anims.filter((a) => a.what !== what);
   if (drum) for (const a of anims) if (a.choke === drum.choke && !a.cut) a.cut = now;
   side = -side;
-  // It stands where its key is, moved in from the edge far enough to be seen whole.
-  anims.push({ what, choke: drum && drum.choke, t0: now, life: lifeOf(what) * 1000, loud: Math.sqrt(vel / 0.8), side, x: constrain(p.x, big, width - big), y: constrain(p.y, barH + big, height - big) });
+  anims.push({ what, choke: drum && drum.choke, t0: now, life: lifeOf(what) * 1000, loud: Math.sqrt(vel / 0.8), side, ...stand(p) });
 }
 let side = 1;   // the foot it lands on: left, then right
 
@@ -149,7 +162,7 @@ function draw() {
   const now = millis();
 
   anims = anims.filter((a) => now - a.t0 < a.life && !(a.cut && now - a.cut > SHUT));
-  for (const a of anims) drawOne(a, (now - a.t0) / 1000, a.cut ? (now - a.cut) / SHUT : 0);
+  for (const a of [...anims].sort((a, b) => !!a.choke - !!b.choke)) drawOne(a, (now - a.t0) / 1000, a.cut ? (now - a.cut) / SHUT : 0);
 
   // Loop indicator.
   textAlign(RIGHT, BASELINE); textSize(12); noStroke(); fill(theme().fg);
@@ -172,9 +185,11 @@ function draw() {
 //                  and rings spreading into the room.
 //   how high       size and speed: low is big and slow, high is small and quick, with more ripples or more bars.
 //   how loud, now  how big it is at that moment. FALL is measured from each sound: the seconds it takes to drop 20 dB.
-// The drums are ink, whatever the colour, and move as they are made: the kick drops, the snare rattles, the hats open and shut.
+// The drums are ink with a little of one colour each, and move as they are made: the kick drops, the snare rattles, the
+// hats fan out and fold. They are sized so that no two can cover each other, and they stand in front of the notes.
 const FALL = { kick: 0.22, snare: 0.07, hat: 0.06, open: 0.31, shaker: 0.04, clap: 0.08, low: 0.16, high: 0.15,
   0: 1.01, 1: 0.92, 2: 0.85, 3: 0.79, 4: 0.71, 5: 0.68, 6: 0.77, 7: 0.68, 8: 0.71, 9: 0.65, 10: 0.73, 11: 0.6, 12: 1.61, 13: 1.6, 14: 1.57, 15: 1.59, 16: 1.41, 17: 1.41 };
+const ROOM = { kick: 0.235, snare: 0.19, hat: 0.13, open: 0.19, shaker: 0.15, clap: 0.17, low: 0.19, high: 0.17 };   // half the space each drum takes, all its bits included
 const SHUT = 90;                                             // ms for a sound that is cut off to close
 const lifeOf = (what) => (DRUMS[what] ? 0.26 + FALL[what] * 1.7 : FALL[what] * 1.25);   // a drum is over before the eye has seen it, so it gets a little longer
 const reach = (n) => 0.24 - 0.0062 * n;                      // half its height, as a share of the short side of the screen
@@ -229,7 +244,7 @@ function drawNote(n, t, level, S, side) {
     fill(c); stroke(c); strokeWeight(R * 0.16); strokeJoin(ROUND);
     trace(form, R * 0.92, (i) => 0.05 * gone * sin((i / STEPS) * TWO_PI * 2 + 0.6) * cos(t * 15 * quick));
     const swing = R * 0.2 * gone * cos(t * 24 * quick), [bx, by] = m.bead;
-    lines(theme().bg, R * 0.045); beginShape(); for (let i = 0; i <= 20; i++) { const y = i / 10 - 1; vertex(bx * R + swing * (1 - y * y), y * R * 1.3); } endShape();
+    lines(theme().bg, R * 0.045); const on = form.filter(([x]) => abs(x - bx) < 0.08).map(([, y]) => y), a = min(...on), b = max(...on); beginShape(); for (let i = 0; i <= 20; i++) { const y = a + ((b - a) * i) / 20; vertex(bx * R + swing * (1 - y * y), y * R); } endShape();
     bead(bx * R + swing * (1 - by * by), by * R, R * 0.2, ink);
   } else if (n < 12) {
     // Nylon: three strings bent into the shape, shaking in more and more ripples as the note goes up.
@@ -251,59 +266,62 @@ function drawNote(n, t, level, S, side) {
 
 // The drums. t is seconds, q how far through it is, shut goes from 0 to 1 when another sound cuts it off.
 const shiver = (i, t) => sin(i * 12.9898 + Math.floor(t * 45) * 78.233);   // noise you can see: a new place every 45th of a second
-function cymbals(w, gap, ink, hole) {
-  solid(ink); arc(0, -gap, w, w * 0.42, PI, TWO_PI, CHORD); arc(0, gap, w, w * 0.42, 0, PI, CHORD);
-  bead(0, -gap - w * 0.21, w * 0.12, ink); bead(0, -gap - w * 0.09, w * 0.06, hole);
+function tuft(t, spread, long, S, ink, tint) {
+  // Thin strokes growing from one bead: folded together, or fanned out.
+  const n = 9; translate(0, long * 0.45);
+  for (let i = 0; i < n; i++) {
+    const a = -HALF_PI + (i / (n - 1) - 0.5) * spread, l = long * (0.8 + 0.2 * sin(((i + 0.5) / n) * PI)), x = cos(a) * l, y = sin(a) * l;
+    lines(ink, S * 0.007); line(0, 0, x, y); bead(x, y, S * 0.019, i % 2 ? ink : tint);
+  }
+  bead(0, 0, S * 0.045, ink);
 }
-function tom(t, q, S, ink, hole, wide, hop) {
+function tom(t, q, S, ink, tint, wide, hop) {
   // A barrel. Its skin rings, throws the bead up, and catches it again.
   const z = 1 - q ** 4, w = S * wide * z, h = w * 0.72, skin = w * 0.13 * cos(t * 55) * Math.exp(-t * 9), sink = w * 0.12 * Math.exp(-t * 14);
   solid(ink); beginShape(); vertex(-w / 2, h / 2); vertex(-w / 2, -h / 2 + sink); for (let i = 1; i < 12; i++) { const x = i / 6 - 1; vertex((x * w) / 2, -h / 2 + sink + skin * (1 - x * x)); } vertex(w / 2, -h / 2 + sink); vertex(w / 2, h / 2); endShape(CLOSE);
-  lines(hole, w * 0.03); line(-w / 2, -h * 0.22 + sink, w / 2, -h * 0.22 + sink); line(-w / 2, h * 0.28, w / 2, h * 0.28);
+  rectMode(CORNER); solid(tint); rect(-w / 2, -h * 0.12, w, h * 0.3);
   bead(0, -h / 2 - w * 0.12 - w * hop * 4 * q * (1 - q), w * 0.17, ink);
 }
 const DRUMMERS = {
   // Heavy: the pitch drops, and so does it. It lands, spreads, and shakes the floor.
-  kick(t, q, S, ink, hole) {
-    const fall = Math.exp(-t * 16), land = Math.exp(-t * 9), z = 1 - q ** 3, r = S * (0.125 + 0.045 * (1 - fall)) * z, wide = 1 + 0.38 * land * (1 - fall * 0.7), tall = 1 / wide;
-    solid(ink); ellipse(0, -S * 0.07 * fall + r * (1 - tall), r * 2 * wide, r * 2 * tall); bead(0, r * 0.2, r * 0.24, hole);
-    lines(ink, S * 0.009 * (1 - q)); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const x = r * 1.5 + S * (0.04 + 0.16 * (1 - Math.exp(-t * 9))) - i * S * 0.028; line(s * x, r - i * S * 0.018, s * (x + S * 0.045 * (1 - q)), r - i * S * 0.018); }
+  kick(t, q, S, ink, tint) {
+    const fall = Math.exp(-t * 16), land = Math.exp(-t * 9), z = 1 - q ** 3, r = S * (0.1 + 0.035 * (1 - fall)) * z, wide = 1 + 0.38 * land * (1 - fall * 0.7), tall = 1 / wide, y = -S * 0.07 * fall + r * (1 - tall);
+    solid(ink); ellipse(0, y, r * 2 * wide, r * 2 * tall); bead(0, y + r * 0.12, r * 0.62, tint); bead(0, y + r * 0.12, r * 0.2, ink);
+    lines(ink, S * 0.009 * (1 - q)); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const x = r * 1.12 + S * 0.05 * (1 - Math.exp(-t * 9)) - i * S * 0.014; line(s * x, r - i * S * 0.018, s * (x + S * 0.03 * (1 - q)), r - i * S * 0.018); }
   },
   // Startled: a tight drum with its hair on end, and the wires rattling under it.
-  snare(t, q, S, ink, hole) {
+  snare(t, q, S, ink, tint) {
     const z = 1 - q ** 3, r = S * 0.1 * z; solid(ink);
-    beginShape(); for (let i = 0; i < 44; i++) { const a = (i / 44) * TWO_PI, k = r * (i % 2 ? 1 + (0.75 + 0.45 * shiver(i, t)) * Math.exp(-t * 6) : 0.86); vertex(cos(a) * k, sin(a) * k); } endShape(CLOSE);
-    bead(0, -r * 0.1, r * 0.3, hole);
-    lines(ink, S * 0.004); for (let j = 0; j < 4; j++) { beginShape(); for (let i = 0; i <= 14; i++) vertex((i / 7 - 1) * r * 1.5, r * (1.95 + j * 0.16) + S * 0.012 * shiver(i + j * 20, t) * (1 - q)); endShape(); }
+    beginShape(); for (let i = 0; i < 44; i++) { const a = (i / 44) * TWO_PI, k = r * (i % 2 ? 1 + (0.5 + 0.3 * shiver(i, t)) * Math.exp(-t * 6) : 0.86); vertex(cos(a) * k, sin(a) * k); } endShape(CLOSE);
+    bead(0, -r * 0.1, r * 0.62, tint); bead(0, -r * 0.1, r * 0.2, ink);
+    lines(ink, S * 0.005); for (let j = 0; j < 4; j++) { beginShape(); for (let i = 0; i <= 14; i++) vertex((i / 7 - 1) * r * 1.5, r * (1.42 + j * 0.13) + S * 0.007 * shiver(i + j * 20, t) * (1 - q)); endShape(); }
   },
-  // One pair of cymbals, two moods. Closed, it snaps shut and that is that.
-  hat(t, q, S, ink, hole) { cymbals(S * 0.17 * (1 - q ** 4), S * 0.03 * Math.exp(-t * 28), ink, hole); },
-  // Open, its mouth stays open and it hisses, until something shuts it.
-  open(t, q, S, ink, hole, shut) {
-    const w = S * 0.22 * (1 - q ** 5), loud = (1 - q) * (1 - shut), gap = S * (0.012 + 0.03 * loud) * (1 - shut) + S * 0.003 * shiver(1, t) * loud;
-    cymbals(w, gap, ink, hole); lines(ink, S * 0.004);
-    for (let i = 0; i < 9; i++) for (const s of [-1, 1]) { const y = (i / 8 - 0.5) * gap * 2.6, x = w * 0.56 + S * 0.02 * shiver(i, t); line(s * x, y, s * (x + S * 0.075 * loud * (0.6 + 0.4 * shiver(i + 9, t))), y * 1.7); }
-  },
+  // One little creature, two moods. Closed, it flicks and folds up at once.
+  hat(t, q, S, ink, tint) { tuft(t, 0.95 * Math.exp(-t * 16) + 0.1, S * 0.17 * (1 - q ** 4), S, ink, tint); },
+  // Open, it fans right out and shimmers, until something folds it.
+  open(t, q, S, ink, tint, shut) { const z = 1 - q ** 4; tuft(t, (0.4 + 2.5 * (1 - Math.exp(-t * 22)) + 0.12 * shiver(3, t) * (1 - q)) * z * (1 - shut) + 0.1, S * (0.2 + 0.01 * shiver(5, t) * (1 - q)) * z * (1 - 0.4 * shut), S, ink, tint); },
   // A crowd in an egg, all rushing to one side and back.
-  shaker(t, q, S, ink) {
+  shaker(t, q, S, ink, tint) {
     const go = sin(t * 34) * (1 - q), z = 1 - q ** 4, w = S * 0.12 * z; rotate(-0.35 + go * 0.18); translate(go * S * 0.03, 0); lines(ink, S * 0.005); ellipse(0, 0, w * 2, w * 1.25);
-    for (let i = 0; i < 22; i++) { const a = i * 2.39996, d = Math.sqrt(i / 22) * 0.72; bead(w * (cos(a) * d - go * 0.24 * (1 + sin(i * 5))), w * 0.6 * sin(a) * d, S * 0.0125 * z, ink); }
+    for (let i = 0; i < 22; i++) { const a = i * 2.39996, d = Math.sqrt(i / 22) * 0.72; bead(w * (cos(a) * d - go * 0.24 * (1 + sin(i * 5))), w * 0.6 * sin(a) * d, S * 0.016 * z, i % 3 ? ink : tint); }
   },
   // Two hands. They meet three times, as the sound does, and the last one throws sparks.
-  clap(t, q, S, ink) {
-    const beat = min(2.99, t / 0.055), apart = t < 0.165 ? 1 - (beat % 1) : 0, z = 1 - q ** 4, h = S * 0.2 * z, gap = S * (0.006 + 0.035 * apart); rotate(0.18);
-    solid(ink); arc(-gap, 0, h * 0.95, h, HALF_PI, PI + HALF_PI, CHORD); arc(gap, 0, h * 0.95, h, -HALF_PI, HALF_PI, CHORD);
-    lines(ink, S * 0.007 * (1 - q)); const out = S * 0.07 * (1 - Math.exp(-max(0, t - 0.11) * 14)); if (t > 0.11) for (let i = -2; i <= 2; i++) for (const s of [-1, 1]) { const a = i * 0.32, y = s * h * 0.6; line(sin(a) * out * 0.4, y + s * cos(a) * out * 0.4, sin(a) * (out + S * 0.03), y + s * cos(a) * (out + S * 0.03)); }
+  clap(t, q, S, ink, tint) {
+    const beat = min(2.99, t / 0.055), apart = t < 0.165 ? 1 - (beat % 1) : 0, z = 1 - q ** 4, h = S * 0.19 * z, gap = S * (0.006 + 0.035 * apart); rotate(0.18);
+    solid(ink); arc(-gap, 0, h * 0.95, h, HALF_PI, PI + HALF_PI, CHORD); solid(tint); arc(gap, 0, h * 0.95, h, -HALF_PI, HALF_PI, CHORD);
+    lines(ink, S * 0.007 * (1 - q)); const out = S * 0.05 * (1 - Math.exp(-max(0, t - 0.11) * 14)); if (t > 0.11) for (let i = -2; i <= 2; i++) for (const s of [-1, 1]) { const a = i * 0.32, y = s * h * 0.6; line(sin(a) * out * 0.4, y + s * cos(a) * out * 0.4, sin(a) * (out + S * 0.015), y + s * cos(a) * (out + S * 0.015)); }
   },
   // Brothers. The big one hardly moves, the small one hops.
-  low(t, q, S, ink, hole) { tom(t, q, S, ink, hole, 0.27, 0.35); },
-  high(t, q, S, ink, hole) { translate(0, -S * 0.05 * sin(min(1, q * 1.6) * PI)); tom(t, q, S, ink, hole, 0.19, 0.75); },
+  low(t, q, S, ink, tint) { tom(t, q, S, ink, tint, 0.27, 0.28); },
+  high(t, q, S, ink, tint) { translate(0, -S * 0.03 * sin(min(1, q * 1.6) * PI)); tom(t, q, S, ink, tint, 0.19, 0.5); },
 };
+// Which of the five colours each drum has a little of. The two hats are one creature, so they share.
+const TINT = { kick: 3, snare: 1, hat: 0, open: 0, shaker: 2, clap: 0, low: 4, high: 1 };
 function drawOne(k, t, shut) {
-  const S = min(width, height); push(); translate(k.x, k.y);
+  const drum = DRUMS[k.what], S = drum ? drumSize : min(width, height); push(); translate(k.x, k.y);
   if (calm.matches) t = 0.1;   // no movement: it shows, then is gone
   const q = min(1, (t * 1000) / k.life); scale(k.loud * (k.what === "open" ? 1 : 1 - shut));
-  if (DRUMS[k.what]) DRUMMERS[k.what](t, q, S, theme().fg, theme().bg, shut);
+  if (drum) DRUMMERS[k.what](t, q, S, theme().fg, noteColour(TINT[k.what]), shut);
   else drawNote(k.what, t, Math.pow(10, -t / FALL[k.what]) * (1 - q ** 5), S, k.side);
   pop();
 }
