@@ -69,7 +69,7 @@ def bar(piece=None, up="", portfolio=False):
     if piece:
         what = f'<b>{piece["name"]}</b>'
     else:
-        what = '<b>play</b>'
+        what = '<b>portfolio</b>'
     # A widget that spells the name itself does not need it said twice.
     name = "" if piece and piece.get("named") else f'\n  <a class="bar-name" href="{up or "./"}" aria-label="Rodi Kirk, home"><rk-name of="rodi kirk"></rk-name></a>'
     sound = "" if portfolio else '\n  <label class="sound"><span>sound</span><input type="checkbox" role="switch" class="rk-switch"></label>'
@@ -78,16 +78,17 @@ def bar(piece=None, up="", portfolio=False):
         for p in SHOWN)
     field = '<button class="fieldbtn" type="button" aria-label="Next colour"><rk-mark kind="rk"></rk-mark></button>'
     return f"""<nav class="bar" aria-label="site">
-  {field}{name if portfolio or not piece else ""}
-  <button class="bar-pick" type="button" popovertarget="set"><rk-symbol name="menu"></rk-symbol>{what}</button>{name if piece else ""}
-  <a class="rk-door bar-door" href="{up}portfolio/"{' aria-current="page"' if portfolio else ""}>portfolio</a>{sound}
+  {field}
+  <button class="bar-pick" type="button" popovertarget="set"><rk-symbol name="menu"></rk-symbol>{what}</button>
+  <div class="bar-end">{name}{sound}
+  </div>
   <rk-string quiet></rk-string>
 </nav>
-<div class="menu" id="set" popover aria-label="things to play">
+<div class="menu" id="set" popover aria-label="things to play, and the portfolio">
   <ul>
 {rows}
   </ul>
-  <div class="menu-foot">{field}<p class="rk-small rk-dim rk-sig" data-cat="{piece["cat"] if piece else "rk 001"}">Auckland</p></div>
+  <div class="menu-foot">{field}<a class="rk-door menu-door" href="{up}portfolio/"{' aria-current="page"' if portfolio else ""}>portfolio</a></div>
 </div>"""
 
 

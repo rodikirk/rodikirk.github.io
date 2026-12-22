@@ -11,11 +11,11 @@
 <link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="stylesheet" href="../rk/rk.css?v=0.4.0">
-<link rel="stylesheet" href="../bar.css?v=93c136cf">
+<link rel="stylesheet" href="../bar.css?v=913e544d">
 <link rel="stylesheet" href="../sub.css?v=3dc52ef4">
 <script src="../theme.js?v=631c77c9"></script>
 <script type="module" src="../rk/start.js?v=0.4.0"></script>
-<script src="../bar.js?v=ade8eb9e" defer></script>
+<script src="../bar.js?v=a8ef8e59" defer></script>
 <script src="../portfolio.js?v=dd04af88" defer></script>
 </head>
 <body class="rk">
@@ -23,12 +23,13 @@
 <rk-spine cat="rk 001" name="rodi kirk"></rk-spine>
 <nav class="bar" aria-label="site">
   <button class="fieldbtn" type="button" aria-label="Next colour"><rk-mark kind="rk"></rk-mark></button>
+  <button class="bar-pick" type="button" popovertarget="set"><rk-symbol name="menu"></rk-symbol><b>portfolio</b></button>
+  <div class="bar-end">
   <a class="bar-name" href="../" aria-label="Rodi Kirk, home"><rk-name of="rodi kirk"></rk-name></a>
-  <button class="bar-pick" type="button" popovertarget="set"><rk-symbol name="menu"></rk-symbol><b>play</b></button>
-  <a class="rk-door bar-door" href="../portfolio/" aria-current="page">portfolio</a>
+  </div>
   <rk-string quiet></rk-string>
 </nav>
-<div class="menu" id="set" popover aria-label="things to play">
+<div class="menu" id="set" popover aria-label="things to play, and the portfolio">
   <ul>
     <li><a href="../strings.html" data-key="1">strings</a><rk-string quiet></rk-string></li>
     <li><a href="../record.html" data-key="2">record</a><rk-string quiet></rk-string></li>
@@ -41,7 +42,7 @@
     <li><a href="../in-c.html" data-key="10">in c</a><rk-string quiet></rk-string></li>
     <li><a href="../acid.html" data-key="11">acid</a><rk-string quiet></rk-string></li>
   </ul>
-  <div class="menu-foot"><button class="fieldbtn" type="button" aria-label="Next colour"><rk-mark kind="rk"></rk-mark></button><p class="rk-small rk-dim rk-sig" data-cat="rk 001">Auckland</p></div>
+  <div class="menu-foot"><button class="fieldbtn" type="button" aria-label="Next colour"><rk-mark kind="rk"></rk-mark></button><a class="rk-door menu-door" href="../portfolio/" aria-current="page">portfolio</a></div>
 </div>
 <main id="main">
 <h1 class="rk-display">portfolio</h1>

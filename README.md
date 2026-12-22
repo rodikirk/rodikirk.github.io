@@ -17,7 +17,7 @@ index.html            built. The front page: the opening widget
 portfolio/            built. Music, education and design, a section each on one page
 music/ education/ design/ sketches.html   built. Redirects from the old addresses
 
-bar.css / bar.js      the bar along the top of every page and the menu that drops from it
+bar.css / bar.js      the bar along the top of every page, and the menu that drops from it (the widgets, then the portfolio)
 common.js             for widgets: the scale, the sound engine, the sound switch, the bio header, barH
 theme.js              the field of colour: reads colours from rk.css; theme(), nextTheme()
 style.css             layout shared by the widgets
@@ -30,7 +30,7 @@ assets/thumbs/        square thumbnails for the portfolio
 
 ## The widgets
 
-Each has a catalogue number, `rks 001` and up, given in the order they were started and never reused. The same numbers are in rk-design's catalogue. The number shows on the spine and at the foot of the menu, not beside the names in it. It is also the widget's key: 7 opens rks 007 (not on keys, where every key plays). `orbits` is rks 004 and is off the site (`"off": true`); its code is in the git history before 49e2c01.
+Each has a catalogue number, `rks 001` and up, given in the order they were started and never reused. The same numbers are in rk-design's catalogue. The number shows on the spine, not in the menu. It is also the widget's key: 7 opens rks 007 (not on keys, where every key plays). `orbits` is rks 004 and is off the site (`"off": true`); its code is in the git history before 49e2c01.
 
 **Add one:** put `<id>.js` here (and `<id>.css`, `_pieces/<id>.html` if it needs them), add a line to `pieces` in `site.json` with the next number, run `python3 _build.py`. In its setup call `chrome()`, then lay out below `barH` (or `var(--bar)` in CSS). Ignore presses on `.bar, .menu`. Set `"named": true` if the widget spells out "rodi kirk" itself; otherwise the bar says it. Set `"name"` if its name is not its file's name, as with `in-c` ("in c").
 

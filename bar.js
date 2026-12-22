@@ -4,6 +4,7 @@
 (() => {
   const bar = document.querySelector(".bar"), menu = document.getElementById("set"), pick = bar.querySelector(".bar-pick"), icon = pick.querySelector("rk-symbol");
   const rows = [...menu.querySelectorAll("li")], links = rows.map((r) => r.querySelector("a")), line = bar.querySelector("rk-string");
+  const stops = [...links, menu.querySelector(".menu-door")];   // everywhere the arrow keys go: the widgets, then the portfolio
   const ring = (s, at, how) => s.pluck && s.pluck(at, how);
   const NOTES = [74, 72, 69, 67, 65, 62, 60, 57, 55, 53, 50];   // D minor pentatonic, top string highest
   function sing(i, vel) { const A = window.siteAudio; if (A && A.on) A.pluck(440 * Math.pow(2, (NOTES[i % NOTES.length] - 69) / 12), vel, 0.6, 0.3); }
@@ -17,11 +18,11 @@
     if (open) ring(line, 0.15, 0.8);
   });
   menu.addEventListener("keydown", (e) => {
-    const at = links.indexOf(document.activeElement), to = { ArrowDown: at + 1, ArrowUp: at < 0 ? links.length - 1 : at - 1, Home: 0, End: links.length - 1 }[e.key];
-    if (to !== undefined) { e.preventDefault(); links[(to + links.length) % links.length].focus(); }
+    const at = stops.indexOf(document.activeElement), to = { ArrowDown: at + 1, ArrowUp: at < 0 ? stops.length - 1 : at - 1, Home: 0, End: stops.length - 1 }[e.key];
+    if (to !== undefined) { e.preventDefault(); stops[(to + stops.length) % stops.length].focus(); }
   });
   // Down from the button steps into the menu.
-  pick.addEventListener("keydown", (e) => { if (e.key === "ArrowDown") { e.preventDefault(); if (!menu.matches(":popover-open")) menu.showPopover(); (links.find((a) => a.hasAttribute("aria-current")) || links[0]).focus(); } });
+  pick.addEventListener("keydown", (e) => { if (e.key === "ArrowDown") { e.preventDefault(); if (!menu.matches(":popover-open")) menu.showPopover(); (stops.find((a) => a.hasAttribute("aria-current")) || stops[0]).focus(); } });
 
   // The widgets listen to the whole window. A press that starts on the bar or the menu is not for them.
   // (Lifts are let through, so nothing is left held down.)
