@@ -3,7 +3,7 @@ canvas { position: fixed; left: 0; top: 0; }
 .tray { position: fixed; z-index: 4; left: calc(var(--rk-spine) + var(--rk-space-5)); right: var(--rk-space-5); bottom: var(--rk-space-3); display: flex; align-items: center; justify-content: space-between; gap: var(--rk-space-5); }
 .tray .rk-go { flex: none; min-height: var(--rk-hit); }
 /* The creature stands at the left of the tray and the pop-up on top of it. */
-.tray .who { --room: 132px; padding: 0 var(--rk-space-4) 0 calc(var(--room) + var(--rk-space-3)); }
+.tray .who { --room: 132px; position: static; padding: 0 var(--rk-space-4) 0 calc(var(--room) + var(--rk-space-3)); }
 .picker { --foot: calc(132px + var(--rk-space-5)); inset: auto auto var(--foot) calc(var(--rk-spine) + var(--rk-space-3)); max-height: calc(100dvh - var(--foot) - var(--bar) - var(--rk-space-2)); }
 @media (max-width: 720px) {
   .tray { left: var(--rk-space-4); right: var(--rk-space-4); gap: var(--rk-space-2); }

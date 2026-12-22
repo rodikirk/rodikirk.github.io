@@ -16,7 +16,6 @@ const NAMES = {
   SGD: "Singapore dollar", THB: "Thai baht", TRY: "Turkish lira", USD: "US dollar", ZAR: "South African rand",
 };
 const RANGES = [["week", 0, 7], ["month", 1, 0], ["3 months", 3, 0], ["year", 12, 0]];   // name, months back, days back
-const SCALES = { pentatonic: [0, 3, 5, 7, 10], dorian: [0, 2, 3, 5, 7, 9, 10], major: [0, 2, 4, 5, 7, 9, 11], "whole tone": [0, 2, 4, 6, 8, 10] };
 const ROOT = 62;                         // D4
 // The beads. Each walks the same line: `every` is how many sixteenths it waits between steps, so they drift
 // against each other the way the rings do. The first is the tune, the second a slow one an octave down.
@@ -27,7 +26,7 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
 const data = TICKER_RATES, codes = Object.keys(data.rates);
-const st = { code: "USD", range: 2, steps: 16, bpm: 92, scale: "pentatonic", octaves: 2, beads: 2, playing: false };
+const st = { code: "USD", range: 2, steps: 16, bpm: 92, scale: Scales.named("pent minor").scale, octaves: 2, beads: 2, playing: false };
 let view = null, notes = [];             // the slice of rates on screen, and the step notes cut from it
 
 // ---------- rates ----------
@@ -43,13 +42,10 @@ function priceAt(p) { const f = p * (view.prices.length - 1), i = Math.floor(f),
 const heightOf = (price) => (view.hi > view.lo ? (price - view.lo) / (view.hi - view.lo) : 0.5);
 
 function cutNotes() {
-  const top = SCALES[st.scale].length * st.octaves;   // the root at the bottom, the root again at the top
+  const top = st.scale.length * st.octaves;   // the root at the bottom, the root again at the top
   notes = Array.from({ length: st.steps }, (_, i) => { const deg = Math.round(heightOf(priceAt(i / (st.steps - 1))) * top); return { deg, h: deg / top, glow: 0 }; });
 }
-function pitchOf(deg, bead) {
-  const s = SCALES[st.scale], d = deg + (bead.up || 0);
-  return ROOT + 12 * (Math.floor(d / s.length) + bead.oct) + s[d % s.length];
-}
+const pitchOf = (deg, bead) => ROOT + 12 * bead.oct + Scales.pitch(st.scale, deg + (bead.up || 0));
 // The page carries a year of rates. Ask only for the days since; if that fails, the date under the line still says how old they are.
 async function topUp() {
   try {
@@ -157,7 +153,7 @@ function draw() {
   const heard = clock() - (onAudio ? (Audio.rk.latency || 0) + (Audio.ctx.outputLatency || 0) : 0);
   while (due.length && due[0].when <= heard) {
     const e = due.shift(); if (e.i >= st.steps) continue;
-    beads[e.k].i = e.i; notes[e.i].glow = 1; pluck(e.i / (st.steps - 1), e.k ? 1.6 : 2.4);
+    beads[e.k].i = e.i; heardNote(e.i, BEADS[e.k]); pluck(e.i / (st.steps - 1), e.k ? 1.6 : 2.4);
   }
   // The line eases to a new currency or span, then rings about where it rests.
   const ease = calm.matches ? 1 : 1 - Math.exp(-dt * 11);
@@ -171,6 +167,7 @@ function draw() {
     for (let j = 1; j < N - 1; j++) { const w = Math.exp(-(((j - c) / 12) ** 2)); u[j] = u[j] * (1 - w) + pull * w; v[j] *= 1 - w; }
   }
 
+  picker.draw();
   const c = theme(); g2.clearRect(0, 0, W, H); g2.lineCap = g2.lineJoin = "round";
   g2.strokeStyle = c.fg; g2.lineWidth = finger ? 2 : 1.5; g2.beginPath();
   for (let j = 0; j < N; j++) g2.lineTo(xOf(j / (N - 1)), yOf(base[j]) + u[j]);
@@ -196,9 +193,10 @@ function draw() {
 let finger = null, touched = false;
 const where = (e) => { const r = canvas.getBoundingClientRect(); return { p: clamp((e.clientX - r.left - PAD) / (W - 2 * PAD), 0, 1), y: e.clientY - r.top }; };
 const stepAt = (p) => Math.round(p * (st.steps - 1));
-function touch(i, vel) { play(i, BEADS[0], vel); notes[i].glow = 1; }
+function heardNote(i, bead) { notes[i].glow = 1; picker.answer(pitchOf(notes[i].deg, bead) - ROOT, box.getBoundingClientRect().top + yOf(notes[i].h)); }
+function touch(i, vel) { play(i, BEADS[0], vel); heardNote(i, BEADS[0]); }
 box.addEventListener("pointerdown", (e) => {
-  if (finger || (e.pointerType === "mouse" && e.button)) return;
+  if (finger || picker.open || (e.pointerType === "mouse" && e.button)) return;   // a tap outside the pop-up only closes it
   touched = true; try { box.setPointerCapture(e.pointerId); } catch (x) {}
   finger = { id: e.pointerId, ...where(e) }; finger.i = stepAt(finger.p); touch(finger.i, 0.75); pluck(finger.p, 3);
 });
@@ -249,8 +247,13 @@ function number(less, out, more, key, lo, hi, done) {
   $(less).addEventListener("click", () => set(st[key] - 1)); $(more).addEventListener("click", () => set(st[key] + 1)); $(out).textContent = st[key];
 }
 doors($("ranges"), RANGES.map((r) => r[0]), () => st.range, (i) => { st.range = i; refresh(); });
-const scaleNames = Object.keys(SCALES);
-doors($("scales"), scaleNames, () => scaleNames.indexOf(st.scale), (i) => { st.scale = scaleNames[i]; refresh(); });
+// The scale's creature and its pop-up: scale-picker.js. Playing, the line goes on in the new scale. Still, you hear it climb once.
+let climb = 0;
+const picker = ScalePicker.mount({ button: $("who"), start: "pent minor", choose: (s) => {
+  touched = true; st.scale = s.scale; refresh(); $("say").textContent = `Scale: ${s.name}.`; clearTimeout(climb);
+  let n = 0; const next = () => { const rk = sound(), note = Scales.pitch(st.scale, n); if (rk) rk.note({ strip: STRIP, instrument: ready(st.code), pitch: ROOT + note, velocity: 0.6, duration: 0.15, pan: (n / st.scale.length - 0.5) * 0.6 }); picker.answer(note, innerHeight / 2); if (++n <= st.scale.length && !st.playing) climb = setTimeout(next, 130); };
+  if (!st.playing) next();
+} });
 number("oct-less", "octaves", "oct-more", "octaves", 1, 3, refresh);
 number("bead-less", "beads", "bead-more", "beads", 1, BEADS.length, () => { for (let k = st.beads; k < BEADS.length; k++) { at[k] = -1; beads[k].x = null; beads[k].i = 0; } });
 // The other currencies stay out of the way until the unit is pressed; a press anywhere else, or escape, puts them back.

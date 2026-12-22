@@ -4,24 +4,24 @@
 // Kick, snare, hat and open hat are on both sides, so either hand can keep a beat while the other plays: a hand's kick
 // and snare share a finger, and its hats sit under the next one. Clap and low tom are only on the left, shaker and high
 // tom only on the right. The hats and the shaker cut each other off, as one pair of cymbals would.
-// The notes change as they climb: a double bass, a nylon string, a vibraphone. D minor pentatonic all the way.
+// The notes change as they climb: a double bass, a nylon string, a vibraphone. They are the next eighteen notes up from D
+// of whatever scale the creature in the corner is.
 //
 // Every sound is a character, and what it looks like comes from what it sounds like (see "the characters" below).
 //
-// A keyboard plays WIDE, which is its three rows of ten. A narrow screen shows TALL: six rows of five, a column of drums
-// under each thumb. Enter is the loop pedal, space the next colour, backspace clears the loop.
+// A keyboard plays WIDE, which is its three rows of ten. A phone held upright plays TALL: the drums along the bottom, four
+// across, and above them a row for each sound, low to high from left to right. Every sound shows where you touched. Enter is the loop pedal, space the next colour, backspace clears the loop.
 const WIDE = [
   ["open", "snare", 12, 13, 14, 15, 16, 17, "snare", "open"],
   ["hat", "kick", 6, 7, 8, 9, 10, 11, "kick", "hat"],
   ["clap", "low", 0, 1, 2, 3, 4, 5, "high", "shaker"],
 ];
 const TALL = [
-  ["clap", 15, 16, 17, "shaker"],
-  ["open", 12, 13, 14, "open"],
-  ["hat", 9, 10, 11, "hat"],
-  ["snare", 6, 7, 8, "snare"],
-  ["kick", 3, 4, 5, "kick"],
-  ["low", 0, 1, 2, "high"],
+  [12, 13, 14, 15, 16, 17],
+  [6, 7, 8, 9, 10, 11],
+  [0, 1, 2, 3, 4, 5],
+  ["low", "clap", "high", "shaker"],
+  ["kick", "snare", "hat", "open"],
 ];
 // Keys by where they are, not by the letter on them, so other keyboard layouts play the same.
 const CODES = [
@@ -35,27 +35,38 @@ const DRUMS = {
   hat: { pad: 42, choke: 1, vel: 0.85 }, open: { pad: 46, choke: 1, vel: 0.7 }, shaker: { pad: 70, choke: 1 },
   clap: { pad: 39, choke: 4 }, low: { pad: 45, choke: 5, vel: 0.8 }, high: { pad: 48, choke: 6, vel: 0.75 },
 };
-const LOOPROW = 56;   // the strip above the pads, where the loop pedal is
-
-let anims = [], pads = [], cell = { w: 1, h: 1 }, drumSize = 1;
+const D2 = 38;
+let anims = [], pads = [], top0 = 0, drumSize = 1, noteSize = 1;   // top0: where the pads start, under the strip with the creature and the loop pedal
+let picker, notes = Scales.named("pent minor").scale;   // the creature and its pop-up: scale-picker.js. Not `scale`: p5 has that name
+const above = (n) => Scales.pitch(notes, n);              // the nth note, in semitones above D2
 let loop = { state: "off", start: 0, len: 0, events: [], lastPhase: 0 }; // off | rec | play | dub
 
 function setup() {
   const c = createCanvas(windowWidth, windowHeight);
   c.elt.setAttribute("aria-hidden", "true");
-  chrome(); layout();
+  chrome();
+  picker = ScalePicker.mount({ button: document.getElementById("who"), start: "pent minor", choose: (s) => {
+    notes = s.scale; anims = anims.filter((a) => DRUMS[a.what]);
+    // A loop goes on in the new scale. Without one, you hear an octave of it.
+    clearTimeout(climb); let n = notes.length; const next = () => { play(n, false, 0.6); if (++n <= notes.length * 2) climb = setTimeout(next, 130); };
+    if (loop.state === "off") next();
+  } });
+  layout();
   textFont("Archivo");
 }
+let climb = 0;
 function windowResized() { resizeCanvas(windowWidth, windowHeight); layout(); }
 function layout() {
-  const grid = width < 600 && height > width ? TALL : WIDE, cols = grid[0].length, left = width < 600 ? 0 : 40, top = barH + LOOPROW;
-  const wide = grid[0].map((_, c) => (DRUMS[grid[0][c]] ? 1.45 : 1)), all = wide.reduce((a, b) => a + b), unit = (width - left) / all;
-  cell = { w: (width - left) / cols, h: (height - top) / grid.length };
-  pads = grid.flatMap((row, r) => { let x = left; return row.map((what, c) => {
+  const grid = width < 600 && height > width ? TALL : WIDE, left = width < 600 ? 0 : 40;
+  top0 = document.getElementById("who").getBoundingClientRect().bottom + 4;
+  const h = (height - top0) / grid.length;
+  pads = grid.flatMap((row, r) => { let x = left; const wide = row.map((what) => (DRUMS[what] && grid === WIDE ? 1.45 : 1)), unit = (width - left) / wide.reduce((a, b) => a + b); return row.map((what, c) => {
     // Two columns of drums stand in a zigzag, which leaves each one more room.
-    const w = wide[c] * unit, mid = x + w / 2, zig = grid === WIDE && DRUMS[what] ? (c === 0 || c === cols - 1 ? -0.22 : 0.22) * cell.h : 0; x += w;
-    return { what, right: c >= cols / 2, x: mid, y: top + (r + 0.5) * cell.h + zig };
+    const w = wide[c] * unit, mid = x + w / 2, zig = grid === WIDE && DRUMS[what] ? (c === 0 || c === row.length - 1 ? -0.22 : 0.22) * h : 0; x += w;
+    return { what, right: c >= row.length / 2, x: mid, y: top0 + (r + 0.5) * h + zig, w, h };
   }); });
+  // Small enough on a phone that a note at the edge need not move in over its neighbour to be seen.
+  noteSize = min(width, height) * (grid === TALL ? 0.7 : height < 480 ? 0.85 : 1);
   // As big as the drums can be without any two covering each other.
   const drums = pads.filter((p) => DRUMS[p.what]);
   const touching = () => { const at = drums.map(stand); return drums.some((a, i) => drums.some((b, j) => j > i && Math.hypot(at[i].x - at[j].x, at[i].y - at[j].y) < drumSize * (ROOM[a.what] + ROOM[b.what]))); };
@@ -83,20 +94,20 @@ function ring(what, right, vel) {
   const rk = sound(); if (!rk) return;
   const drum = DRUMS[what];
   if (drum) { rk.note({ strip: 1, instrument: "boom-bap-kit", pitch: drum.pad, velocity: Math.sqrt(vel * (drum.vel || 1)), pan: what === "kick" || what === "snare" ? 0 : right ? 0.3 : -0.3 }); return; }
-  const hz = scaleFreq(what, 73.42), pan = ((what % 6) / 5 - 0.5) * 0.8;   // D2 up; each sound runs from left to right
-  if (what < 6) rk.note({ strip: 2, instrument: "upright-bass", pitch: 69 + 12 * Math.log2(hz / 440), velocity: Math.sqrt(vel), pan: pan * 0.4 });
+  const pitch = D2 + above(what), hz = 440 * 2 ** ((pitch - 69) / 12), pan = ((what % 6) / 5 - 0.5) * 0.8;   // each sound runs from left to right
+  if (what < 6) rk.note({ strip: 2, instrument: "upright-bass", pitch, velocity: Math.sqrt(vel), pan: pan * 0.4 });
   else if (what < 12) Audio.pluck(hz, vel, 0.24 + (what - 6) * 0.04, 0.15, undefined, pan);
   else Audio.bell(hz, vel, 1.6, 0.3, undefined, pan);
 }
 function play(what, right, vel = 0.8) {
   ring(what, right, vel);
-  const p = pads.find((p) => p.what === what && (p.right === right || typeof what === "number")); if (!p) return;
-  spawn(p, vel);
+  const p = pads.find((p) => p.what === what && p.right === right) || pads.find((p) => p.what === what); if (!p) return;
+  spawn(p, vel); if (!DRUMS[what]) picker.answer(above(what), p.y);
 }
 // It stands where its key is, moved in from the edge far enough to be seen whole.
 function stand(p) {
-  const big = DRUMS[p.what] ? drumSize * ROOM[p.what] : min(width, height) * reach(p.what);
-  return { x: constrain(p.x, big, width - big), y: constrain(p.y, barH + big, height - big) };
+  const big = DRUMS[p.what] ? drumSize * ROOM[p.what] : noteSize * reach(p.what) * 0.86;
+  return { x: constrain(p.x, big, width - big), y: constrain(p.y, (DRUMS[p.what] ? top0 : barH) + big, height - big) };
 }
 function spawn(p, vel) {
   const what = p.what, drum = DRUMS[what], now = millis();
@@ -112,6 +123,7 @@ let side = 1;   // the foot it lands on: left, then right
 const held = new Set();
 addEventListener("keydown", (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if ((e.key === " " || e.key === "Enter") && e.target.matches("button:focus-visible, a:focus-visible, input:focus-visible")) return;   // it presses what the keyboard is on
   if (e.key === " ") { e.preventDefault(); if (!e.repeat) nextTheme(); return; }
   if (e.key === "Enter") { e.preventDefault(); if (!e.repeat) pedal(); return; }
   if (e.key === "Backspace") { e.preventDefault(); loop = { state: "off", start: 0, len: 0, events: [], lastPhase: 0 }; return; }
@@ -124,10 +136,11 @@ addEventListener("keyup", (e) => held.delete(e.code));
 addEventListener("blur", () => held.clear());
 // Every finger is its own press, so two thumbs never set each other off.
 addEventListener("pointerdown", (e) => {
-  if (!pads.length || (e.target.closest && e.target.closest(".bar, .menu"))) return;
-  if (e.clientY < barH + LOOPROW) { if (e.clientX > width - 220) pedal(); return; }
+  if (!pads.length || (e.target.closest && e.target.closest(".bar, .menu, .who, .picker"))) return;
+  if (picker.open) return;   // a tap outside the pop-up only closes it
+  if (e.clientY < top0) { if (e.clientX > width - 220) pedal(); return; }
   let best = pads[0], far = Infinity;
-  for (const p of pads) { const d = Math.hypot((e.clientX - p.x) / cell.w, (e.clientY - p.y) / cell.h); if (d < far) { far = d; best = p; } }
+  for (const p of pads) { const d = max(abs(e.clientX - p.x) / p.w, abs(e.clientY - p.y) / p.h); if (d < far) { far = d; best = p; } }
   hit(best.what, best.right);
 });
 function hit(what, right) { play(what, right); record(what, right); }
@@ -158,7 +171,7 @@ function runLoop() {
 const touch = matchMedia("(pointer: coarse)");
 function draw() {
   runLoop();
-  background(theme().bg);
+  background(theme().bg); picker.draw();
   const now = millis();
 
   anims = anims.filter((a) => now - a.t0 < a.life && !(a.cut && now - a.cut > SHUT));
@@ -167,7 +180,7 @@ function draw() {
   // Loop indicator.
   textAlign(RIGHT, BASELINE); textSize(12); noStroke(); fill(theme().fg);
   const t = touch.matches, label = { off: t ? "tap here: loop" : "enter: loop", rec: t ? "● rec  (tap to close)" : "● rec  (enter to close)", play: t ? "▶ loop  (tap: overdub)" : "▶ loop  (enter: overdub, ⌫ clear)", dub: "● overdub" }[loop.state];
-  text(label, width - 24, barH + 30);
+  text(label, width - 16, barH + 30);
   if (loop.len) {
     const ph = ((now - loop.start) % loop.len) / loop.len;
     stroke(theme().fg); strokeWeight(2); line(width - 184, barH + 40, width - 184 + 160 * ph, barH + 40);
@@ -177,9 +190,11 @@ function draw() {
 
 // ---------- the characters ----------
 // Nothing here is left to chance. For the notes:
-//   which note     the shape and its manners. D is home: round and calm. F is a half moon that rocks. G is a square that
-//                  stamps from foot to foot. A is a triangle that stands tall. C wants to be somewhere else: a star that
-//                  will not sit still. The same note is the same shape and colour in every octave.
+//   which note     the shape and its manners, by its place in the scale. The first is home: round and calm. The second is a
+//                  drop that nods back towards it. The third is a half moon that rocks. The fourth is a square that stamps
+//                  from foot to foot. The fifth is a triangle that stands tall. Between those two, halfway round the octave,
+//                  is an hourglass that cannot settle. The sixth is a clover that opens. The seventh wants to be somewhere
+//                  else: a star that will not sit still. The same note is the same shape and colour in every octave.
 //   which sound    what it is made of. The double bass is a solid body with its string cut through it. The nylon string is
 //                  drawn in strings, which shake. The vibraphone is bars going round with its motor, pulsing as it does,
 //                  and rings spreading into the room.
@@ -195,9 +210,12 @@ const lifeOf = (what) => (DRUMS[what] ? 0.26 + FALL[what] * 1.7 : FALL[what] * 1
 const reach = (n) => 0.24 - 0.0062 * n;                      // half its height, as a share of the short side of the screen
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
-const noteColour = fieldColour;   // five notes, five colours (theme.js)
+const noteColour = fieldColour;   // the five colours (theme.js)
+const PLACES = [0.5, 2.5, 4.5, 5.5, 6.5, 7.5, 9.5];                        // up to where, in semitones, a note is home, a second, a third...
+const placeOf = (n) => { const up = above(n) % 12, i = PLACES.findIndex((p) => up < p); return i < 0 ? 7 : i; };
+const PAINT = [0, 3, 1, 2, 0, 3, 1, 4];                                    // each place's colour: never the same as its neighbour's
 
-// The five shapes, as points round an outline. Half their height is 1.
+// The eight shapes, as points round an outline. Half their height is 1.
 const STEPS = 120;
 function outline(corners) {   // even steps along straight sides
   const n = corners.length, len = corners.map((c, i) => Math.hypot(corners[(i + 1) % n][0] - c[0], corners[(i + 1) % n][1] - c[1])), all = len.reduce((a, b) => a + b);
@@ -205,18 +223,24 @@ function outline(corners) {   // even steps along straight sides
 }
 const around = (n, from, to, rad = () => 1) => Array.from({ length: n }, (_, i) => { const t = from + ((to - from) * i) / n; return [Math.cos(t) * rad(i), Math.sin(t) * rad(i)]; });
 const FORMS = [
-  outline(around(60, 0, 2 * Math.PI)),                                                             // D
-  outline([...around(30, 0, Math.PI), [-1, 0]].map(([x, y]) => [x * 1.15, y * 1.15 - 0.45])),      // F
-  outline([[-0.85, -0.85], [0.85, -0.85], [0.85, 0.85], [-0.85, 0.85]]),                          // G
-  outline([[0, -1.1], [1.05, 0.75], [-1.05, 0.75]]),                                              // A
-  outline(around(10, -Math.PI / 2, 1.5 * Math.PI, (i) => (i % 2 ? 0.52 : 1.12))),                  // C
+  outline(around(60, 0, 2 * Math.PI)),                                                             // home
+  outline(Array.from({ length: 60 }, (_, i) => { const t = (i / 60) * 2 * Math.PI; return [Math.sin(t) * Math.sin(t / 2), -Math.cos(t)]; })),   // second
+  outline([...around(30, 0, Math.PI), [-1, 0]].map(([x, y]) => [x * 1.15, y * 1.15 - 0.45])),      // third
+  outline([[-0.85, -0.85], [0.85, -0.85], [0.85, 0.85], [-0.85, 0.85]]),                          // fourth
+  outline([[-0.85, -0.95], [0.85, -0.95], [0.32, 0], [0.85, 0.95], [-0.85, 0.95], [-0.32, 0]]),          // halfway
+  outline([[0, -1.1], [1.05, 0.75], [-1.05, 0.75]]),                                              // fifth
+  outline(around(60, 0, 2 * Math.PI, (i) => 0.82 + 0.24 * Math.cos((i / 60) * 8 * Math.PI))),       // sixth
+  outline(around(10, -Math.PI / 2, 1.5 * Math.PI, (i) => (i % 2 ? 0.52 : 1.12))),                  // seventh
 ];
 // How each one carries itself: lean, stretch, how far it steps, and where its bead sits. t is seconds, gone falls from 1 to 0.
 const MANNERS = [
   (t, gone) => ({ wide: 1 + 0.07 * sin(t * 7) * gone, tall: 1 + 0.07 * sin(t * 7) * gone, bead: [0, 0] }),
+  (t, gone, side) => ({ lean: side * 0.3 * (1 - cos(t * 9)) * gone, bead: [0, 0.3] }),
   (t, gone, side) => ({ lean: side * 0.55 * cos(t * 5.5) * gone, bead: [0, 0.12] }),
   (t, gone, side) => { const step = sin(t * 8), up = abs(step) * gone; return { lean: side * Math.sign(step) * 0.24 * up, y: -0.16 * up, bead: [side * Math.sign(step) * 0.4 * up, -0.35] }; },
+  (t, gone, side) => ({ lean: side * 0.16 * sin(t * 23) * gone, tall: 1 + 0.16 * sin(t * 11) * gone, wide: 1 - 0.16 * sin(t * 11) * gone, bead: [0, 0.55 * cos(t * 11) * gone] }),
   (t, gone) => { const s = 1 + 0.28 * cos(t * 10) * gone; return { wide: 1 / s, tall: s, y: 0.75 * (1 - s), bead: [0, -0.25] }; },
+  (t, gone, side) => { const s = 0.8 + 0.2 * (1 - gone) + 0.08 * sin(t * 8) * gone; return { lean: side * 0.8 * (1 - gone), wide: s, tall: s, bead: [0, 0] }; },
   (t, gone, side) => ({ lean: side * 2.4 * t, bead: [cos(t * 6 * side) * 0.34, sin(t * 6 * side) * 0.34] }),
 ];
 
@@ -227,8 +251,8 @@ const bead = (x, y, d, c) => { solid(c); circle(x, y, d); };
 function trace(form, R, shake = () => 0) { beginShape(); for (let i = 0; i < STEPS; i++) { const [x, y] = form[i], k = R * (1 + shake(i)); vertex(x * k, y * k); } endShape(CLOSE); }
 
 function drawNote(n, t, level, S, side) {
-  const form = FORMS[n % 5], c = noteColour(n), ink = theme().fg, quick = 0.8 + n / 20, gone = Math.exp(-t * 2.4), up = min(1, t / (n < 12 ? 0.025 : 0.05));
-  const m = { lean: 0, wide: 1, tall: 1, y: 0, ...MANNERS[n % 5](t * quick, gone, side) }, R = S * reach(n) * 0.82 * up * (0.3 + 0.7 * Math.pow(level, 0.45));
+  const place = placeOf(n), form = FORMS[place], c = noteColour(PAINT[place]), ink = theme().fg, quick = 0.8 + n / 20, gone = Math.exp(-t * 2.4), up = min(1, t / (n < 12 ? 0.025 : 0.05));
+  const m = { lean: 0, wide: 1, tall: 1, y: 0, ...MANNERS[place](t * quick, gone, side) }, R = S * reach(n) * 0.82 * up * (0.3 + 0.7 * Math.pow(level, 0.45));
   translate(0, m.y * R); rotate(m.lean); scale(m.wide, m.tall);
   if (n < 6) {
     // Double bass: a soft-cornered body that wobbles slowly, and the string through it.
@@ -309,7 +333,7 @@ const DRUMMERS = {
 // Which of the five colours each drum has a little of. The two hats are one creature, so they share.
 const TINT = { kick: 3, snare: 1, hat: 0, open: 0, shaker: 2, clap: 0, low: 4, high: 1 };
 function drawOne(k, t, shut) {
-  const drum = DRUMS[k.what], S = drum ? drumSize : min(width, height); push(); translate(k.x, k.y);
+  const drum = DRUMS[k.what], S = drum ? drumSize : noteSize; push(); translate(k.x, k.y);
   if (calm.matches) t = 0.1;   // no movement: it shows, then is gone
   const q = min(1, (t * 1000) / k.life); scale(k.loud * (k.what === "open" ? 1 : 1 - shut));
   if (drum) DRUMMERS[k.what](t, q, S, theme().fg, noteColour(TINT[k.what]), shut);

@@ -7,6 +7,7 @@
       <button class="tk-icon" id="next" type="button" aria-label="Next currency"><rk-symbol name="arrow-right"></rk-symbol></button>
       <span class="tk-name rk-small rk-dim" id="name">US dollar</span>
     </div>
+    <button class="rk-heading" type="button" id="who"></button>
   </header>
 
   <div class="tk-graph" id="graph" role="img"><div class="tk-plot" id="plot"><canvas id="canvas" aria-hidden="true"></canvas></div><span class="tk-high rk-label rk-dim" id="high"></span><span class="tk-low rk-label rk-dim" id="low"></span></div>
@@ -18,7 +19,7 @@
       <div class="rk-number"><button type="button" id="fewer" aria-label="Fewer steps"><rk-symbol name="minus"></rk-symbol></button><output id="steps">16</output><button type="button" id="more" aria-label="More steps"><rk-symbol name="add"></rk-symbol></button></div>
       <span class="rk-label rk-dim">steps</span>
     </div>
-    <button class="tk-icon tk-tune" id="tune" type="button" aria-label="Tune: tempo, scale, octaves, beads" aria-haspopup="dialog"><rk-symbol name="tune"></rk-symbol></button>
+    <button class="tk-icon tk-tune" id="tune" type="button" aria-label="Tune: tempo, octaves, beads" aria-haspopup="dialog"><rk-symbol name="tune"></rk-symbol></button>
     <button class="rk-go tk-play" id="play" type="button"><rk-symbol name="play"></rk-symbol><span>play</span></button>
     <button class="rk-go rk-go--line tk-sound" id="reroll" type="button">new sound</button>
   </div>
@@ -29,7 +30,6 @@
   <div class="rk-row"><h2 class="rk-title" id="sheet-title">tune</h2><button class="tk-icon" id="done" type="button" aria-label="Close"><rk-symbol name="close"></rk-symbol></button></div>
   <div class="rk-row"><label class="rk-label rk-dim" for="tempo">tempo</label><output class="rk-figure" id="bpm" for="tempo"></output></div>
   <input class="rk-slide" id="tempo" type="range" min="60" max="160" step="1">
-  <div class="tk-field"><span class="rk-label rk-dim" id="scale-label">scale</span><div class="rk-doors" id="scales" role="radiogroup" aria-labelledby="scale-label"></div></div>
   <div class="rk-row"><span class="rk-label rk-dim">octaves</span><div class="rk-number" role="group" aria-label="Octaves"><button type="button" id="oct-less" aria-label="Fewer octaves"><rk-symbol name="minus"></rk-symbol></button><output id="octaves"></output><button type="button" id="oct-more" aria-label="More octaves"><rk-symbol name="add"></rk-symbol></button></div></div>
   <div class="rk-row"><span class="rk-label rk-dim">beads</span><div class="rk-number" role="group" aria-label="Beads"><button type="button" id="bead-less" aria-label="Fewer beads"><rk-symbol name="minus"></rk-symbol></button><output id="beads"></output><button type="button" id="bead-more" aria-label="More beads"><rk-symbol name="add"></rk-symbol></button></div></div>
   <p class="rk-small rk-dim tk-credit">Rates from the European Central Bank, by way of <a href="https://frankfurter.dev">frankfurter.dev</a>. After <a href="https://github.com/markwheeler/arp_index">The Arp Index</a> by Mark Wheeler, a script for the norns.</p>

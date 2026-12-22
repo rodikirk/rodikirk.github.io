@@ -18,9 +18,12 @@ const BPM = 92, BAR = (60 / BPM) * 4, PULSE = BAR / 16;  // the shared sixteenth
 const RATES = [16, 12, 8, 7, 6, 5, 4, 3, 2];             // sixteenths between hits, slowest to fastest
 const LOOKAHEAD = 0.1;
 const LEFT = ["r", "o", "d", "i"], RIGHT = ["k", "r", "i", "k"];  // index 0 = outer ring
-// [left letter, right letter] as MIDI notes, outer (lowest) to inner. D dorian. The gap between a ring's
-// two notes shrinks as the rings do: a fifth (D A), a fourth (C F), a third (G B), a second (D E).
-const NOTES = [[38, 45], [48, 53], [55, 59], [62, 64]];
+// [left letter, right letter] as MIDI notes, outer (lowest) to inner. The gap between a ring's two notes shrinks as the
+// rings do: a fifth (D A), a fourth (C F), a third (G B), a second (D E). That is dorian, which the page opens with; in
+// any other scale each letter takes the nearest note there is.
+const D2 = 38, NOTES = [[38, 45], [48, 53], [55, 59], [62, 64]];
+let picker;   // the scale's creature and its pop-up: scale-picker.js
+function tune(scale) { const all = Scales.fit(NOTES.flat().map((n) => n - D2), scale).map((n) => n + D2); rings.forEach((g, i) => (g.notes = [all[2 * i], all[2 * i + 1]])); }
 const HOLD_AFTER = 0.22;               // seconds a still finger rests on a ring before it starts to brake
 const BRAKE = 2.2;                     // how fast a held ring slows (per second)
 
@@ -60,9 +63,16 @@ function setup() {
     theta: -HALF_PI, omega: 0, P: 0, off: 0, dir: 1, lastN: null, flash: [0, 0], shimmer: 0, held: false, tape: 1, sentTape: 1, onGrid: false, ease: 3,
   }));
   layout();
+  picker = ScalePicker.mount({ button: document.getElementById("who"), start: "dorian", choose: (s) => {
+    tune(s.scale); engaged = true;
+    // Turning, the rings go on in the new scale. Still, you hear its letters once, from the outer ring in.
+    clearTimeout(climb); let k = 0; const next = () => { const g = rings[k >> 1], ang = k % 2 ? 0 : PI; ringPluck(g, ang, 0.4); show(g, k % 2); if (++k < 8) climb = setTimeout(next, 130); };
+    if (rings.every((g) => !g.P)) next();
+  } });
   setTimeout(() => !engaged && hint(false), 900);
   setTimeout(() => !engaged && hint(false), 9000);
 }
+let climb = 0;
 function windowResized() { resizeCanvas(windowWidth, windowHeight); layout(); }
 function layout() { const s = S(); rings.forEach((g, i) => (g.r = s * (0.42 - i * 0.09))); }
 
@@ -73,6 +83,9 @@ function bump(g, ang, amp) {
     g.v[j] += amp * Math.exp(-((d / 0.22) ** 2));
   }
 }
+// A letter was played: it swells, its ring ripples, and the creature shakes the limb for that note.
+function show(g, side) { g.flash[side] = 1; bump(g, side ? 0 : PI, 2); answer(g, side ? 0 : PI); }
+function answer(g, ang) { picker.answer(g.notes[Math.cos(ang) < 0 ? 0 : 1] - D2, C().y + g.r * Math.sin(ang)); }
 function ringPluck(g, ang, vel, when, tune = 0) {
   const rk = sound(); if (!rk) return;
   const side = Math.cos(ang) < 0 ? 0 : 1; // left half plays the left note
@@ -137,7 +150,7 @@ function step(g, t, dt) {
   const a = Math.floor(before / PI), b = Math.floor(g.theta / PI);
   if (a !== b) {
     const n = g.omega > 0 ? b : a, side = ((n % 2) + 2) % 2 === 0 ? 1 : 0;
-    g.flash[side] = 1; bump(g, n * PI, 2);
+    show(g, side);
   }
   // audio: schedule the next letter crossing slightly ahead, so locked rhythms are sample-tight
   if (Audio.ctx && abs(g.omega) > 0.05) {
@@ -174,6 +187,7 @@ function draw() {
   const t = now(), dt = min(0.1, t - last); last = t;
   if (Audio.ctx) { const d = Audio.ctx.currentTime - t; clockOff = clockOff === null || abs(d - clockOff) > 0.05 ? d : clockOff + (d - clockOff) * 0.02; }
   background(theme().bg);
+  picker.draw();
   const c = C(), fg = theme().fg, s = S();
   for (const g of rings) {
     step(g, t, dt);
@@ -198,10 +212,10 @@ function draw() {
 
 // --- input: flick along a ring to spin its ball; swipe across rings to strum; tap a ball to stop it ---
 function polar(e) { const c = C(), dx = e.clientX - c.x, dy = e.clientY - c.y; return { rho: Math.hypot(dx, dy), phi: Math.atan2(dy, dx), x: e.clientX, y: e.clientY }; }
-function onUI(e) { return e.target.closest && e.target.closest("a, .bar, .menu"); }
+function onUI(e) { return e.target.closest && e.target.closest("a, .bar, .menu, .who, .picker"); }
 
 window.addEventListener("pointerdown", (e) => {
-  if (onUI(e) || !rings.length) return;
+  if (onUI(e) || !rings.length || picker.open) return;   // a tap outside the pop-up only closes it
   const p = polar(e), first = !engaged; engaged = true;
   let best = null;
   for (const g of rings) { const d = abs(p.rho - g.r); if (d < 22 && (!best || d < abs(p.rho - best.r))) best = g; }
@@ -224,7 +238,7 @@ window.addEventListener("pointermove", (e) => {
     grab.p = p;
   } else if (strum) {
     for (const g of rings) {
-      if ((strum.prev.rho - g.r) * (p.rho - g.r) < 0) { ringPluck(g, p.phi, 0.55); bump(g, p.phi, 4 * Math.sign(p.rho - strum.prev.rho)); played = true; }
+      if ((strum.prev.rho - g.r) * (p.rho - g.r) < 0) { ringPluck(g, p.phi, 0.55); answer(g, p.phi); bump(g, p.phi, 4 * Math.sign(p.rho - strum.prev.rho)); played = true; }
     }
     strum.prev = p;
   }
@@ -246,7 +260,7 @@ function release() {
     if (g.held) { endHold(g, now()); played = true; }
     else if (!grab.moved) {
       if (grab.onBall && (g.P || g.omega)) { g.P = 0; g.omega *= 0.3; }   // tap the ball: let it coast to a stop
-      else { ringPluck(g, grab.start.phi, 0.55); bump(g, grab.start.phi, 3); }
+      else { ringPluck(g, grab.start.phi, 0.55); answer(g, grab.start.phi); bump(g, grab.start.phi, 3); }
       played = true;
     } else {
       const h = grab.hist, a = h[0], b = h[h.length - 1], dt = max(0.016, b.t - a.t);

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>rodi kirk · shapes</title>
-<meta name="description" content="Every key is a sound and a shape of its own: drums on the outside for both hands, notes from low to high in the middle.">
+<meta name="description" content="Every key is a sound and a shape of its own: drums for both hands, and notes from low to high in sixteen scales.">
 <link rel="canonical" href="https://rodikirk.com/shapes.html">
 <meta name="theme-color" content="#e8b23a">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -13,12 +13,15 @@
 <link rel="stylesheet" href="rk/rk.css?v=0.4.0">
 <link rel="stylesheet" href="bar.css?v=92ab0db0">
 <link rel="stylesheet" href="style.css?v=e3290bd2">
+<link rel="stylesheet" href="scale-picker.css?v=bc33d62d">
 <link rel="stylesheet" href="phone.css?v=cef1b3d3">
 <script src="bar.js?v=db359a15" defer></script>
 <script src="p5.min.js?v=3af01ec8" defer></script>
 <script src="rk-sound/rk-sound.global.js?v=f26d35d7" defer></script>
 <script src="common.js?v=59ec8e30" defer></script>
-<script src="shapes.js?v=651cf602" defer></script>
+<script src="scales.js?v=ea30659b" defer></script>
+<script src="scale-picker.js?v=3d723e00" defer></script>
+<script src="shapes.js?v=75675024" defer></script>
 <script src="theme.js?v=6ee9d39c"></script>
 <script type="module" src="rk/start.js?v=0.4.0"></script>
 </head>
@@ -46,5 +49,6 @@
   <div class="menu-foot"><button class="fieldbtn" type="button" aria-label="Next colour"><rk-mark kind="rk"></rk-mark></button><a class="rk-door menu-door" href="portfolio/">portfolio</a></div>
 </div>
 <h1 class="sr-only">shapes</h1>
+<button class="rk-heading" type="button" id="who"></button>
 </body>
 </html>

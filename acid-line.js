@@ -10,11 +10,11 @@
 // A line is made from its odds and a table of dice. Keep the dice and change the odds, and only the steps
 // those odds decide will change. That is what makes the odds playable.
 const AcidLine = (() => {
-  const STEPS = 16, OCTAVE = 7, LOW = -4, HIGH = 6;     // each part walks between these two, in notes of the scale
-  const MIN = LOW, MAX = HIGH + OCTAVE;                 // lowest and highest place on the board
+  const STEPS = 16, LOW = -4, HIGH = 6;                 // each part walks between these two, in notes of the scale
+  // `oct` is how many notes the scale has: the high part is that many places above the low one, which is an octave.
+  const MIN = LOW, max = (oct) => HIGH + oct;           // lowest and highest place on the board
   const BASE = 38;                                      // place 0 is D2
   const REST = 0, NEW = 1, HOLD = 2;
-  const SCALES = { minor: [0, 2, 3, 5, 7, 8, 10], phrygian: [0, 1, 3, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10], major: [0, 2, 4, 5, 7, 9, 11] };
   const onOff = ["off", "on"], kinds = ["rest", "new", "hold"], ways = ["down", "stay", "up"], leaps = ["1", "2", "3"];
   // group and name are what the page shows. odds[a][b] is the chance of going from state a to state b.
   const CHAINS = [
@@ -42,14 +42,14 @@ const AcidLine = (() => {
 
   // A step: d its place on the board, kind rest, new or hold, and whether it has an accent and slides in from the
   // step before. st remembers the state each chain was in, for the page to show.
-  function write(o, throws) {
+  function write(o, throws, oct) {
     const at = Object.fromEntries(CHAINS.map((c) => [c.id, walk(o[c.id], throws[c.id])])), line = [];
     let low = 0, high = 0;
     for (let i = 0; i < STEPS; i++) {
-      const way = at.lowWay[i] - 1; let leap = at.lowLeap[i] + 1; if (leap === 3 && way === 1) leap = 4;   // the low part jumps a fifth, not a fourth
+      const way = at.lowWay[i] - 1; let leap = at.lowLeap[i] + 1; if (leap === 3 && way === 1 && oct > 5) leap = 4;   // the low part jumps a fifth, not a fourth (in a scale of five, three places are a fifth)
       low = stride(low, way * leap); high = stride(high, (at.highWay[i] - 1) * (at.highLeap[i] + 1));
       const up = at.part[i] === 1;
-      line.push({ d: up ? high + OCTAVE : low, kind: up ? at.highNote[i] : at.lowNote[i], accent: at.accent[i] === 1, slide: at.slide[i] === 1,
+      line.push({ d: up ? high + oct : low, kind: up ? at.highNote[i] : at.lowNote[i], accent: at.accent[i] === 1, slide: at.slide[i] === 1,
         st: Object.fromEntries(CHAINS.map((c) => [c.id, at[c.id][i]])) });
     }
     return line;
@@ -57,22 +57,24 @@ const AcidLine = (() => {
   const copy = (line) => line.map((s) => ({ ...s, st: { ...s.st } }));
 
   // A line worth hearing first: mostly notes, starting on the beat, with both parts in it and room between them.
-  const good = (l) => {
+  const good = (l, oct) => {
     const on = l.filter((s) => s.kind !== REST), places = on.map((s) => s.d), high = on.filter((s) => s.st.part).length;
-    return l[0].kind !== REST && on.length >= 11 && new Set(places).size >= 5 && Math.max(...places) - Math.min(...places) >= 9 && high >= 4 && on.length - high >= 5
+    return l[0].kind !== REST && on.length >= 11 && new Set(places).size >= 5 && Math.max(...places) - Math.min(...places) >= oct + 2 && high >= 4 && on.length - high >= 5
       && l.filter((s) => s.accent).length >= 2 && l.filter((s, i) => s.slide && i && l[i - 1].d !== s.d).length >= 2;
   };
-  function fresh(o, rand = Math.random) {
+  function fresh(o, oct, rand = Math.random) {
     let throws, line;
-    for (let i = 0; i < 300; i++) { throws = dice(rand); line = write(o, throws); if (good(line)) break; }
+    for (let i = 0; i < 300; i++) { throws = dice(rand); line = write(o, throws, oct); if (good(line, oct)) break; }
     return { throws, line };
   }
   // Swap n steps for ones from another throw of the dice, as acid-test's K2 does.
-  function vary(line, o, n, rand = Math.random) {
-    const from = write(o, dice(rand)), out = copy(line), left = out.map((_, i) => i), changed = [];
+  function vary(line, o, n, oct, rand = Math.random) {
+    const from = write(o, dice(rand), oct), out = copy(line), left = out.map((_, i) => i), changed = [];
     while (changed.length < Math.min(n, STEPS)) { const i = left.splice(Math.floor(rand() * left.length), 1)[0]; out[i] = from[i]; changed.push(i); }
     return { line: out, changed };
   }
+  // A scale with more notes or fewer: the high part moves, so it stays an octave above the low one.
+  const refit = (line, was, oct) => line.map((s) => ({ ...s, d: Math.max(MIN, Math.min(max(oct), s.st.part ? s.d - was + oct : s.d)) }));
   // The odds have changed: bring over only what they changed, so notes set by hand stay.
   function follow(line, before, after) {
     return line.map((s, i) => { const a = before[i], b = after[i], n = { ...s, st: { ...s.st } };
@@ -91,9 +93,9 @@ const AcidLine = (() => {
     const s = line[i], p = line[(i + STEPS - 1) % STEPS];
     return s.kind !== REST && p.kind !== REST && (s.slide || (s.kind === HOLD && s.d === p.d));
   }
-  const pitch = (d, scale) => BASE + 12 * Math.floor(d / OCTAVE) + SCALES[scale][((d % OCTAVE) + OCTAVE) % OCTAVE];
   const NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
-  const noteName = (p) => NAMES[p % 12] + (Math.floor(p / 12) - 1);
-  return { STEPS, MIN, MAX, OCTAVE, REST, NEW, HOLD, SCALES, CHAINS, odds, dice, write, fresh, vary, follow, lean, joins, pitch, noteName, copy };
+  // A quarter tone is named after the note below it, with a plus. `sharp`: call it G sharp, not A flat.
+  function noteName(p, sharp) { const half = Math.abs(p % 1 - 0.5) < 0.1, n = half ? Math.floor(p) : Math.round(p); return (sharp && n % 12 === 8 ? "G#" : NAMES[n % 12]) + (Math.floor(n / 12) - 1) + (half ? "+" : ""); }
+  return { STEPS, MIN, BASE, REST, NEW, HOLD, CHAINS, max, odds, dice, write, fresh, vary, refit, follow, lean, joins, noteName, copy };
 })();
 if (typeof module !== "undefined") module.exports = AcidLine;

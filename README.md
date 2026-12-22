@@ -18,7 +18,10 @@ portfolio/            built. Music, education and design, a section each on one 
 music/ education/ design/ sketches.html   built. Redirects from the old addresses
 
 bar.css / bar.js      the bar along the top of every page, and the menu that drops from it (the widgets, then the portfolio)
-common.js             for widgets: the scale, the sound engine, the sound switch, barH
+common.js             for widgets: the sound engine, the sound switch, barH
+scales.js             the sixteen scales the widgets share, and how to climb them
+scale-picker.js/.css  the creature that is the scale, and the pop-up to choose another (every widget in the menu but in c)
+phone.css             what every widget does on a phone. Loaded last
 theme.js              the field of colour: reads colours from rk.css; theme(), nextTheme()
 style.css             layout shared by the widgets
 sub.css, portfolio.js the portfolio
@@ -32,7 +35,7 @@ assets/thumbs/        square thumbnails for the portfolio
 
 Each has a catalogue number, `rks 001` and up, given in the order they were started and never reused. The same numbers are in rk-design's catalogue. The number shows on the spine, not in the menu. It is also the widget's key: 7 opens rks 007 (not on shapes, where every key plays). `orbits` is rks 004 and is off the site (`"off": true`); its code is in the git history before 49e2c01. `record`, `bounce` and `roll` are out of the menu for now (`"hidden": true`): their pages still open by address. Take the word out to bring one back. `shapes` was called keys until 22 December 2026 (`"was": "keys"` forwards the old address).
 
-**Add one:** put `<id>.js` here (and `<id>.css`, `_pieces/<id>.html` if it needs them), add a line to `pieces` in `site.json` with the next number, run `python3 _build.py`. In its setup call `chrome()`, then lay out below `barH` (or `var(--bar)` in CSS). Ignore presses on `.bar, .menu`. The bar says "rodi kirk" on every page but rings, which spells it out itself (`"named": true`). Set `"name"` if its name is not its file's name, as with `in-c` ("in c").
+**Add one:** put `<id>.js` here (and `<id>.css`, `_pieces/<id>.html` if it needs them), add a line to `pieces` in `site.json` with the next number, run `python3 _build.py`. In its setup call `chrome()`, then lay out below `barH` (or `var(--bar)` in CSS). Ignore presses on `.bar, .menu`, and on `.who, .picker` if it has the scale picker (how to add that is at the top of `scale-picker.js`). The bar says "rodi kirk" on every page but rings, which spells it out itself (`"named": true`). Set `"name"` if its name is not its file's name, as with `in-c` ("in c").
 
 **Which one opens:** `opening` in `site.json`. It is rings.
 

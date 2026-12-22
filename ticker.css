@@ -13,6 +13,9 @@
 .tk-pick { display: flex; align-items: center; min-width: 0; }
 .tk-pick[hidden] { display: none; }
 .tk-name { padding-left: var(--rk-space-2); line-height: 1.2; }
+/* The scale's creature, at the far end of the same line. */
+.tk .who { --room: 60px; position: relative; z-index: 1; left: auto; top: auto; margin-left: auto; flex: none; }
+.picker { --head: calc(var(--bar) + 60px + var(--rk-space-4)); inset: var(--head) var(--rk-space-5) auto auto; }
 
 /* The highest and lowest price sit level with the top and bottom of the line (20px in, as PAD in ticker.js). */
 .tk-graph { position: relative; min-height: 0; cursor: pointer; touch-action: none; }
@@ -24,7 +27,7 @@
 
 .tk-controls { display: flex; align-items: center; gap: var(--rk-space-3) var(--rk-space-5); }
 .tk-ranges { flex-wrap: nowrap; margin-right: auto; padding-left: var(--rk-space-3); }
-.tk-ranges > *, .tk-sheet .rk-doors > * { white-space: nowrap; }
+.tk-ranges > * { white-space: nowrap; }
 .tk-ranges > * { justify-content: center; }
 .tk-steps { display: flex; align-items: center; gap: var(--rk-space-2); }
 .tk-play { min-width: 8.5rem; }
@@ -33,7 +36,6 @@
 
 .tk-sheet { touch-action: pan-y; overscroll-behavior: contain; }
 .tk-sheet h2 { margin: 0; }
-.tk-field { padding: var(--rk-space-3) 0 var(--rk-space-1); }
 .tk-credit { margin: var(--rk-space-4) 0 0; }
 .tk-credit a { white-space: nowrap; }
 
@@ -48,6 +50,8 @@
   .tk { left: 0; padding: var(--rk-space-2) var(--rk-space-4) var(--rk-space-3); }
   .tk { --tk-axis: 2.5rem; }
   .tk-head { padding-left: 0; }
+  .tk .who { padding-right: 0; }
+  .tk-head:has(.tk-pick:not([hidden])) .who { display: none; }   /* the currencies need the whole line */
   .tk-high, .tk-low { left: 0; }
   .tk-dates { padding: 0 var(--rk-space-2) var(--rk-space-1) calc(var(--tk-axis) + var(--rk-space-3)); }
   .tk-controls { grid-template-columns: minmax(0, 1fr) max-content; column-gap: var(--rk-space-3); }
@@ -61,6 +65,7 @@
 @media (max-height: 480px) and (min-width: 560px) {
   .tk { padding-top: var(--rk-space-1); padding-bottom: var(--rk-space-2); }
   .tk-dates { padding-bottom: 0; }
+  .tk .who { --room: 48px; }
   .tk-controls { display: flex; gap: var(--rk-space-3); }
   .tk-ranges { gap: var(--rk-space-4); margin-right: auto; }
   .tk-steps .rk-label { display: none; }
@@ -79,4 +84,5 @@
 /* The smallest: new sound takes the far end of the top line. */
 @media (max-height: 480px) and (min-width: 560px) and (max-width: 640px) {
   .tk-controls .tk-sound { position: absolute; grid-area: auto; top: var(--rk-space-1); right: var(--rk-space-4); }
+  .tk .who { margin-right: 6.5rem; }
 }

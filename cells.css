@@ -15,10 +15,6 @@ canvas { position: fixed; left: 0; top: 0; }
 .swing { width: 9rem; --rk-spot: var(--rk-ink); }  /* the spot colour belongs to the bead that is sounding */
 .swing output { font-variant-numeric: tabular-nums; }
 
-/* The scale's creature, in the corner across from the voice, and the pop-up under it. */
-.who { --room: 64px; position: fixed; z-index: 4; left: calc(var(--rk-spine) + var(--rk-space-3)); top: calc(var(--bar) + var(--rk-space-1)); }
-.picker { --head: calc(var(--bar) + 64px + var(--rk-space-2)); inset: var(--head) auto auto calc(var(--rk-spine) + var(--rk-space-3)); max-height: calc(100dvh - var(--head) - var(--rk-space-2)); }
-
 /* The sheet holds the same panel when there is no room for it beside the transport: a label, then its control. */
 .rk-sheet { touch-action: pan-y; padding-top: var(--rk-space-3); }
 .rk-sheet .panel + .panel { margin-top: var(--rk-space-1); }
@@ -41,7 +37,6 @@ canvas { position: fixed; left: 0; top: 0; }
 @media (min-width: 1100px) { #tune { display: none; } }
 @media (max-width: 720px) {
   .tray { left: var(--rk-space-3); right: var(--rk-space-3); }
-  .who { left: var(--rk-space-3); }
   .corner { right: var(--rk-space-3); top: calc(var(--bar) + var(--rk-space-2)); }
   .corner #info { width: var(--rk-hit); padding: 0; }
   .transport { flex: 1; }

@@ -18,9 +18,10 @@ const small = matchMedia("(max-width: 720px) and (max-height: 620px), (orientati
 const pageNow = () => performance.now() / 1000;
 const $ = (id) => document.getElementById(id);
 
-let odds = L.odds(), { throws, line: steps } = L.fresh(odds);   // not `line` or `scale`: p5 has those names
+let picker, mode = Scales.named("minor");   // the scale, and its creature and pop-up: scale-picker.js
+let odds = L.odds(), { throws, line: steps } = L.fresh(odds, mode.scale.length);   // not `line` or `scale`: p5 has those names
 let past = [];
-let bpm = 124, swing = 50, scaleName = "minor", voice = 0, drums = false, evolve = 0, tone = 0.48, squelch = 0.68;
+let bpm = 124, swing = 50, voice = 0, drums = false, evolve = 0, tone = 0.48, squelch = 0.68;
 
 // ---------- sound: a voice and a kit of rk-sound's, each on its own strip ----------
 RK_SOUND_OPTIONS.strips = 3;   // strip 0 is the site's own
@@ -47,7 +48,7 @@ function patches() {
   const t = pageNow(), wander = 0.6 * Math.sin(t * 0.53) + 0.4 * Math.sin(t * 1.31 + 1); patched = t;
   for (const hot of [false, true]) rk.loadInstrument(AcidSound.patch(AcidSound.VOICES[voice], hot, tone, squelch, wander));
 }
-const pitchOf = (s) => L.pitch(s.d, scaleName);
+const pitchOf = (s) => L.BASE + Scales.pitch(mode.scale, s.d), nameOf = (s) => L.noteName(pitchOf(s), mode.sharp), topD = () => L.max(mode.scale.length);
 const instrument = (s) => `a-${AcidSound.VOICES[voice]}${s.accent ? "-hot" : ""}`;
 // Silence, including a note handed to the engine that has not started yet.
 function hush() { const rk = Audio.rk; if (rk && ready) { rk.allNotesOff(ACID); if (held) rk.noteOff(held, rk.now() + LOOKAHEAD + 0.05); } held = 0; }
@@ -67,11 +68,11 @@ function hit(i, T) { const rk = sound(); if (rk && clockOff !== null) for (const
 function preview(i) { const rk = sound(), s = steps[i]; if (rk && !playing && s.kind !== L.REST) rk.note({ strip: ACID, instrument: instrument(s), pitch: pitchOf(s), velocity: s.accent ? 1 : 0.7, duration: 0.16 }); }
 
 // ---------- changing the line ----------
-const snapshot = () => ({ steps: L.copy(steps), odds, throws });
+const snapshot = () => ({ steps: L.copy(steps), odds, throws, oct: mode.scale.length });
 function remember() { past.push(snapshot()); if (past.length > HISTORY) past.shift(); $("back").disabled = false; }
 let heat = 0, heatAt = 0;   // vary pressed quickly changes more, as on the norns
 function vary(n, quietly) {
-  remember(); const out = L.vary(steps, odds, n); steps = out.line;
+  remember(); const out = L.vary(steps, odds, n, mode.scale.length); steps = out.line;
   for (const i of out.changed) shake(i, 0.7);
   if (!quietly) say(n >= N ? "every step changed" : n === 1 ? "1 step changed" : `${n} steps changed`);
 }
@@ -79,10 +80,10 @@ function pressVary() {
   const t = pageNow(); heat = Math.max(0, heat - (t - heatAt) * 50); heatAt = t;
   vary(Math.min(N, 1 + Math.floor(Math.random() * 2) + Math.floor(heat / 10))); heat += 40; strum();
 }
-function pressNew() { remember(); ({ throws, line: steps } = L.fresh(odds)); nextTheme(); for (let i = 0; i < N; i++) shake(i, 0.5); say("new line"); strum(); }
+function pressNew() { remember(); ({ throws, line: steps } = L.fresh(odds, mode.scale.length)); nextTheme(); for (let i = 0; i < N; i++) shake(i, 0.5); say("new line"); strum(); }
 function pressBack() {
   const p = past.pop(); if (!p) return;
-  ({ steps, odds, throws } = p); for (let i = 0; i < N; i++) shake(i, 0.3);
+  ({ odds, throws } = p); steps = L.refit(p.steps, p.oct, mode.scale.length); for (let i = 0; i < N; i++) shake(i, 0.3);
   $("back").disabled = !past.length; say("undone"); drawChain(); strum();
 }
 // Stopped, a new line is played once through, so you hear what you got.
@@ -112,7 +113,7 @@ function settle(t) {
     const e = queue.shift();
     if (e.end) { head = null; $("now").textContent = ""; continue; }
     head = e; const s = steps[e.i];
-    if (s.kind !== L.REST) { if (!L.joins(steps, e.i) || s.slide) shake(e.i, s.accent ? 1.3 : 0.8); $("now").textContent = L.noteName(pitchOf(s)); }
+    if (s.kind !== L.REST) { if (!L.joins(steps, e.i) || s.slide) shake(e.i, s.accent ? 1.3 : 0.8); $("now").textContent = nameOf(s); picker.answer(pitchOf(s) - L.BASE, yOf(blockOf(e.i), s.d)); }
     liveChain(s);
   }
 }
@@ -133,8 +134,9 @@ function layout() {
   if (wide.matches && !small.matches) { place($("feel"), document.querySelector(".corner"), $("info")); place($("filter"), tray); place($("pattern"), tray); if ($("sheet").open) $("sheet").close(); }
   else { place($("feel"), $("sheet")); place($("pattern"), $("sheet")); small.matches ? place($("filter"), $("sheet"), $("feel")) : place($("filter"), tray); }
   $("tune").hidden = wide.matches && !small.matches;
-  const top = corner.getBoundingClientRect(), low = tray.getBoundingClientRect(), spine = document.querySelector("rk-spine")?.offsetWidth || 0;
-  const y0 = top.bottom + 4, y1 = sideways.matches ? height - 4 : low.top - (width > 720 ? 14 : 8);
+  const top = corner.getBoundingClientRect(), who = $("who").getBoundingClientRect(), low = tray.getBoundingClientRect(), spine = document.querySelector("rk-spine")?.offsetWidth || 0;
+  document.body.style.setProperty("--after", low.right + 10 + "px");
+  const y0 = Math.max(top.bottom, who.bottom) + 4, y1 = sideways.matches ? height - 4 : low.top - (width > 720 ? 14 : 8);
   const side = width > 720 ? 16 : constrain((width - 8 * LANE) / 2, 0, 8); area = { x: spine + side, w: width - spine - side * 2 };
   cols = sideways.matches || area.w / 16 >= 41 ? 16 : 8; rows = N / cols; cw = area.w / cols;
   const each = (y1 - y0) / rows, h = Math.min(each - LANE * 2, 560), spare = y1 - y0 - (h + LANE * 2) * rows;
@@ -146,7 +148,7 @@ function layout() {
 }
 const stepX = (i) => area.x + (i % cols) * cw, blockOf = (i) => blocks[Math.floor(i / cols)];
 const padY = (b) => Math.min(18, b.h * 0.12);
-const yOf = (b, d) => b.y + padY(b) + ((L.MAX - d) / (L.MAX - L.MIN)) * (b.h - 2 * padY(b));
+const yOf = (b, d) => b.y + padY(b) + ((topD() - d) / (topD() - L.MIN)) * (b.h - 2 * padY(b));
 const FLAT = [0.05, 0.7];   // the part of a step that is flat; the rest runs to the next one
 
 // ---------- the string ----------
@@ -201,7 +203,7 @@ function draw() {
   run(t); settle(t); moveStrings(dt);
   const ease = calm.matches ? 1 : 1 - Math.exp(-dt * 22); for (let i = 0; i < N; i++) eased[i] += (steps[i].d - eased[i]) * ease;
   const f = theme(), rest = color(f.line), ink = color(f.fg), dim = color(f.dim);
-  background(f.bg); strokeJoin(ROUND);
+  background(f.bg); picker.draw(); strokeJoin(ROUND);
   for (let r = 0; r < rows; r++) {
     const b = blocks[r], first = r * cols;
     noFill(); strokeCap(SQUARE); stroke(lerpColor(dim, ink, Math.min(1, strings[r].heat))); strokeWeight(1); along(first, first + cols, r);
@@ -236,17 +238,17 @@ let hover = -1, cursor = 0, keyed = false, drag = null;
 function where(x, y) {
   const c = Math.floor((x - area.x) / cw); if (c < 0 || c >= cols) return null;
   let r = blocks.findIndex((b) => y < b.slide + LANE); if (r < 0) r = rows - 1;
-  const b = blocks[r], d = Math.round(L.MAX - ((y - b.y - padY(b)) / (b.h - 2 * padY(b))) * (L.MAX - L.MIN));
-  return { i: r * cols + c, part: y < b.accent ? "note" : y < b.slide ? "accent" : "slide", d: constrain(d, L.MIN, L.MAX) };
+  const b = blocks[r], d = Math.round(topD() - ((y - b.y - padY(b)) / (b.h - 2 * padY(b))) * (topD() - L.MIN));
+  return { i: r * cols + c, part: y < b.accent ? "note" : y < b.slide ? "accent" : "slide", d: constrain(d, L.MIN, topD()) };
 }
 function setNote(i, d) { const s = steps[i]; if (s.d === d && s.kind !== L.REST) return; s.d = d; if (s.kind === L.REST) s.kind = s.st[s.st.part ? "highNote" : "lowNote"] = L.NEW; shake(i, 0.4); preview(i); }
 function setKind(i, on) { const s = steps[i]; s.kind = s.st[s.st.part ? "highNote" : "lowNote"] = on ? L.NEW : L.REST; shake(i, on ? 0.8 : 0.4); preview(i); }
 function setMark(i, key, on) { const s = steps[i]; if (s.kind === L.REST) setKind(i, true); if (s[key] === on) return; s[key] = on; s.st[key] = +on; shake(i, 0.6); preview(i); }   // on a rest it brings the note back
-const about = (i) => { const s = steps[i]; return `step ${i + 1}, ${s.kind === L.REST ? "rest" : L.noteName(pitchOf(s)) + (s.accent ? ", accent" : "") + (s.slide ? ", slide" : "")}`; };
+const about = (i) => { const s = steps[i]; return `step ${i + 1}, ${s.kind === L.REST ? "rest" : nameOf(s) + (s.accent ? ", accent" : "") + (s.slide ? ", slide" : "")}`; };
 function boardEvents() {
   const el = $("board");
   el.addEventListener("pointerdown", (e) => {
-    if (e.button || drag) return;
+    if (e.button || drag || picker.open) return;   // a tap outside the pop-up only closes it
     keyed = false; const p = where(e.clientX, e.clientY); if (!p) return;
     el.setPointerCapture(e.pointerId); remember(); hover = -1; cursor = p.i;
     drag = { id: e.pointerId, ...p, x: e.clientX, y: e.clientY, px: e.clientX, py: e.clientY, way: null };
@@ -256,13 +258,13 @@ function boardEvents() {
     if (!drag || drag.id !== e.pointerId) { const p = e.pointerType === "mouse" && !drag && where(e.clientX, e.clientY); hover = p && p.part === "note" ? p.i : -1; return; }
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (drag.part === "note" && !drag.way) { if (Math.hypot(dx, dy) < 7) return; drag.way = Math.abs(dx) > Math.abs(dy) ? "draw" : "bend"; drag.grab = steps[drag.i].d - drag.d; }
-    if (drag.way === "bend") { const p = where(area.x + 1 + (drag.i % cols) * cw, constrain(e.clientY, blockOf(drag.i).y, blockOf(drag.i).accent - 1)); setNote(drag.i, constrain(p.d + drag.grab, L.MIN, L.MAX)); $("now").textContent = L.noteName(pitchOf(steps[drag.i])); return; }
+    if (drag.way === "bend") { const p = where(area.x + 1 + (drag.i % cols) * cw, constrain(e.clientY, blockOf(drag.i).y, blockOf(drag.i).accent - 1)); setNote(drag.i, constrain(p.d + drag.grab, L.MIN, topD())); $("now").textContent = nameOf(steps[drag.i]); return; }
     // Drawing a line, or a row of beads: a quick drag misses nothing.
     const n = Math.max(1, Math.ceil(Math.hypot(e.clientX - drag.px, e.clientY - drag.py) / 10)), b = blockOf(drag.i);
     for (let k = 1; k <= n; k++) {
       const x = drag.px + ((e.clientX - drag.px) * k) / n, y = constrain(drag.py + ((e.clientY - drag.py) * k) / n, b.y, b.accent - 1);
       const p = where(x, drag.part === "note" ? y : b[drag.part] + 5); if (!p) continue;
-      if (drag.part === "note") { setNote(p.i, p.d); $("now").textContent = L.noteName(pitchOf(steps[p.i])); } else if (p.i !== drag.i) { setMark(p.i, drag.part, drag.on); }
+      if (drag.part === "note") { setNote(p.i, p.d); $("now").textContent = nameOf(steps[p.i]); } else if (p.i !== drag.i) { setMark(p.i, drag.part, drag.on); }
     }
     drag.px = e.clientX; drag.py = e.clientY;
   });
@@ -278,7 +280,7 @@ function boardEvents() {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key.toLowerCase(), s = steps[cursor];
     if (k === "arrowleft" || k === "arrowright") cursor = (cursor + (k === "arrowleft" ? N - 1 : 1)) % N;
-    else if (k === "arrowup" || k === "arrowdown") { if (!e.repeat) remember(); setNote(cursor, constrain(s.d + (k === "arrowup" ? 1 : -1), L.MIN, L.MAX)); }
+    else if (k === "arrowup" || k === "arrowdown") { if (!e.repeat) remember(); setNote(cursor, constrain(s.d + (k === "arrowup" ? 1 : -1), L.MIN, topD())); }
     else if (k === "enter") { if (!e.repeat) { remember(); setKind(cursor, s.kind === L.REST); } }
     else if (k === "a" || k === "s") { if (!e.repeat) { remember(); const key = k === "a" ? "accent" : "slide"; setMark(cursor, key, s.kind === L.REST || !s[key]); } }
     else return;
@@ -305,8 +307,8 @@ function oddsSheet() {
   chosen(doors(), doors().find((d) => d.dataset.id === chain.id)); buildChain();
   $("leans").addEventListener("input", (e) => {
     if (!leaning) { remember(); leaning = true; }
-    const before = L.write(odds, throws); odds = L.lean(odds, chain.id, from, +e.target.dataset.k, e.target.value / 100);
-    steps = L.follow(steps, before, L.write(odds, throws)); drawChain(e.target);
+    const before = L.write(odds, throws, mode.scale.length); odds = L.lean(odds, chain.id, from, +e.target.dataset.k, e.target.value / 100);
+    steps = L.follow(steps, before, L.write(odds, throws, mode.scale.length)); drawChain(e.target);
   });
   $("leans").addEventListener("change", () => { leaning = false; strum(); });
 }
@@ -361,15 +363,14 @@ function controls() {
   press("play", toggle); press("vary", pressVary); press("new", pressNew); press("back", pressBack);
   press("tune", () => $("sheet").showModal()); press("info", () => $("about").showModal()); press("odds", () => { $("oddsheet").showModal(); drawChain(); });
   press("shut", () => $("sheet").close()); press("aboutshut", () => $("about").close()); press("oddsshut", () => $("oddsheet").close());
-  press("oddsreset", () => { remember(); const before = L.write(odds, throws); odds = L.odds(); steps = L.follow(steps, before, L.write(odds, throws)); drawChain(); strum(); });
+  press("oddsreset", () => { remember(); const before = L.write(odds, throws, mode.scale.length); odds = L.odds(); steps = L.follow(steps, before, L.write(odds, throws, mode.scale.length)); drawChain(); strum(); });
   for (const id of ["sheet", "about", "oddsheet"]) $(id).addEventListener("click", (e) => { if (e.target === $(id)) $(id).close(); });
 
   // These buttons say what is on; press for the next.
   const cycle = (id, what, name, next) => { const show = () => { $(id).textContent = name(); $(id).setAttribute("aria-label", `${what}: ${name()}. Press for the next`); }; press(id, () => { next(); show(); }); show(); };
   const first = () => preview(Math.max(0, steps.findIndex((s) => s.kind !== L.REST)));
   cycle("voice", "voice", () => AcidSound.VOICES[voice], () => { voice = (voice + 1) % AcidSound.VOICES.length; patches(); first(); });
-  const scales = Object.keys(L.SCALES);
-  cycle("scale", "scale", () => scaleName, () => { scaleName = scales[(scales.indexOf(scaleName) + 1) % scales.length]; strum(); });
+  picker = ScalePicker.mount({ button: $("who"), start: mode.name, choose: (s) => { steps = L.refit(steps, mode.scale.length, s.scale.length); mode = s; strum(); } });
   const tempo = (by) => { bpm = constrain(bpm + by, 80, 160); $("bpm").value = bpm; document.documentElement.style.setProperty("--rk-bpm", bpm); if (ready) Audio.rk.master.tempo(bpm); };
   press("slower", () => tempo(-2)); press("faster", () => tempo(2)); tempo(0);
   $("drums").addEventListener("change", (e) => (drums = e.target.checked));

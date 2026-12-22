@@ -1,4 +1,4 @@
-// scales: the sixteen scales the widgets share (strings and cells play them). Only the notes: the characters and the pop-up
+// scales: the sixteen scales the widgets share (all but in c, which has its own notes). Only the notes: the characters and the pop-up
 // that chooses one are in scale-picker.js, and how strings tunes itself to one is in strings-tuning.js.
 // Notes are in semitones above D; a half is a quarter tone. `sharp`: its sixth semitone is spelled G sharp, not A flat.
 const Scales = (() => {
@@ -26,7 +26,15 @@ const Scales = (() => {
     { name: "tezeta minor", scale: [0, 2, 3, 7, 8] },
   ];
   const named = (name) => LIST.find((s) => s.name === name);
+  const pitch = (scale, n) => { const k = scale.length, d = ((n % k) + k) % k; return 12 * Math.floor(n / k) + scale[d]; };   // the nth note up the scale; below 0 it goes on down
+  // The notes of a scale nearest to these, which rise: each gets one of its own, and they still rise.
+  function fit(notes, scale) {
+    const all = []; for (let n = -2 * scale.length; n < 6 * scale.length; n++) all.push(pitch(scale, n));
+    let ways = all.map((p) => ({ far: Math.abs(p - notes[0]), list: [p] }));
+    for (const want of notes.slice(1)) { let best = { far: Infinity }; ways = all.map((p, i) => { const way = best.list ? { far: best.far + Math.abs(p - want), list: [...best.list, p] } : { far: Infinity }; if (ways[i].far < best.far) best = ways[i]; return way; }); }
+    return ways.reduce((a, b) => (b.far < a.far ? b : a)).list;
+  }
   const step = (n) => { const d = ((n % 12) + 12) % 12; return d > 11.98 ? 0 : d; };   // where in the octave a note is
-  return { LIST, named, step };
+  return { LIST, named, step, pitch, fit };
 })();
 if (typeof module !== "undefined") module.exports = Scales;
