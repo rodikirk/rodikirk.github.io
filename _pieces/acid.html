@@ -1,0 +1,64 @@
+<h1 class="sr-only">Rodi Kirk</h1>
+<div id="board" tabindex="0" role="application" aria-label="Bassline, sixteen steps" aria-describedby="boardhelp"></div>
+<p id="boardhelp" class="sr-only">Left and right choose a step. Up and down change its note. Enter turns it on or off, A gives it an accent, S makes it slide. Space plays and stops.</p>
+<div id="lanes" aria-hidden="true"></div>
+<div class="readout rk-figure rk-dim"><span id="now" aria-hidden="true"></span><span id="say" role="status"></span></div>
+<p id="told" class="sr-only" role="status"></p>
+<div class="corner">
+  <div class="panel" id="feel">
+    <div class="group"><span class="rk-label rk-dim">voice</span><button class="rk-go rk-go--line" type="button" id="voice">saw</button></div>
+    <div class="group"><span class="rk-label rk-dim">scale</span><button class="rk-go rk-go--line" type="button" id="scale">minor</button></div>
+    <div class="group"><span class="rk-label rk-dim" id="l-tempo">bpm</span>
+      <div class="rk-number" role="group" aria-labelledby="l-tempo">
+        <button type="button" id="slower"><rk-symbol name="minus" label="slower"></rk-symbol></button><output id="bpm" aria-live="polite">124</output><button type="button" id="faster"><rk-symbol name="add" label="faster"></rk-symbol></button>
+      </div></div>
+    <label class="group"><span class="rk-label rk-dim">drums</span><input type="checkbox" role="switch" class="rk-switch" id="drums" aria-label="drums"></label>
+  </div>
+  <button class="rk-go rk-go--line" type="button" id="info" aria-haspopup="dialog"><rk-symbol name="info" label="how it works"></rk-symbol></button>
+</div>
+<div class="tray">
+  <div class="transport" role="group" aria-label="transport">
+    <button class="rk-go" type="button" id="play"><rk-symbol name="play" label="play"></rk-symbol></button>
+    <button class="rk-go rk-go--line" type="button" id="back" disabled><rk-symbol name="back" label="back to the line before"></rk-symbol></button>
+    <button class="rk-go rk-go--line" type="button" id="vary">vary</button>
+    <button class="rk-go rk-go--line" type="button" id="new">new</button>
+    <button class="rk-go rk-go--line" type="button" id="odds" aria-haspopup="dialog">odds</button>
+    <button class="rk-go rk-go--line" type="button" id="tune" aria-haspopup="dialog"><rk-symbol name="tune" label="settings"></rk-symbol></button>
+  </div>
+  <div class="panel" id="filter">
+    <label class="group"><span class="rk-label rk-dim">tone</span><input type="range" class="rk-slide" id="tone" min="0" max="100" value="48" aria-label="tone: how far the filter is open"></label>
+    <label class="group"><span class="rk-label rk-dim">squelch</span><input type="range" class="rk-slide" id="squelch" min="0" max="100" value="68" aria-label="squelch: how much the filter sings"></label>
+  </div>
+  <div class="panel" id="pattern">
+    <label class="group swing"><span class="rk-label rk-dim">swing <output id="swingout">50%</output></span><input type="range" class="rk-slide" id="swing" min="50" max="75" value="50" aria-label="swing"></label>
+    <div class="group"><span class="rk-label rk-dim" id="l-evolve">varies itself</span>
+      <div class="rk-doors" role="radiogroup" aria-labelledby="l-evolve" id="evolve">
+        <button type="button" role="radio" data-v="0">never</button><button type="button" role="radio" data-v="4">4 bars</button><button type="button" role="radio" data-v="1">bar</button>
+      </div></div>
+  </div>
+</div>
+<dialog class="rk-sheet" id="sheet" aria-label="settings">
+  <div class="sheethead"><h2 class="rk-heading">settings</h2><button class="rk-go rk-go--line" type="button" id="shut"><rk-symbol name="close" label="close"></rk-symbol></button></div>
+</dialog>
+<dialog class="rk-sheet" id="oddsheet" aria-labelledby="odds-title">
+  <div class="sheethead"><h2 class="rk-heading" id="odds-title">odds</h2><div class="sheetend"><button class="rk-go rk-go--line" type="button" id="oddsreset">reset</button><button class="rk-go rk-go--line" type="button" id="oddsshut"><rk-symbol name="close" label="close"></rk-symbol></button></div></div>
+  <div id="chains" role="radiogroup" aria-label="which odds"></div>
+  <div id="figure"><svg id="arcs" aria-hidden="true"></svg><div id="states" role="radiogroup" aria-label="after which state"></div></div>
+  <p class="rk-label rk-dim" id="after"></p>
+  <div id="leans"></div>
+</dialog>
+<dialog class="rk-sheet" id="about" aria-labelledby="about-title">
+  <div class="sheethead"><h2 class="rk-heading" id="about-title">how it works</h2><button class="rk-go rk-go--line" type="button" id="aboutshut"><rk-symbol name="close" label="close"></rk-symbol></button></div>
+  <p class="rk-lead">One string is bent into a bassline of sixteen steps. Two tunes are woven into it, a low one and a high one an octave up.</p>
+  <p>Drag a note up or down to change it. Tap it to take it out or put it back. Drag sideways to draw a new line. Below the string, tap a bead for an accent or a slide.</p>
+  <p>Vary swaps a note or two. Press it quickly and it changes more. Back returns to the line before.</p>
+  <p>Nothing here remembers a tune. Each step looks only at the one before and rolls dice for what comes next. Open odds to load the dice, and the line changes as you do.</p>
+  <ul class="key">
+    <li><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M2 12h20" stroke="var(--rk-ink)" stroke-width="5"/></svg>note</li>
+    <li><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M2 12h20" stroke="var(--rk-ink)" stroke-width="12"/></svg>accent</li>
+    <li><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M1 18h7l8-12h7" fill="none" stroke="var(--rk-ink)" stroke-width="4"/></svg>slide</li>
+    <li><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M2 12h20" stroke="var(--rk-ink)" stroke-width="1"/></svg>rest</li>
+    <li><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="var(--rk-spot)"/></svg>sounding</li>
+  </ul>
+  <p class="rk-small rk-dim rk-sig" data-cat="rks 011">After <a href="https://github.com/schollz/acid-test">acid test</a> by Zack Scholl</p>
+</dialog>
