@@ -13,7 +13,7 @@ const L = AcidLine, N = L.STEPS;
 const LANE = 44, LOOKAHEAD = 0.12, PER = 12, HISTORY = 200;   // PER: points of string to a step
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const sideways = matchMedia("(orientation: landscape) and (max-height: 480px)");
-const wide = matchMedia("(min-width: 1100px)");
+const wide = matchMedia("(min-width: 1320px)");
 const small = matchMedia("(max-width: 720px) and (max-height: 620px), (orientation: landscape) and (max-height: 480px)");   // no room for the filter beside the string
 const pageNow = () => performance.now() / 1000;
 const $ = (id) => document.getElementById(id);
@@ -134,9 +134,8 @@ function layout() {
   if (wide.matches && !small.matches) { place($("feel"), document.querySelector(".corner"), $("info")); place($("filter"), tray); place($("pattern"), tray); if ($("sheet").open) $("sheet").close(); }
   else { place($("feel"), $("sheet")); place($("pattern"), $("sheet")); small.matches ? place($("filter"), $("sheet"), $("feel")) : place($("filter"), tray); }
   $("tune").hidden = wide.matches && !small.matches;
-  const top = corner.getBoundingClientRect(), who = $("who").getBoundingClientRect(), low = tray.getBoundingClientRect(), spine = document.querySelector("rk-spine")?.offsetWidth || 0;
-  document.body.style.setProperty("--after", low.right + 10 + "px");
-  const y0 = Math.max(top.bottom, who.bottom) + 4, y1 = sideways.matches ? height - 4 : low.top - (width > 720 ? 14 : 8);
+  const top = corner.getBoundingClientRect(), low = tray.getBoundingClientRect(), spine = document.querySelector("rk-spine")?.offsetWidth || 0;
+  const y0 = (wide.matches && !small.matches ? top.bottom : barH) + 4, y1 = low.top - (sideways.matches ? 2 : width > 720 ? 14 : 8);
   const side = width > 720 ? 16 : constrain((width - 8 * LANE) / 2, 0, 8); area = { x: spine + side, w: width - spine - side * 2 };
   cols = sideways.matches || area.w / 16 >= 41 ? 16 : 8; rows = N / cols; cw = area.w / cols;
   const each = (y1 - y0) / rows, h = Math.min(each - LANE * 2, 560), spare = y1 - y0 - (h + LANE * 2) * rows;

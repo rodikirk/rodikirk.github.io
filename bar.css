@@ -1,5 +1,8 @@
 /* The bar along the top of every page, and the menu that drops from it. Colour, type and parts come from rk-design (rk/rk.css). */
-:root { --bar: calc(var(--rk-hit) + var(--rk-space-3)); }
+:root { --bar: calc(var(--rk-hit) + var(--rk-space-3)); --low: var(--rk-space-3); }  /* --low: how far the bottom row of every widget stands off the bottom edge */
+@media (orientation: landscape) and (max-height: 480px) { :root { --low: var(--rk-space-1); } }
+/* The page itself changes colour at once and only the body fades. Safari fills the edge beside a phone's camera with the colour the page has as it opens, and kept one from halfway through the fade. */
+html.rk { transition: none; }
 .bar { position: fixed; z-index: 7; inset: 0 0 auto 0; box-sizing: border-box; height: var(--bar); padding: 0 var(--rk-space-5) 0 calc(var(--rk-spine) + var(--rk-space-3)); display: flex; align-items: center; gap: var(--rk-space-4); background: var(--rk-ground); color: var(--rk-ink); view-transition-name: bar; user-select: none; -webkit-user-select: none; }
 .bar > rk-string { position: absolute; left: 0; right: 0; bottom: 0; margin: 0 0 -12px; pointer-events: none; }
 .fieldbtn { width: var(--rk-hit); height: var(--rk-hit); padding: 6px; border: 0; background: none; cursor: pointer; flex: none; }

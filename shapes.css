@@ -1,0 +1,7 @@
+/* shapes: layout only. Colour, type and parts come from rk-design (rk/rk.css); the creature and its pop-up from scale-picker.css. */
+/* The loop pedal, across from the scale. Clear comes out beside it when there is a loop. */
+.pedals { position: fixed; z-index: 4; right: var(--rk-space-5); bottom: var(--low); display: flex; gap: var(--rk-space-3); }
+.pedals button { min-width: var(--rk-hit); min-height: var(--rk-hit); padding: 0; border: 0; background: none; text-align: right; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
+.pedals button[hidden] { display: none; }
+.pedals [data-on] { color: var(--rk-ink); }
+@media (max-width: 720px) { .pedals { right: var(--rk-space-4); } }

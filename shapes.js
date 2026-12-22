@@ -36,7 +36,7 @@ const DRUMS = {
   clap: { pad: 39, choke: 4 }, low: { pad: 45, choke: 5, vel: 0.8 }, high: { pad: 48, choke: 6, vel: 0.75 },
 };
 const D2 = 38;
-let anims = [], pads = [], top0 = 0, drumSize = 1, noteSize = 1;   // top0: where the pads start, under the strip with the creature and the loop pedal
+let anims = [], pads = [], end0 = 0, drumSize = 1, noteSize = 1;   // end0: where the pads end, above the row with the creature and the loop pedal
 let picker, notes = Scales.named("pent minor").scale;   // the creature and its pop-up: scale-picker.js. Not `scale`: p5 has that name
 const above = (n) => Scales.pitch(notes, n);              // the nth note, in semitones above D2
 let loop = { state: "off", start: 0, len: 0, events: [], lastPhase: 0 }; // off | rec | play | dub
@@ -52,18 +52,25 @@ function setup() {
     if (loop.state === "off") next();
   } });
   layout();
-  textFont("Archivo");
+  // The pedal goes down with the finger, not when it lifts, so the loop closes on the beat. From the keyboard it is an ordinary button.
+  const loopEl = document.getElementById("loop");
+  loopEl.addEventListener("pointerdown", () => { if (!picker.open) pedal(); }); loopEl.addEventListener("click", (e) => { if (!e.detail) pedal(); });
+  for (const type of ["pointerdown", "click"]) document.getElementById("unloop").addEventListener(type, clearLoop);   // on the way down, as a tap soon after the last one gives no click
+  hint();
 }
+// Nothing on the page says that it plays, so a few shapes come up by themselves once, without sound.
+let touched = false;
+function hint() { [0, 8, 16].forEach((what, i) => setTimeout(() => { const p = !touched && !document.hidden && pads.find((p) => p.what === what); if (p) spawn(p, 0.5); }, 700 + i * 220)); }
 let climb = 0;
 function windowResized() { resizeCanvas(windowWidth, windowHeight); layout(); }
 function layout() {
   const grid = width < 600 && height > width ? TALL : WIDE, left = width < 600 ? 0 : 40;
-  top0 = document.getElementById("who").getBoundingClientRect().bottom + 4;
-  const h = (height - top0) / grid.length;
+  end0 = document.getElementById("who").getBoundingClientRect().top - 4;
+  const h = (end0 - barH) / grid.length;
   pads = grid.flatMap((row, r) => { let x = left; const wide = row.map((what) => (DRUMS[what] && grid === WIDE ? 1.45 : 1)), unit = (width - left) / wide.reduce((a, b) => a + b); return row.map((what, c) => {
     // Two columns of drums stand in a zigzag, which leaves each one more room.
     const w = wide[c] * unit, mid = x + w / 2, zig = grid === WIDE && DRUMS[what] ? (c === 0 || c === row.length - 1 ? -0.22 : 0.22) * h : 0; x += w;
-    return { what, right: c >= row.length / 2, x: mid, y: top0 + (r + 0.5) * h + zig, w, h };
+    return { what, right: c >= row.length / 2, x: mid, y: barH + (r + 0.5) * h + zig, w, h };
   }); });
   // Small enough on a phone that a note at the edge need not move in over its neighbour to be seen.
   noteSize = min(width, height) * (grid === TALL ? 0.7 : height < 480 ? 0.85 : 1);
@@ -107,7 +114,7 @@ function play(what, right, vel = 0.8) {
 // It stands where its key is, moved in from the edge far enough to be seen whole.
 function stand(p) {
   const big = DRUMS[p.what] ? drumSize * ROOM[p.what] : noteSize * reach(p.what) * 0.86;
-  return { x: constrain(p.x, big, width - big), y: constrain(p.y, (DRUMS[p.what] ? top0 : barH) + big, height - big) };
+  return { x: constrain(p.x, big, width - big), y: constrain(p.y, barH + big, (DRUMS[p.what] ? end0 : height) - big) };
 }
 function spawn(p, vel) {
   const what = p.what, drum = DRUMS[what], now = millis();
@@ -126,7 +133,7 @@ addEventListener("keydown", (e) => {
   if ((e.key === " " || e.key === "Enter") && e.target.matches("button:focus-visible, a:focus-visible, input:focus-visible")) return;   // it presses what the keyboard is on
   if (e.key === " ") { e.preventDefault(); if (!e.repeat) nextTheme(); return; }
   if (e.key === "Enter") { e.preventDefault(); if (!e.repeat) pedal(); return; }
-  if (e.key === "Backspace") { e.preventDefault(); loop = { state: "off", start: 0, len: 0, events: [], lastPhase: 0 }; return; }
+  if (e.key === "Backspace") { e.preventDefault(); clearLoop(); return; }
   const r = CODES.findIndex((row) => row.includes(e.code)); if (r < 0) return;
   e.preventDefault(); if (held.has(e.code)) return;   // held down is one note
   held.add(e.code);
@@ -136,14 +143,14 @@ addEventListener("keyup", (e) => held.delete(e.code));
 addEventListener("blur", () => held.clear());
 // Every finger is its own press, so two thumbs never set each other off.
 addEventListener("pointerdown", (e) => {
-  if (!pads.length || (e.target.closest && e.target.closest(".bar, .menu, .who, .picker"))) return;
+  if (!pads.length || (e.target.closest && e.target.closest(".bar, .menu, .who, .picker, .pedals"))) return;
   if (picker.open) return;   // a tap outside the pop-up only closes it
-  if (e.clientY < top0) { if (e.clientX > width - 220) pedal(); return; }
+  if (e.clientY > end0) return;
   let best = pads[0], far = Infinity;
   for (const p of pads) { const d = max(abs(e.clientX - p.x) / p.w, abs(e.clientY - p.y) / p.h); if (d < far) { far = d; best = p; } }
   hit(best.what, best.right);
 });
-function hit(what, right) { play(what, right); record(what, right); }
+function hit(what, right) { touched = true; play(what, right); record(what, right); }
 
 // ---------- loop pedal: once to record, again to close the loop, then on and off to overdub ----------
 function pedal() {
@@ -153,6 +160,7 @@ function pedal() {
   else if (loop.state === "play") loop.state = "dub";
   else if (loop.state === "dub") loop.state = "play";
 }
+function clearLoop() { loop = { state: "off", start: 0, len: 0, events: [], lastPhase: 0 }; }
 function record(what, right) {
   if (loop.state === "rec") loop.events.push({ what, right, at: millis() - loop.start });
   else if (loop.state === "dub") loop.events.push({ what, right, at: (millis() - loop.start) % loop.len });
@@ -177,13 +185,12 @@ function draw() {
   anims = anims.filter((a) => now - a.t0 < a.life && !(a.cut && now - a.cut > SHUT));
   for (const a of [...anims].sort((a, b) => !!a.choke - !!b.choke)) drawCharacter(a, (now - a.t0) / 1000, a.cut ? (now - a.cut) / SHUT : 0, DRUMS[a.what] ? drumSize : noteSize);
 
-  // Loop indicator.
-  textAlign(RIGHT, BASELINE); textSize(12); noStroke(); fill(theme().fg);
-  const t = touch.matches, label = { off: t ? "tap here: loop" : "enter: loop", rec: t ? "● rec  (tap to close)" : "● rec  (enter to close)", play: t ? "▶ loop  (tap: overdub)" : "▶ loop  (enter: overdub, ⌫ clear)", dub: "● overdub" }[loop.state];
-  text(label, width - 16, barH + 30);
+  // The loop pedal says what it is doing, and what it holds runs along above it.
+  const t = touch.matches, label = { off: t ? "loop" : "loop: enter", rec: t ? "● tap to close" : "● enter to close", play: t ? "tap to add" : "enter to add", dub: "● adding" }[loop.state], el = document.getElementById("loop");
+  if (el.textContent !== label) { el.textContent = label; el.toggleAttribute("data-on", loop.state !== "off"); document.getElementById("unloop").hidden = !loop.len; }
   if (loop.len) {
-    const ph = ((now - loop.start) % loop.len) / loop.len;
-    stroke(theme().fg); strokeWeight(2); line(width - 184, barH + 40, width - 184 + 160 * ph, barH + 40);
-    noStroke(); for (const e of loop.events) circle(width - 184 + 160 * (e.at / loop.len), barH + 46, 3);
+    const ph = ((now - loop.start) % loop.len) / loop.len, b = el.getBoundingClientRect(), x = b.right - 160, y = b.bottom - 6;
+    stroke(theme().fg); strokeWeight(2); line(x, y, x + 160 * ph, y);
+    noStroke(); fill(theme().fg); for (const e of loop.events) circle(x + 160 * (e.at / loop.len), y - 5, 3);
   }
 }

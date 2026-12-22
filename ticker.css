@@ -1,5 +1,5 @@
 /* ticker: layout only. Colour, type and parts come from rk-design (rk/rk.css). */
-.tk { --tk-axis: 3.75rem; position: fixed; inset: var(--bar) 0 0 var(--rk-spine); display: grid; grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr); padding: var(--rk-space-3) var(--rk-space-5) var(--rk-space-4); }
+.tk { --tk-axis: 3.75rem; position: fixed; inset: var(--bar) 0 0 var(--rk-spine); display: grid; grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr); padding: var(--rk-space-3) var(--rk-space-5) var(--low); }
 
 .tk-icon { width: var(--rk-hit); height: var(--rk-hit); display: grid; place-items: center; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; flex: none; -webkit-tap-highlight-color: transparent; }
 .tk-icon:active { background: var(--rk-wash); }
@@ -13,10 +13,6 @@
 .tk-pick { display: flex; align-items: center; min-width: 0; }
 .tk-pick[hidden] { display: none; }
 .tk-name { padding-left: var(--rk-space-2); line-height: 1.2; }
-/* The scale's creature, at the far end of the same line. */
-.tk .who { position: relative; z-index: 1; left: auto; top: auto; margin-left: auto; flex: none; }
-.picker { --head: calc(var(--bar) + var(--rk-hit) + var(--rk-space-4)); inset: var(--head) var(--rk-space-5) auto auto; }
-
 /* The highest and lowest price sit level with the top and bottom of the line (20px in, as PAD in ticker.js). */
 .tk-graph { position: relative; min-height: 0; cursor: pointer; touch-action: none; }
 .tk-plot { position: absolute; inset: 0 0 0 var(--tk-axis); }
@@ -25,63 +21,61 @@
 .tk-high { top: 20px; transform: translateY(-50%); } .tk-low { bottom: 20px; transform: translateY(50%); }
 .tk-dates { display: flex; justify-content: space-between; padding: 0 var(--rk-space-3) var(--rk-space-2) calc(var(--tk-axis) + var(--rk-space-3)); }
 
-.tk-controls { display: flex; align-items: center; gap: var(--rk-space-3) var(--rk-space-5); }
-.tk-ranges { flex-wrap: nowrap; margin-right: auto; padding-left: var(--rk-space-3); }
-.tk-ranges > * { white-space: nowrap; }
-.tk-ranges > * { justify-content: center; }
-.tk-steps { display: flex; align-items: center; gap: var(--rk-space-2); }
-.tk-play { min-width: 8.5rem; }
+/* The bottom row: the scale at the left, as on every page, then the buttons, then what the line is cut into. */
+.tk-controls { display: flex; align-items: center; gap: var(--rk-space-2) var(--rk-space-5); margin-left: calc(var(--rk-space-3) - var(--rk-space-5)); white-space: nowrap; }
 .tk-controls > * { flex: none; }
-.tk-sound { white-space: nowrap; }
+.tk-controls .who { min-width: 9.5rem; }
+.tk-transport { display: flex; gap: var(--rk-space-2); }
+.tk-transport .rk-go { min-height: var(--rk-hit); }
+.tk-play { min-width: 7.5rem; }
+.tk-ranges { flex-wrap: nowrap; margin-left: auto; }
+.tk-ranges > * { justify-content: center; white-space: nowrap; }
+.tk-steps { display: flex; align-items: center; gap: var(--rk-space-3); }
 
 .tk-sheet { touch-action: pan-y; overscroll-behavior: contain; }
 .tk-sheet h2 { margin: 0; }
 .tk-credit { margin: var(--rk-space-4) 0 0; }
 .tk-credit a { white-space: nowrap; }
 
-/* Tablet, and a narrow window: the controls take two lines. */
-@media (max-width: 1099px) {
-  .tk-controls { display: grid; grid-template-columns: minmax(0, 1fr) max-content max-content; gap: var(--rk-space-2) var(--rk-space-4); }
-  .tk-play { grid-column: 1; } .tk-sound { grid-column: 2 / -1; }
+/* Tablet, and a narrow window: the time span goes above, under the dates it sets. */
+@media (max-width: 1199px) {
+  .tk-controls { flex-wrap: wrap; }
+  .tk-ranges { order: -1; flex: 1 0 100%; margin: 0; padding-left: var(--rk-space-3); }
+  .tk-steps { margin-left: auto; }
 }
 
-/* Phone: one thing per line, thumbs at the bottom. */
+@media (max-width: 900px) { .tk-controls { column-gap: var(--rk-space-3); } .tk-transport .rk-go { min-width: var(--rk-hit); padding: 0 var(--rk-space-3); } }
+
+/* Phone: the time span, then the buttons, then the bottom row with the scale and the steps. */
 @media (max-width: 720px) {
-  .tk { left: 0; padding: var(--rk-space-2) var(--rk-space-4) var(--rk-space-3); }
+  .tk { left: 0; padding: var(--rk-space-2) var(--rk-space-4) var(--low); }
   .tk { --tk-axis: 2.5rem; }
   .tk-head { padding-left: 0; }
-  .tk .who { padding-right: 0; }
-  .tk-head:has(.tk-pick:not([hidden])) .who { display: none; }   /* the currencies need the whole line */
   .tk-high, .tk-low { left: 0; }
   .tk-dates { padding: 0 var(--rk-space-2) var(--rk-space-1) calc(var(--tk-axis) + var(--rk-space-3)); }
-  .tk-controls { grid-template-columns: minmax(0, 1fr) max-content; column-gap: var(--rk-space-3); }
-  .tk-ranges { grid-column: 1 / -1; justify-content: space-between; gap: 0; margin: 0; padding: 0; }
-  .tk-tune { justify-self: end; }
-  .tk-sound { grid-column: 2; padding: 0 var(--rk-space-4); }
-  .tk-play { min-width: 0; }
+  .tk-controls { column-gap: var(--rk-space-2); margin: 0 calc(var(--rk-space-3) - var(--rk-space-4)); }
+  .tk-controls .who { min-width: 0; }
+  .tk-steps { gap: var(--rk-space-2); } .tk-steps .rk-number { gap: var(--rk-space-1); } .tk-steps output { min-width: 2.2ch; }
+  .tk-ranges { order: -2; justify-content: space-between; gap: 0; padding: 0 var(--rk-space-1); }
+  .tk-transport { order: -1; flex: 1 0 100%; }
+  .tk-transport .rk-go { flex: 1 1 0; min-width: 0; padding: 0; }
+  .tk-transport #tune { flex: 0 0 calc(var(--rk-hit) + var(--rk-space-5)); }
 }
 @media (max-width: 400px) { .tk-head { gap: 0; } .tk-unit { min-width: 5.75rem; } .tk-name { padding-left: 0; } }
-/* A phone on its side: everything in one line above and one below. */
+@media (max-width: 380px) { .tk-steps .rk-label { display: none; } }
+/* A phone on its side: one line above, with the time span at its end, and one below. */
 @media (max-height: 480px) and (min-width: 560px) {
-  .tk { padding-top: var(--rk-space-1); padding-bottom: var(--rk-space-2); }
+  .tk { padding-top: var(--rk-space-1); }
   .tk-dates { padding-bottom: 0; }
-  .tk-controls { display: flex; gap: var(--rk-space-3); }
-  .tk-ranges { gap: var(--rk-space-4); margin-right: auto; }
-  .tk-steps .rk-label { display: none; }
-  .tk-controls .rk-go { min-height: var(--rk-hit); padding: 0 var(--rk-space-4); }
-}
-/* The smaller of those: play is its symbol only (the word is still there for screen readers), and the words are label size. */
-@media (max-height: 480px) and (min-width: 560px) and (max-width: 860px) {
-  .tk-controls { gap: var(--rk-space-2); }
-  .tk-ranges { gap: var(--rk-space-3); }
-  .tk-ranges > *, .tk-controls .tk-sound { font-size: var(--rk-label-size); }
-  .tk-steps output { min-width: 2ch; }
+  .tk-controls { flex-wrap: nowrap; gap: var(--rk-space-3); }
+  .tk-ranges { position: absolute; top: var(--rk-space-1); right: var(--rk-space-5); gap: var(--rk-space-4); padding: 0; }
+  .tk-transport { order: 0; flex: none; }
+  .tk-transport .rk-go { flex: none; padding: 0 var(--rk-space-3); }
+  .tk-transport .tk-play { min-width: calc(var(--rk-hit) + var(--rk-space-4)); }
+  .tk-transport #tune { flex: none; width: var(--rk-hit); }
+  /* Play is its symbol only (the word is still there for screen readers). */
   .tk-play span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .tk-controls .tk-play { min-width: calc(var(--rk-hit) + var(--rk-space-3)); padding: 0; }
-  .tk-controls .tk-sound { padding: 0 var(--rk-space-2); }
 }
-/* The smallest: new sound takes the far end of the top line. */
-@media (max-height: 480px) and (min-width: 560px) and (max-width: 640px) {
-  .tk-controls .tk-sound { position: absolute; grid-area: auto; top: var(--rk-space-1); right: var(--rk-space-4); }
-  .tk .who { margin-right: 6.5rem; }
-}
+@media (max-height: 480px) and (min-width: 560px) and (max-width: 720px) { .tk-name, .tk-steps .rk-label { display: none; } .tk-ranges { right: var(--rk-space-4); gap: var(--rk-space-3); } }
+/* The smallest: the creature stands alone, its name only read out. */
+@media (max-height: 480px) and (min-width: 560px) and (max-width: 660px) { .tk .who { padding-right: 0; } .tk .who span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }

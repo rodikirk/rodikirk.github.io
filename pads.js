@@ -133,7 +133,7 @@ const GAP = 12;
 function layout() {
   const phone = Math.min(width, height) < 600, tall = !!LAYS[lay].tall;
   upright = width < 600 && height > width; laid = phone && tall !== height > width;
-  const who = $("who").getBoundingClientRect(), left = upright ? GAP : who.right + 4, top = upright ? who.bottom + GAP : barH + GAP + 2, w = width - GAP - left, h = height - GAP - top;
+  const who = $("who").getBoundingClientRect(), left = upright ? GAP : who.right + 4, top = barH + GAP + 2, w = width - GAP - left, h = (upright ? who.top - 8 : height - GAP) - top;
   [W, H] = laid ? [h, w] : [w, h]; if (tall && !phone) W = Math.min(W, H * 0.66);
   midX = left + w / 2; midY = top + h / 2; small = laid ? Math.min(1, w / W, h / H) : 1;
   build(); edges.clear(); anims = []; wake(400);
@@ -243,8 +243,8 @@ function told() {
 }
 
 // ---------- what you see ----------
-let anims = [], side = 1, awake = 0, moving = false, touched = false;   // moving: something on the stage has not finished
-const wake = (forMs) => { awake = Math.max(awake, performance.now() + forMs); };   // nothing is drawn while nothing moves
+let anims = [], side = 1, awake = 0, owed = true, moving = false, touched = false;   // moving: something on the stage has not finished
+const wake = (forMs) => { owed = true; awake = Math.max(awake, performance.now() + forMs); };   // nothing is drawn while nothing moves, but a wake always gets one frame, however late it comes
 document.addEventListener("rk-field", () => wake(400));
 if (document.fonts) document.fonts.ready.then(() => wake(200));
 const edges = new Map();   // line -> when a pad beside it was struck, and which way it goes
@@ -279,7 +279,8 @@ function turned(now) {
 function draw() {
   const began = performance.now(), t = began / 1000;
   while (cues.length) { const n = cues.findIndex((c) => c.due <= t); if (n < 0) break; const [c] = cues.splice(n, 1); show(c.i, c.zone, 0.65); }
-  if (began > awake && !moving) return;
+  if (!owed && began > awake && !moving) return;
+  owed = false;
   const now = millis(), ink = theme().fg, faint = theme().line;
   moving = loop.state !== "off"; background(theme().bg); picker.draw();
   anims = anims.filter((a) => now - a.t0 < a.life && !(a.cut && now - a.cut > SHUT));

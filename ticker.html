@@ -11,10 +11,10 @@
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="rk/rk.css?v=0.4.0">
-<link rel="stylesheet" href="bar.css?v=497d1e0c">
+<link rel="stylesheet" href="bar.css?v=7204cca5">
 <link rel="stylesheet" href="style.css?v=e3290bd2">
-<link rel="stylesheet" href="scale-picker.css?v=0c9ee904">
-<link rel="stylesheet" href="ticker.css?v=1015ebff">
+<link rel="stylesheet" href="scale-picker.css?v=2c15b58d">
+<link rel="stylesheet" href="ticker.css?v=eda2cc8e">
 <link rel="stylesheet" href="phone.css?v=58c4b05f">
 <script src="bar.js?v=db359a15" defer></script>
 <script src="rk-sound/rk-sound.global.js?v=ea25cab8" defer></script>
@@ -60,21 +60,23 @@
       <button class="tk-icon" id="next" type="button" aria-label="Next currency"><rk-symbol name="arrow-right"></rk-symbol></button>
       <span class="tk-name rk-small rk-dim" id="name">US dollar</span>
     </div>
-    <button class="rk-small rk-dim" type="button" id="who"></button>
   </header>
 
   <div class="tk-graph" id="graph" role="img"><div class="tk-plot" id="plot"><canvas id="canvas" aria-hidden="true"></canvas></div><span class="tk-high rk-label rk-dim" id="high"></span><span class="tk-low rk-label rk-dim" id="low"></span></div>
   <div class="tk-dates rk-label rk-dim"><span id="from"></span><span id="to"></span></div>
 
-  <div class="tk-controls">
+  <div class="tk-controls tray">
+    <button class="rk-small rk-dim" type="button" id="who"></button>
+    <div class="tk-transport" role="group" aria-label="transport">
+      <button class="rk-go tk-play" id="play" type="button"><rk-symbol name="play"></rk-symbol><span>play</span></button>
+      <button class="rk-go rk-go--line tk-sound" id="reroll" type="button">new sound</button>
+      <button class="rk-go rk-go--line" id="tune" type="button" aria-haspopup="dialog"><rk-symbol name="tune" label="settings: tempo, octaves, beads"></rk-symbol></button>
+    </div>
     <div class="rk-doors tk-ranges" id="ranges" role="radiogroup" aria-label="Time span"></div>
     <div class="tk-steps" role="group" aria-label="Steps">
-      <div class="rk-number"><button type="button" id="fewer" aria-label="Fewer steps"><rk-symbol name="minus"></rk-symbol></button><output id="steps">16</output><button type="button" id="more" aria-label="More steps"><rk-symbol name="add"></rk-symbol></button></div>
       <span class="rk-label rk-dim">steps</span>
+      <div class="rk-number"><button type="button" id="fewer" aria-label="Fewer steps"><rk-symbol name="minus"></rk-symbol></button><output id="steps">16</output><button type="button" id="more" aria-label="More steps"><rk-symbol name="add"></rk-symbol></button></div>
     </div>
-    <button class="tk-icon tk-tune" id="tune" type="button" aria-label="Tune: tempo, octaves, beads" aria-haspopup="dialog"><rk-symbol name="tune"></rk-symbol></button>
-    <button class="rk-go tk-play" id="play" type="button"><rk-symbol name="play"></rk-symbol><span>play</span></button>
-    <button class="rk-go rk-go--line tk-sound" id="reroll" type="button">new sound</button>
   </div>
   <p class="rk-hide" id="say" role="status"></p>
 </main>

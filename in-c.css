@@ -11,7 +11,7 @@ canvas { position: fixed; left: 0; top: 0; }
 .place:active { cursor: grabbing; }
 #map { position: fixed; z-index: 1; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
 
-.tray { position: fixed; z-index: 4; white-space: nowrap; left: calc(var(--rk-spine) + var(--rk-space-3)); right: var(--rk-space-4); bottom: var(--rk-space-3); display: flex; align-items: flex-end; justify-content: space-between; gap: var(--rk-space-5); }
+.tray { position: fixed; z-index: 4; white-space: nowrap; left: calc(var(--rk-spine) + var(--rk-space-3)); right: var(--rk-space-4); bottom: var(--low); display: flex; align-items: flex-end; justify-content: space-between; gap: var(--rk-space-5); }
 .transport { display: flex; gap: var(--rk-space-2); }
 .corner { position: fixed; z-index: 4; right: var(--rk-space-4); top: calc(var(--bar) + var(--rk-space-2)); display: flex; align-items: flex-end; gap: var(--rk-space-5); white-space: nowrap; }
 .tray .panel, .corner .panel { display: flex; align-items: flex-end; gap: var(--rk-space-5); }

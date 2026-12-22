@@ -11,10 +11,10 @@
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="rk/rk.css?v=0.4.0">
-<link rel="stylesheet" href="bar.css?v=497d1e0c">
+<link rel="stylesheet" href="bar.css?v=7204cca5">
 <link rel="stylesheet" href="style.css?v=e3290bd2">
-<link rel="stylesheet" href="scale-picker.css?v=0c9ee904">
-<link rel="stylesheet" href="acid.css?v=8cd5430a">
+<link rel="stylesheet" href="scale-picker.css?v=2c15b58d">
+<link rel="stylesheet" href="acid.css?v=970b73c6">
 <link rel="stylesheet" href="phone.css?v=58c4b05f">
 <script src="bar.js?v=db359a15" defer></script>
 <script src="p5.min.js?v=3af01ec8" defer></script>
@@ -24,7 +24,7 @@
 <script src="scale-picker.js?v=fd43e07f" defer></script>
 <script src="acid-line.js?v=76e0a233" defer></script>
 <script src="acid-sound.js?v=389a5908" defer></script>
-<script src="acid.js?v=18fcadd4" defer></script>
+<script src="acid.js?v=627a99e3" defer></script>
 <script src="theme.js?v=6ee9d39c"></script>
 <script type="module" src="rk/start.js?v=0.4.0"></script>
 </head>
@@ -56,7 +56,6 @@
 <div id="board" tabindex="0" role="application" aria-label="Bassline, sixteen steps" aria-describedby="boardhelp"></div>
 <p id="boardhelp" class="sr-only">Left and right choose a step. Up and down change its note. Enter turns it on or off, A gives it an accent, S makes it slide. Space plays and stops.</p>
 <div id="lanes" aria-hidden="true"></div>
-<button class="rk-small rk-dim" type="button" id="who"></button>
 <div class="readout rk-figure rk-dim"><span id="now" aria-hidden="true"></span><span id="say" role="status"></span></div>
 <p id="told" class="sr-only" role="status"></p>
 <div class="corner">
@@ -71,6 +70,7 @@
   <button class="rk-go rk-go--line" type="button" id="info" aria-haspopup="dialog"><rk-symbol name="info" label="how it works"></rk-symbol></button>
 </div>
 <div class="tray">
+  <button class="rk-small rk-dim" type="button" id="who"></button>
   <div class="transport" role="group" aria-label="transport">
     <button class="rk-go" type="button" id="play"><rk-symbol name="play" label="play"></rk-symbol></button>
     <button class="rk-go rk-go--line" type="button" id="back" disabled><rk-symbol name="back" label="back to the line before"></rk-symbol></button>

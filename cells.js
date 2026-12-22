@@ -20,7 +20,7 @@ const lives = (s) => s === ALIVE || s === BORN || s === REBORN;
 const CELL = 44, LOOKAHEAD = 0.15, POINTS = 72, HISTORY = 256;
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const sideways = matchMedia("(orientation: landscape) and (max-height: 480px)");
-const wide = matchMedia("(min-width: 1100px)");
+const wide = matchMedia("(min-width: 1240px)");
 const now = () => performance.now() / 1000;
 const $ = (id) => document.getElementById(id);
 
@@ -206,8 +206,8 @@ function layout() {
     if (wide.matches) { if ($("sheet").open) $("sheet").close(); tray.append($("pattern")); $("info").before($("feel")); }
     else $("sheet").append($("feel"), $("pattern"));
   }
-  const low = tray.getBoundingClientRect(), corner = document.querySelector(".corner").getBoundingClientRect(), who = $("who").getBoundingClientRect(), spine = document.querySelector("rk-spine")?.offsetWidth || 0;
-  const a = sideways.matches ? { x: low.right + 16, y: barH + 6, r: width, b: height - 6 } : { x: spine, y: Math.max(corner.bottom, who.bottom) + 4, r: width, b: low.top - 8 };
+  const low = tray.getBoundingClientRect(), corner = document.querySelector(".corner").getBoundingClientRect(), spine = document.querySelector("rk-spine")?.offsetWidth || 0;
+  const a = sideways.matches ? { x: low.right + 16, y: barH + 6, r: width, b: height - 6 } : { x: spine, y: (wide.matches ? corner.bottom : barH) + 4, r: width, b: low.top - 8 };
   const w = a.r - a.x, h = a.b - a.y;
   const wantC = constrain(Math.floor(w / CELL), 5, 16), wantR = constrain(Math.floor(h / CELL), 4, h > w ? 12 : 8);
   // Small changes in height (a browser bar sliding away) keep the board as it is.

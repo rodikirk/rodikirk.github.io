@@ -2,7 +2,6 @@
 <div id="board" tabindex="0" role="application" aria-label="Bassline, sixteen steps" aria-describedby="boardhelp"></div>
 <p id="boardhelp" class="sr-only">Left and right choose a step. Up and down change its note. Enter turns it on or off, A gives it an accent, S makes it slide. Space plays and stops.</p>
 <div id="lanes" aria-hidden="true"></div>
-<button class="rk-small rk-dim" type="button" id="who"></button>
 <div class="readout rk-figure rk-dim"><span id="now" aria-hidden="true"></span><span id="say" role="status"></span></div>
 <p id="told" class="sr-only" role="status"></p>
 <div class="corner">
@@ -17,6 +16,7 @@
   <button class="rk-go rk-go--line" type="button" id="info" aria-haspopup="dialog"><rk-symbol name="info" label="how it works"></rk-symbol></button>
 </div>
 <div class="tray">
+  <button class="rk-small rk-dim" type="button" id="who"></button>
   <div class="transport" role="group" aria-label="transport">
     <button class="rk-go" type="button" id="play"><rk-symbol name="play" label="play"></rk-symbol></button>
     <button class="rk-go rk-go--line" type="button" id="back" disabled><rk-symbol name="back" label="back to the line before"></rk-symbol></button>

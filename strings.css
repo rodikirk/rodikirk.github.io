@@ -1,16 +1,8 @@
 /* strings: layout only. Colour, type and parts come from rk-design (rk/rk.css); the creature and its pop-up from scale-picker.css. */
 canvas { position: fixed; left: 0; top: 0; }
-.tray { position: fixed; z-index: 4; left: calc(var(--rk-spine) + var(--rk-space-5)); right: var(--rk-space-5); bottom: var(--rk-space-3); display: flex; align-items: center; justify-content: space-between; gap: var(--rk-space-5); }
+.tray { position: fixed; z-index: 4; left: calc(var(--rk-spine) + var(--rk-space-3)); right: var(--rk-space-5); bottom: var(--low); display: flex; align-items: center; justify-content: space-between; gap: var(--rk-space-5); }
 .tray .rk-go { flex: none; min-height: var(--rk-hit); }
-/* The creature stands at the left of the tray and the pop-up on top of it. */
-.tray .who { --room: 64px; position: static; }
-.picker { --foot: calc(64px + var(--rk-space-5)); inset: auto auto var(--foot) calc(var(--rk-spine) + var(--rk-space-3)); max-height: calc(100dvh - var(--foot) - var(--bar) - var(--rk-space-2)); }
 @media (max-width: 720px) {
-  .tray { left: var(--rk-space-4); right: var(--rk-space-4); gap: var(--rk-space-2); }
-  .tray .who { --room: 56px; padding-right: 0; }
+  .tray { left: var(--rk-space-3); right: var(--rk-space-4); gap: var(--rk-space-2); }
   .tray .rk-go { padding: 0 var(--rk-space-3); }
-}
-@media (orientation: landscape) and (max-height: 480px) {
-  .tray { bottom: var(--rk-space-1); }
-  .tray .who { --room: 48px; }
 }

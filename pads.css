@@ -1,27 +1,25 @@
-/* pads: the creature and the layout button stand in a column at the left, so the pads get the full height. Colour, type and parts come from rk-design. */
-:root { --rail: 6.5rem; }
-.who { left: calc(var(--rk-spine) + var(--rk-space-3)); top: calc(var(--bar) + var(--rk-space-3)); width: var(--rail); height: calc(var(--room) + 2.4rem); padding: 0; }
-.picker { --head: calc(var(--bar) + 6.5rem); }
-/* It is drawn at the middle of its button (scale-picker.js), so the name goes under it and the button is as tall above as below. */
-.who span { position: absolute; left: 0; right: var(--rk-space-2); top: calc(50% + var(--room) / 2); line-height: 1.15; white-space: normal; }
-#loop { position: fixed; z-index: 4; left: calc(var(--rk-spine) + var(--rk-space-3)); bottom: calc(var(--rk-space-3) + env(safe-area-inset-bottom)); width: calc(var(--rail) - var(--rk-space-3)); display: flex; flex-direction: column-reverse; gap: var(--rk-space-1); }
+/* pads: the creature stands bottom left as on every page, the layout button above it at the top of the same column, so the pads get the full height. Colour, type and parts come from rk-design. */
+:root { --rail: 8.5rem; }
+.who { width: var(--rail); }
+#loop { position: fixed; z-index: 4; left: calc(var(--rk-spine) + var(--rk-space-3)); bottom: calc(var(--low) + var(--rk-hit) * 2); width: calc(var(--rail) - var(--rk-space-3)); display: flex; flex-direction: column-reverse; gap: var(--rk-space-1); }
 #pedal { padding: 0 var(--rk-space-2); touch-action: none; }
 #pedal[data-on] { background: var(--rk-ink); color: var(--rk-on-ink); }
 #clear { justify-content: center; }
 #clear[hidden] { display: none; }
 #ms { position: fixed; z-index: 8; left: 0; top: 0; margin: 0; padding: var(--rk-space-1) var(--rk-space-2); background: var(--rk-ink); color: var(--rk-on-ink); pointer-events: none; white-space: pre; }
-@media (max-width: 720px) { .who, #loop { left: var(--rk-space-3); } }
-/* A phone on its side has no room for the spine. */
-@media (max-height: 480px) { rk-spine:not([card]) { display: none; } :root { --rail: 5.5rem; } .who { left: var(--rk-space-3); top: calc(var(--bar) + var(--rk-space-1)); } #loop { left: var(--rk-space-3); bottom: calc(var(--rk-space-2) + env(safe-area-inset-bottom)); } #pedal { min-height: var(--rk-hit); } }
-/* A phone held upright: the pads lie on their side, and this column with them, along what will be the left. Keep in step with `upright` in pads.js. */
+/* The layout: a tap goes to the next. */
+#lay { position: fixed; z-index: 4; left: calc(var(--rk-spine) + var(--rk-space-3)); top: calc(var(--bar) + var(--rk-space-3)); }
+@media (max-width: 720px) { #loop, #lay { left: var(--rk-space-3); } }
+/* A phone on its side is narrow for a rail, so the scale's name goes above the creature. */
+@media (max-height: 480px) {
+  :root { --rail: 5.5rem; }
+  #lay { top: calc(var(--bar) + var(--rk-space-1)); } #pedal { min-height: var(--rk-hit); }
+  .who { padding: 0; } .who span { position: absolute; left: 0; bottom: 100%; width: var(--rail); line-height: 1.15; white-space: normal; }
+}
+/* A phone held upright: one row along the bottom, the scale at the left and the layout at the right. Keep in step with `upright` in pads.js. */
 @media (max-width: 599px) and (orientation: portrait) {
-  .who { top: calc(var(--bar) + var(--rk-space-1)); width: auto; height: auto; padding: 0 var(--rk-space-2) 0 calc(var(--room) + var(--rk-space-1)); }
-  .who span { position: static; }
-  #loop { left: auto; right: var(--rk-space-3); top: calc(var(--bar) + var(--rk-space-1)); bottom: auto; width: auto; height: var(--rk-hit); flex-direction: row-reverse; align-items: center; gap: var(--rk-space-4); }
-  #pedal { min-width: 5.5rem; min-height: var(--rk-hit); }
+  .who { width: auto; }
+  #lay { left: auto; right: var(--rk-space-4); top: auto; bottom: var(--low); }
+  #loop { left: 50%; bottom: var(--low); width: auto; flex-direction: row-reverse; align-items: center; } #pedal { min-width: 5.5rem; min-height: var(--rk-hit); }
 }
 #loop[hidden] { display: none; }
-/* The layout: a tap goes to the next. */
-#lay { position: fixed; z-index: 4; left: calc(var(--rk-spine) + var(--rk-space-3)); bottom: calc(var(--rk-space-3) + env(safe-area-inset-bottom)); width: calc(var(--rail) - var(--rk-space-3)); justify-content: center; }
-@media (max-width: 720px), (max-height: 480px) { #lay { left: var(--rk-space-3); bottom: calc(var(--rk-space-2) + env(safe-area-inset-bottom)); } }
-@media (max-width: 599px) and (orientation: portrait) { #lay { left: auto; right: var(--rk-space-3); width: auto; top: calc(var(--bar) + var(--rk-space-1)); bottom: auto; } }

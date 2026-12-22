@@ -1,8 +1,8 @@
-/* scale-picker: the creature's button and the pop-up of all of them (on a phone, a strip along the bottom: phone.css). Colour, type and parts come from rk-design. They stand
-   at the top left, under the bar, no bigger than the other controls, unless the page says otherwise. --room is how big the creature is. */
-.who { --room: var(--rk-hit); position: fixed; z-index: 4; left: calc(var(--rk-spine) + var(--rk-space-3)); top: calc(var(--bar) + var(--rk-space-1)); min-width: 0; min-height: var(--room); padding: 0 var(--rk-space-2) 0 calc(var(--room) + var(--rk-space-1)); border: 0; background: none; text-align: left; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
+/* scale-picker: the creature's button and the pop-up of all of them (on a phone, a strip along the bottom: phone.css). Colour, type and parts come from rk-design. On every page
+   the creature stands in the same place, at the left of the bottom row, no bigger than the other controls, with the pop-up above it. --room is how big the creature is. */
+.who { --room: var(--rk-hit); position: fixed; z-index: 4; left: calc(var(--rk-spine) + var(--rk-space-3)); bottom: var(--low); min-width: 0; min-height: var(--room); padding: 0 var(--rk-space-2) 0 calc(var(--room) + var(--rk-space-1)); border: 0; background: none; text-align: left; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
 .who canvas { position: absolute; left: calc(var(--room) * -0.1); top: 50%; translate: 0 -50%; pointer-events: none; }
-.picker { --col: 5.75rem; --size: 72px; --head: calc(var(--bar) + var(--rk-hit) + var(--rk-space-2)); position: fixed; inset: var(--head) auto auto calc(var(--rk-spine) + var(--rk-space-3)); max-height: calc(100dvh - var(--head) - var(--rk-space-2)); margin: 0; box-sizing: border-box; width: max-content; overflow-y: auto; overscroll-behavior: contain; padding: var(--rk-space-4) var(--rk-space-4) var(--rk-space-3); border: var(--rk-stroke) solid var(--rk-ink); border-radius: 0; background: var(--rk-ground); color: var(--rk-ink); }
+.picker { --col: 5.75rem; --size: 72px; --foot: calc(var(--rk-hit) + var(--rk-space-6)); position: fixed; inset: auto auto var(--foot) calc(var(--rk-spine) + var(--rk-space-3)); max-height: calc(100dvh - var(--foot) - var(--bar) - var(--rk-space-2)); margin: 0; box-sizing: border-box; width: max-content; overflow-y: auto; overscroll-behavior: contain; padding: var(--rk-space-4) var(--rk-space-4) var(--rk-space-3); border: var(--rk-stroke) solid var(--rk-ink); border-radius: 0; background: var(--rk-ground); color: var(--rk-ink); }
 .picker:popover-open { display: grid; grid-template-columns: repeat(8, var(--col)); align-items: start; animation: rk-rise var(--rk-t-eighth) var(--rk-ease-pluck); }
 .picker button { position: relative; display: flex; flex-direction: column; align-items: center; box-sizing: border-box; width: var(--col); padding: var(--rk-space-1) 0 var(--rk-space-3); border: 0; background: none; color: inherit; font: inherit; font-size: var(--rk-small-size); line-height: 1.15; text-align: center; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
 .picker canvas { position: static; width: var(--size); height: var(--size); margin-bottom: var(--rk-space-1); }
@@ -10,6 +10,8 @@
 /* Both answer the finger. */
 .who:active, .picker button:active { background: var(--rk-wash); }
 .picker [aria-checked="true"]::after { transform: scaleX(1); }
+/* In a row with other buttons it keeps its width, so they stay where they are when the scale's name changes. */
+.tray .who { position: relative; left: auto; bottom: auto; flex: none; }
 @media (max-width: 720px) { .who { left: var(--rk-space-3); } }
 @media (max-width: 860px) { .picker:popover-open { grid-template-columns: repeat(4, var(--col)); } }
 @media (prefers-reduced-motion: reduce) { .picker:popover-open { animation: none; } }
