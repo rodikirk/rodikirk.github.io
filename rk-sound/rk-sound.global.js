@@ -1,14 +1,14 @@
-// rk-sound 0.1.0. Built from web/src by web/build.mjs; edit the sources, not this file.
+// rk-sound 0.2.0. Built from web/src by web/build.mjs; edit the sources, not this file.
 (function () {
 const RK_BASE = ((document.currentScript && document.currentScript.src) || location.href).replace(/[^/]*$/, "");
-const RK_VERSION = "0.1.0";
+const RK_VERSION = "0.2.0";
 // rk-core: the binding to the WebAssembly engine. The build puts this text in front of the audio
 // worklet and the page module, so it uses no import or export of its own. It runs in three places: the
 // audio worklet (live sound), the page (offline rendering) and Node (tests).
 
 const RK_MASTER = -1;
 const RK_INSERT_SLOTS = 4;   // effects in a row on each strip and on the master
-const RK_PARAM = {"stripGain":0,"stripPan":1,"stripMute":2,"stripFilterMode":3,"stripFilterCutoff":4,"stripFilterRes":5,"stripTranspose":6,"stripSendReverb":7,"stripSendRoom":8,"stripSendDelay":9,"stripAuxTarget":10,"stripChorus":11,"stripDrive":12,"stripGritRate":13,"stripGritBits":14,"stripSpeakerLift":15,"masterGain":100,"masterProfile":101,"masterTempo":102,"tapeDrive":103,"tapeWow":104,"tapeFlutter":105,"compThreshold":106,"compRatio":107,"compAttack":108,"compRelease":109,"compMakeup":110,"compMix":111,"limitCeiling":112,"delayTime":113,"delaySync":114,"delayFeedback":115,"delayTone":116,"delayPingpong":117,"delayLevel":118,"reverbSize":119,"reverbDecay":120,"reverbDamp":121,"reverbPredelay":122,"reverbLowcut":123,"reverbLevel":124,"roomSize":125,"roomDecay":126,"roomDamp":127,"roomPredelay":128,"roomLowcut":129,"roomLevel":130,"extSendTarget":131};       // parameter name -> number, generated from rk_sound.h by the build
+const RK_PARAM = {"stripGain":0,"stripPan":1,"stripMute":2,"stripFilterMode":3,"stripFilterCutoff":4,"stripFilterRes":5,"stripTranspose":6,"stripSendReverb":7,"stripSendRoom":8,"stripSendDelay":9,"stripAuxTarget":10,"stripChorus":11,"stripDrive":12,"stripGritRate":13,"stripGritBits":14,"stripSpeakerLift":15,"stripInput":16,"stripGlide":17,"masterGain":100,"masterProfile":101,"masterTempo":102,"tapeDrive":103,"tapeWow":104,"tapeFlutter":105,"compThreshold":106,"compRatio":107,"compAttack":108,"compRelease":109,"compMakeup":110,"compMix":111,"limitCeiling":112,"delayTime":113,"delaySync":114,"delayFeedback":115,"delayTone":116,"delayPingpong":117,"delayLevel":118,"reverbSize":119,"reverbDecay":120,"reverbDamp":121,"reverbPredelay":122,"reverbLowcut":123,"reverbLevel":124,"roomSize":125,"roomDecay":126,"roomDamp":127,"roomPredelay":128,"roomLowcut":129,"roomLevel":130,"extSendTarget":131,"inputLevel":132};       // parameter name -> number, generated from rk_sound.h by the build
 const RK_DECK = { stop: 0, start: 1, spinback: 2, scratch: 3, recordLevel: 4 };
 const RK_NOTE_SET = { pitch: 0, gain: 1 };
 
@@ -52,7 +52,9 @@ class RKCore {
     this.sampleRate = sampleRate;
     let stripDecks = 0;
     for (const i of cfg.stripDecks || []) stripDecks |= 1 << i;
-    this.engine = this.x.rkw_create(sampleRate, cfg.strips | 0, (cfg.seed >>> 0) || 0, +cfg.deckSeconds || 0, stripDecks >>> 0);
+    // quality: "full" (the default) or "light": about half the processor time, for busy pages and old phones.
+    this.quality = cfg.quality === "light" || cfg.quality === 1 ? "light" : "full";
+    this.engine = this.x.rkw_create(sampleRate, cfg.strips | 0, (cfg.seed >>> 0) || 0, +cfg.deckSeconds || 0, stripDecks >>> 0, this.quality === "light" ? 1 : 0);
     if (!this.engine) throw new Error("rk-sound: could not create the engine at " + sampleRate + " Hz");
     this.strips = cfg.strips > 0 ? Math.min(8, cfg.strips | 0) : 5;
     this.latency = this.x.rk_latency(this.engine);
@@ -160,6 +162,86 @@ class RKCore {
   useInstrument(strip, inst, time) { return this.x.rkw_strip_use_instrument(this.engine, strip, this.slot(inst), time || 0) === 1; }
   collect() { this.x.rk_collect(this.engine); }
 
+  // ---- reels: sound held in memory, for heads and grain voices. reel: 0 to 7 ----
+  _reelCheck(ok) { if (!ok) throw new Error("rk-sound: " + this.lastError()); this.needsCollect = true; return true; }
+  // An empty reel of `seconds` (up to 360), mono or stereo.
+  reelAlloc(reel, seconds, channels) { return this._reelCheck(this.x.rkw_reel_alloc(this.engine, reel | 0, +seconds, channels === 1 ? 1 : 2) === 1); }
+  // channels: one or two Float32Arrays at `rate`. minSeconds: make the reel at least this long (room to record).
+  reelLoad(reel, channels, rate, minSeconds) {
+    const frames = channels[0].length, two = channels.length > 1;
+    const p = this.x.malloc(Math.max(1, frames) * 4 * (two ? 2 : 1));
+    new Float32Array(this.x.memory.buffer, p, frames).set(channels[0]);
+    if (two) new Float32Array(this.x.memory.buffer, p + frames * 4, frames).set(channels[1]);
+    const ok = this.x.rkw_reel_load(this.engine, reel | 0, p, two ? p + frames * 4 : 0, frames, rate, +minSeconds || 0) === 1;
+    this.x.free(p);
+    return this._reelCheck(ok);
+  }
+  // From the bytes of a WAV file (read by the engine, so the same samples as the native apps get).
+  reelLoadWav(reel, bytes, minSeconds) {
+    const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    const p = this.x.malloc(Math.max(1, u8.length));
+    new Uint8Array(this.x.memory.buffer, p, u8.length).set(u8);
+    const ok = this.x.rkw_reel_load_wav(this.engine, reel | 0, p, u8.length, +minSeconds || 0) === 1;
+    this.x.free(p);
+    return this._reelCheck(ok);
+  }
+  // From a sample already loaded, by name.
+  reelFromSample(reel, name, minSeconds) {
+    const i = this.findSample(name);
+    if (i < 0) throw new Error('rk-sound: no sample called "' + name + '"');
+    return this._reelCheck(this.x.rkw_reel_from_sample(this.engine, reel | 0, i, +minSeconds || 0) === 1);
+  }
+  reelFree(reel) { return this._reelCheck(this.x.rkw_reel_free(this.engine, reel | 0) === 1); }
+  reelInfo(reel) {
+    const frames = this.x.rkw_reel_frames(this.engine, reel | 0);
+    return { frames, seconds: frames / this.sampleRate, channels: this.x.rk_reel_channels(this.engine, reel | 0), sampleRate: this.sampleRate };
+  }
+  // A copy of part of a reel: { channels: [Float32Array, ...], sampleRate }. start and frames in frames.
+  reelRead(reel, start, frames) {
+    const info = this.reelInfo(reel);
+    const from = Math.max(0, Math.min(info.frames, Math.round(start || 0)));
+    const n = Math.max(0, Math.min(info.frames - from, frames == null ? info.frames : Math.round(frames)));
+    const two = info.channels > 1, p = this.x.malloc(Math.max(1, n) * 4 * (two ? 2 : 1));
+    const got = this.x.rkw_reel_read(this.engine, reel | 0, from, p, two ? p + n * 4 : 0, n);
+    const channels = [new Float32Array(this.x.memory.buffer, p, got).slice()];
+    if (two) channels.push(new Float32Array(this.x.memory.buffer, p + n * 4, got).slice());
+    this.x.free(p);
+    return { channels, sampleRate: this.sampleRate };
+  }
+  // The shape of part of a reel, for drawing: `points` pairs of lowest and highest sample (left channel,
+  // or the two mixed).
+  reelPeaks(reel, start, frames, points) {
+    const r = this.reelRead(reel, start, frames), a = r.channels[0], b = r.channels[1], n = a.length, count = Math.max(1, points | 0);
+    const out = new Float32Array(count * 2);
+    for (let i = 0; i < count; i++) {
+      let lo = 0, hi = 0;
+      const from = Math.floor((i * n) / count), to = Math.max(from + 1, Math.floor(((i + 1) * n) / count));
+      for (let k = from; k < to && k < n; k++) { const v = b ? 0.5 * (a[k] + b[k]) : a[k]; if (v < lo) lo = v; if (v > hi) hi = v; }
+      out[i * 2] = lo; out[i * 2 + 1] = hi;
+    }
+    return out;
+  }
+  // Four numbers the effect in a slot reports for drawing. A head: position (s), loop start (s), loop
+  // length (s), recording (0 or 1). Glue: dB of gain reduction.
+  insertMeter(bus, slot) {
+    const e = this.engine, x = this.x;
+    return [x.rk_insert_meter(e, bus, slot | 0, 0), x.rk_insert_meter(e, bus, slot | 0, 1), x.rk_insert_meter(e, bus, slot | 0, 2), x.rk_insert_meter(e, bus, slot | 0, 3)];
+  }
+  // One call by name, for the messages the page sends: returns its result or throws.
+  reelCall(op, args) {
+    switch (op) {
+      case "alloc": return this.reelAlloc(args[0], args[1], args[2]);
+      case "load": return this.reelLoad(args[0], args[1], args[2], args[3]);
+      case "wav": return this.reelLoadWav(args[0], args[1], args[2]);
+      case "fromSample": return this.reelFromSample(args[0], args[1], args[2]);
+      case "free": return this.reelFree(args[0]);
+      case "info": return this.reelInfo(args[0]);
+      case "read": return this.reelRead(args[0], args[1], args[2]);
+      case "peaks": return this.reelPeaks(args[0], args[1], args[2], args[3]);
+    }
+    throw new Error("rk-sound: no reel call named " + op);
+  }
+
   // ---- commands; times are sample counts on the engine's clock, 0 = now ----
   note(strip, inst, pitch, velocity, start, length, id, pan, send, tune, decay, bright) {
     const slot = this.slot(inst);
@@ -174,6 +256,11 @@ class RKCore {
   setParam(target, param, value, time) {
     if (!Number.isFinite(value)) { this._problem("a parameter was given a value that is not a number, and left as it was"); return; }
     this.x.rkw_set_param(this.engine, target, param, value, time || 0);
+  }
+  // Sends one strip's sound into another (see rk_strip_feed in rk_sound.h).
+  stripFeed(from, to, level, time) {
+    if (!Number.isFinite(level)) { this._problem("a strip-to-strip level was not a number, and left as it was"); return; }
+    if (!this.x.rkw_strip_feed(this.engine, from, to, level, time || 0)) this._problem(`strip ${from} cannot be sent into strip ${to}: a strip cannot feed itself, and both must exist`);
   }
   deck(bus, op, value, time) { this.x.rkw_deck(this.engine, bus, op, value || 0, time || 0); }
   deckLoad(bus, sampleIndex, time) { return this.x.rkw_deck_load(this.engine, bus, sampleIndex, time || 0) === 1; }
@@ -197,7 +284,8 @@ class RKCore {
   instrumentSet(id, control, value, time) {
     if (!this._vt) {
       this._vt = new Map();
-      for (const v of this.describe().voices) {
+      const d = this.describe();
+      for (const v of d.voices.concat(d.builtin || [])) {
         const params = new Map();
         v.params.forEach((q, i) => params.set(q.name, i));
         this._vt.set(v.name, params);
@@ -206,7 +294,7 @@ class RKCore {
     const slot = this._ids.get(id), params = this._vt.get(this._types.get(id));
     const i = params ? params.get(control) : undefined;
     if (slot === undefined) { this._problem('no instrument called "' + id + '" is loaded'); return false; }
-    if (i === undefined) { this._problem('instrument "' + id + '" has no control called "' + control + '"' + (params ? "" : " (only added voice types can be set while playing)")); return false; }
+    if (i === undefined) { this._problem('instrument "' + id + '" has no control called "' + control + '"'); return false; }
     if (!Number.isFinite(value)) { this._problem('"' + control + '" was given a value that is not a number'); return false; }
     this.x.rkw_instrument_set(this.engine, slot, i, value, time || 0);
     return true;
@@ -263,6 +351,7 @@ function rkDispatch(c, m, at) {
     case "s": c.noteSet(m[1], m[2], m[3], m[4], at(m[5])); return true;
     case "a": c.allNotesOff(m[1], at(m[2])); return true;
     case "p": c.setParam(m[1], m[2], m[3], at(m[4])); return true;
+    case "feed": c.stripFeed(m[1], m[2], m[3], at(m[4])); return true;
     case "d": c.deck(m[1], m[2], m[3], at(m[4])); return true;
     case "use": c.useInstrument(m[1], m[2], at(m[3])); return true;
     case "deckLoad": c.deckLoad(m[1], m[2] == null ? -1 : c.findSample(m[2]), at(m[3])); return true;
@@ -345,7 +434,8 @@ function rkConvertSynth1(old) {
 // stops when the page is hidden or a call comes in, and only another tap can restart it.
 function rkInstallUnlock(ctx, env, options) {
   const doc = env.document, nav = env.navigator, win = env.window, opt = options || {};
-  const session = () => { try { if (nav && nav.audioSession) nav.audioSession.type = "playback"; } catch (e) {} };
+  let kind = "playback";   // "play-and-record" once the page uses the microphone
+  const session = () => { try { if (nav && nav.audioSession) nav.audioSession.type = kind; } catch (e) {} };
   const resume = () => {
     if (ctx.state === "running" || ctx.state === "closed") return;
     try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
@@ -372,6 +462,7 @@ function rkInstallUnlock(ctx, env, options) {
   if (win) { win.addEventListener("pageshow", visible); win.addEventListener("focus", visible); }
   return {
     gesture,
+    session(type) { kind = type; session(); },
     dispose() {
       for (const ev of events) doc.removeEventListener(ev, gesture, { capture: true });
       doc.removeEventListener("visibilitychange", visible);
@@ -381,7 +472,7 @@ function rkInstallUnlock(ctx, env, options) {
 }
 
 // ---------------------------------------------------------------------------------------------------
-const RK_WHEN_INDEX = { n: 5, o: 2, s: 5, a: 2, p: 4, d: 4, use: 3, deckLoad: 3, fx: 4, fxp: 6, ip: 4 };
+const RK_WHEN_INDEX = { n: 5, o: 2, s: 5, a: 2, p: 4, feed: 4, d: 4, use: 3, deckLoad: 3, fx: 4, fxp: 6, ip: 4 };
 // "strip.filter.cutoff" or "stripFilterCutoff" -> the name RK_PARAM uses.
 const rkParamKey = (name) => String(name).replace(/\.([a-z])/g, (m, c) => c.toUpperCase());
 const RK_FILTER_MODE = { off: 0, lp: 1, hp: 2, bp: 3 };
@@ -415,6 +506,8 @@ class RKStrip {
   }
   gain(v, when) { return this._p("stripGain", v, when); }
   pan(v, when) { return this._p("stripPan", v, when); }
+  // How long gain and pan take to reach a new value, in seconds (0.005 at first): glide(2).gain(0) is a two-second fade.
+  glide(seconds, when) { return this._p("stripGlide", seconds, when); }
   mute(on, when) { return this._p("stripMute", on ? 1 : 0, when); }
   transpose(semitones, when) { return this._p("stripTranspose", semitones, when); }
   // mode: "off", "lp", "hp" or "bp"
@@ -433,6 +526,16 @@ class RKStrip {
   drive(v, when) { return this._p("stripDrive", v, when); }
   grit(rateHz, bits, when) { this._p("stripGritBits", bits || 12, when); return this._p("stripGritRate", rateHz || 0, when); }
   lift(v, when) { return this._p("stripSpeakerLift", v, when); }
+  // How much of the sound coming in from outside (rk.input(), rk.microphone()) enters this strip, before
+  // its effect slots: strip.listen(1) and a head inserted here can record it.
+  listen(level, when) { return this._p("stripInput", level == null ? 1 : level, when); }
+  // Sends this strip's sound into another strip as well as to the mix: strip(0).sendTo(3, 0.5). It is
+  // taken after this strip's effect slots and before its gain, pan and mute, and arrives before the other
+  // strip's effect slots, 32 samples late. Strips can send to each other in a circle. Level 0 stops it.
+  sendTo(other, level, when) {
+    this.rk._post(["feed", this.index, typeof other === "number" ? other : other.index, level == null ? 1 : level, when]);
+    return this;
+  }
   note(o) { o.strip = this.index; return this.rk.note(o); }
   allNotesOff(when) { this.rk.allNotesOff(this.index, when); return this; }
   get deck() { return this.rk.deck(this.index); }
@@ -452,6 +555,54 @@ class RKInsert {
     return this;
   }
   remove(when) { this.rk._insert(this.bus, null, when, this.slot); return this; }
+  // Several controls at once: insert.setAll({ rec: 1, play: 1, length: 2 }).
+  setAll(values, when) { for (const name in values) this.set(name, values[name], when); return this; }
+  // What the effect reports for drawing, about 30 times a second: fn([a, b, c, d]). A head reports its
+  // position, loop start and loop length in seconds and whether it is recording; glue, the dB it is
+  // turning the sound down. watch(null) stops.
+  watch(fn) { this.rk._watch(this.bus, this.slot, fn); return this; }
+}
+
+// A reel: sound held in memory, up to six minutes. Heads play it and record onto it; grain voices play
+// from it. rk.reel(0) to rk.reel(7). Every call returns a promise.
+class RKReel {
+  constructor(rk, index) { this.rk = rk; this.index = index; }
+  // An empty reel to record onto.
+  alloc(seconds, channels) { return this.rk._call("reel", ["alloc", this.index, +seconds, channels === 1 ? 1 : 2]).then(() => this); }
+  // src: the name of a loaded sample, a URL, an ArrayBuffer of file bytes, an AudioBuffer, or
+  // { channels: [Float32Array...], sampleRate }. options.minSeconds makes the reel at least that long, so
+  // there is room to record after the sound. It is converted to the engine's rate once, here.
+  async load(src, options) {
+    const rk = this.rk, min = (options && options.minSeconds) || 0;
+    let s = src;
+    if (typeof s === "string" && rk._samples.has(s)) { await rk._samples.get(s); await rk._call("reel", ["fromSample", this.index, s, min]); return this; }
+    if (typeof s === "string") s = await rk._fetch(s);
+    if (s instanceof ArrayBuffer || ArrayBuffer.isView(s)) {
+      const u8 = s instanceof ArrayBuffer ? new Uint8Array(s) : new Uint8Array(s.buffer, s.byteOffset, s.byteLength);
+      if (u8.length > 12 && u8[0] === 0x52 && u8[1] === 0x49 && u8[2] === 0x46 && u8[3] === 0x46) { await rk._call("reel", ["wav", this.index, u8.slice(), min]); return this; }
+      s = await rk._decode(u8.slice().buffer);
+    }
+    if (s && typeof s.getChannelData === "function") {
+      const ch = [];
+      for (let c = 0; c < Math.min(2, s.numberOfChannels); c++) ch.push(s.getChannelData(c).slice());
+      s = { channels: ch, sampleRate: s.sampleRate };
+    }
+    await rk._call("reel", ["load", this.index, s.channels, s.sampleRate, min]);
+    return this;
+  }
+  free() { return this.rk._call("reel", ["free", this.index]).then(() => this); }
+  // { frames, seconds, channels, sampleRate }; frames is 0 when there is no reel here.
+  info() { return this.rk._call("reel", ["info", this.index]); }
+  // A copy of part of it (all of it by default), to save or look at: { channels, sampleRate }.
+  read(start, seconds) {
+    const sr = this.rk.sampleRate || (this.rk.context && this.rk.context.sampleRate) || 48000;
+    return this.rk._call("reel", ["read", this.index, Math.round((start || 0) * sr), seconds == null ? null : Math.round(seconds * sr)]);
+  }
+  // Its shape for drawing: a Float32Array of `points` pairs, lowest and highest sample.
+  peaks(points, start, seconds) {
+    const sr = this.rk.sampleRate || (this.rk.context && this.rk.context.sampleRate) || 48000;
+    return this.rk._call("reel", ["peaks", this.index, Math.round((start || 0) * sr), seconds == null ? null : Math.round(seconds * sr), points || 512]);
+  }
 }
 
 class RKDeck {
@@ -474,6 +625,8 @@ class RKApi {
     this._loading = new Map();   // instrument id -> promise, while it loads
     this._samples = new Map();   // sample name -> promise
     this._slots = new Map();     // bus -> the RKInsert last put there
+    this._reels = [];
+    this._watchers = new Map();  // "bus:slot" -> function
     this.presets = new Map();    // id -> the loaded preset object
     this.presetBase = "";
     const rk = this;
@@ -500,6 +653,9 @@ class RKApi {
         set("roomSize", o.size, when); set("roomDecay", o.decay, when); set("roomDamp", o.damp, when);
         set("roomPredelay", o.predelay, when); set("roomLowcut", o.lowcut, when); set("roomLevel", o.level, when); return this;
       },
+      // How much of the sound coming in from outside goes straight to the mix (1 by default; 0 to hear it
+      // only through the strips that listen to it).
+      inputLevel(v, when) { set("inputLevel", v, when); return this; },
       // Where outside audio fed to the send input goes: "delay", "reverb" or "room".
       sendTarget(name, when) { set("extSendTarget", RK_SEND_TARGET[name] || 0, when); return this; },
       // Puts an effect type in one of the master's slots (0 to 3), before the deck, tape and compressor.
@@ -531,6 +687,17 @@ class RKApi {
       if (this.onerror) this.onerror(text);
       else if (typeof console !== "undefined") console.warn(text);
     }
+  }
+
+  // A reel by number, 0 to 7: rk.reel(0).alloc(8), rk.reel(1).load("breaks/one.wav").
+  reel(i) { return this._reels[i] || (this._reels[i] = new RKReel(this, i | 0)); }
+  _watch(bus, slot, fn) {
+    const key = bus + ":" + slot;
+    if (fn) this._watchers.set(key, fn); else this._watchers.delete(key);
+    this._watchChanged(bus, slot, !!fn);
+  }
+  _watched(list) {
+    for (const w of list || []) { const fn = this._watchers.get(w[0] + ":" + w[1]); if (fn) fn(w.slice(2)); }
   }
 
   nextId() { this._id = (this._id % 0x7fffffff) + 1; return this._id; }
@@ -671,7 +838,9 @@ class RKApi {
 class RKSound extends RKApi {
   // options: context, baseUrl (where rk-sound.wasm and rk-processor.js are), presetBase, destination,
   // strips (1 to 8, default 5), seed, deckSeconds, stripDecks ([2] gives strip 2 a deck), pauseWhenHidden,
-  // env ({ window, document, navigator }, for tests).
+  // quality ("full", the default, or "light": about half the processor time, with less protection against
+  // false tones on very high notes; pick it for busy pages and old phones), env ({ window, document,
+  // navigator }, for tests).
   constructor(options) {
     super();
     const o = options || {};
@@ -706,7 +875,7 @@ class RKSound extends RKApi {
     const Node = this.env.window.AudioWorkletNode;
     const node = new Node(ctx, "rk-sound", {
       numberOfInputs: 2, numberOfOutputs: 1, outputChannelCount: [2],
-      processorOptions: { wasm: bytes, config: { strips: o.strips, seed: o.seed, deckSeconds: o.deckSeconds, stripDecks: o.stripDecks } },
+      processorOptions: { wasm: bytes, config: { strips: o.strips, seed: o.seed, deckSeconds: o.deckSeconds, stripDecks: o.stripDecks, quality: o.quality } },
     });
     await new Promise((res, rej) => {
       node.port.onmessage = (e) => this._onMessage(e.data, res);
@@ -720,12 +889,16 @@ class RKSound extends RKApi {
     return this;
   }
   _onMessage(m, onReady) {
-    if (m[0] === "ready") { this.latency = m[1] / this.context.sampleRate; this.version = m[2]; this.strips = m[3]; this._info = JSON.parse(m[4]); onReady(); }
+    if (m[0] === "ready") { this.latency = m[1] / this.context.sampleRate; this.version = m[2]; this.strips = m[3]; this._info = JSON.parse(m[4]); this.quality = m[5]; onReady(); }
+    else if (m[0] === "tick") { if (this.ontick) this.ontick(m[1]); }
     else if (m[0] === "done") {
       const p = this._pending.get(m[1]);
       this._pending.delete(m[1]);
       if (p) { if (m[3]) p.reject(new Error(m[3])); else p.resolve(m[2]); }
-    } else if (m[0] === "meter" && this.onmeter) this.onmeter({ strips: m[1], master: m[2], reduction: m[3], voices: m[4], dropped: m[5] });
+    } else if (m[0] === "meter") {
+      this._watched(m[6]);
+      if (this.onmeter) this.onmeter({ strips: m[1], master: m[2], reduction: m[3], voices: m[4], dropped: m[5] });
+    }
     else if (m[0] === "problems") this._problems(m[1]);
   }
   get running() { return this._ready && this.context.state === "running"; }
@@ -784,7 +957,32 @@ class RKSound extends RKApi {
   _decode(buffer) { return this.context.decodeAudioData(buffer); }
 
   // Sends meter readings to this.onmeter every `seconds` (0 turns them off).
-  meter(seconds) { this._node.then((n) => n.port.postMessage(["meter", seconds || 0])); }
+  meter(seconds) { this._meterOn = seconds > 0; this._node.then((n) => n.port.postMessage(["meter", seconds || 0])); }
+  _watchChanged(bus, slot, on) {
+    if (on && !this._meterOn) this.meter(1 / 30);
+    this._node.then((n) => n.port.postMessage(["watch", bus, slot, on]));
+  }
+  // Calls this.ontick(time) from the audio thread's own clock every `seconds` (0 stops). Unlike a page
+  // timer it keeps its pace when the page is in the background. The script clock runs on it.
+  tick(seconds) { this._node.then((n) => n.port.postMessage(["tick", seconds || 0])); }
+  // Asks for the microphone and brings it in as outside sound. options: strip (a strip that should
+  // listen to it, for a head there to record), monitor (true to also hear it straight in the mix),
+  // level, constraints (extra getUserMedia audio settings). The browser's own echo cancelling, noise
+  // suppression and automatic gain are turned off, so what is recorded is what came in.
+  // Resolves to { stream, node, stop() }.
+  async microphone(options) {
+    const o = options || {}, nav = this.env.navigator;
+    if (!nav || !nav.mediaDevices || !nav.mediaDevices.getUserMedia) throw new Error("rk-sound: this browser gives pages no microphone");
+    this.unlocker.session("play-and-record");
+    const audio = Object.assign({ echoCancellation: false, noiseSuppression: false, autoGainControl: false }, o.constraints || {});
+    const stream = await nav.mediaDevices.getUserMedia({ audio });
+    const source = this.context.createMediaStreamSource(stream), node = this.input(0);
+    if (o.level != null) node.gain.value = o.level;
+    source.connect(node);
+    this.master.inputLevel(o.monitor ? 1 : 0);
+    if (o.strip != null) this.strip(o.strip).listen(1);
+    return { stream, node, stop: () => { source.disconnect(); for (const t of stream.getTracks()) t.stop(); } };
+  }
   // A node to connect other Web Audio sources to: they join the master bus (and so the tape, compressor
   // and limiter), and `wet` of them feeds the send effect (see master.sendTarget; the delay by default).
   input(wet) {
@@ -813,6 +1011,7 @@ class RKOffline extends RKApi {
     const o = options || {};
     this.sampleRate = o.sampleRate || 48000;
     this.core = new RKCore(wasm, this.sampleRate, o);
+    this.quality = this.core.quality;
     this.latency = this.core.latency / this.sampleRate;
     this.base = o.baseUrl || RK_BASE;
     this.presetBase = o.presetBase || this.base + "presets/";
@@ -841,7 +1040,7 @@ class RKOffline extends RKApi {
   _call(type, args) {
     try {
       const c = this.core;
-      const r = type === "inst" ? c.loadInstrument(args[0]) : type === "wav" ? c.addWav(args[0], args[1]) : c.addSample(args[0], args[1], args[2]);
+      const r = type === "reel" ? c.reelCall(args[0], args.slice(1)) : type === "inst" ? c.loadInstrument(args[0]) : type === "wav" ? c.addWav(args[0], args[1]) : c.addSample(args[0], args[1], args[2]);
       return Promise.resolve(r);
     } catch (e) { return Promise.reject(e); }
   }
@@ -850,6 +1049,7 @@ class RKOffline extends RKApi {
     if (!this.context) throw new Error("rk-sound: offline rendering reads WAV samples only, unless given a context to decode with");
     return this.context.decodeAudioData(buffer);
   }
+  _watchChanged() {}
   // Renders the next `seconds`. Returns { left, right, sampleRate }.
   render(seconds) {
     const total = Math.max(0, Math.round(seconds * this.sampleRate));
@@ -866,6 +1066,11 @@ class RKOffline extends RKApi {
       right.set(this.core.outR.subarray(0, n), done);
       this.core.collect();
       done += n;
+    }
+    if (this._watchers.size) {
+      const list = [];
+      for (const key of this._watchers.keys()) { const [bus, slot] = key.split(":").map(Number); list.push([bus, slot].concat(this.core.insertMeter(bus, slot))); }
+      this._watched(list);
     }
     return { left, right, sampleRate: this.sampleRate };
   }
@@ -1091,5 +1296,637 @@ function rkMono(options) {
   return M;
 }
 
-Object.assign(window, { RKSound, RKOffline, RKCore, RK_PARAM, rkInstallUnlock, rkConvertSynth1, rkWidgetAudio, rkMono, RK_VERSION });
+// A script layer over rk-sound, for writing small instruments and sequencers the way norns scripts are
+// written: pick an engine by name and drive it with named commands, keep time with a beat clock whose
+// notes land on exact samples, hold values in a parameter list, and cut tape with softcut-style voices.
+//
+//   const rk = await RKSound.create({ quality: "light" });
+//   const s = rkScript(rk);
+//   const engine = await s.engine.load("perc");
+//   s.clock.tempo = 96;
+//   s.clock.run(async () => {
+//     for (;;) { await s.clock.sync(1 / 4); engine.cutoff(400 + Math.random() * 2000); engine.hz(110 * (1 + Math.floor(Math.random() * 4))); }
+//   });
+//
+// The code and sounds here are this project's own. The shape of the API follows norns so its ideas carry
+// over; nothing is copied from it.
+
+// ---------------------------------------------------------------------------------------------------
+// The engines a script can pick by name. Each is an instrument (given here, or one of the shipped
+// presets) and a few extra command names. Every control of the instrument's voice type is a command
+// too, under its own name, with its range and description taken from the engine.
+//   commands: name -> { control } or { controls: [..] } (a voice control under another name, with an
+//             optional map), or { note } (a value the next notes carry: velocity, pan, send).
+//   sounds:   name -> command values, for engines with several characters.
+//   pads:     name -> note, for kits.
+//   gate:     seconds a note from hz() or play() is held.
+const RK_ENGINES = {
+  perc: {
+    about: "One pulse wave through a low-pass filter with a struck envelope. The simplest thing that sounds good; light on the processor.",
+    instrument: { type: "synth", gain: -4, voices: 8,
+      synth: { saw: 0, pulse: 1, pw: 0.5, filter: "ladder", cut: 800, res: 0.25, comp: 0.6, key: 0, velCut: 0, drift: 0.15, a: 0.002, d: 0.5, s: 0, r: 0.5, vel: 1, level: 0.5 } },
+    gate: 0.05,
+    commands: {
+      cutoff: { control: "cut", about: "Filter cutoff" },
+      release: { controls: ["d", "r"], min: 0.01, max: 10, def: 0.5, unit: "s", curve: "log", about: "How long a note rings" },
+      gain: { control: "res", min: 0, max: 4, def: 1, map: (v) => v / 4, about: "Filter resonance: 4 is the edge of whistling" },
+      amp: { note: "velocity", min: 0, max: 1, def: 0.5, map: (v) => Math.sqrt(v), about: "Loudness of the next notes" },
+    },
+  },
+  poly: {
+    about: "A warm polyphonic synth: saw and pulse a few cents apart into the ladder filter, with its own envelopes.",
+    instrument: { type: "synth", gain: -8, voices: 8,
+      synth: { saw: 0.8, pulse: 0.5, pw: 0.42, sub: 0.2, uni: 2, det: 7, spread: 0.6, filter: "ladder", comp: 0.7, cut: 1100, res: 0.2, fenv: 2.2, key: 0.4,
+        fa: 0.005, fd: 0.7, fs: 0.35, fr: 0.5, a: 0.006, d: 0.6, s: 0.75, r: 0.45, drift: 0.4, vel: 0.7, level: 0.5 }, fx: { chorus: 1 } },
+    gate: 0.3,
+    commands: {
+      cutoff: { control: "cut", about: "Filter cutoff" },
+      resonance: { control: "res", about: "Filter resonance" },
+      envelope: { control: "fenv", about: "How far each note opens the filter" },
+      attack: { control: "a", about: "Attack" }, decay: { control: "d", about: "Decay" }, sustain: { control: "s", about: "Sustain level" }, release: { control: "r", about: "Release" },
+      detune: { control: "det", about: "How far the two voices are tuned apart" },
+    },
+  },
+  fm: {
+    about: "Four sine operators that bend each other's pitch: electric pianos, bells, basses, glass.",
+    instrument: { type: "fm", gain: -9, fm: {} },
+    gate: 0.4,
+    sounds: {
+      keys: {},
+      bell: { ratio2: 3.5, m21: 3.2, decay1: 6, decay2: 2.5, sus1: 0, sus2: 0, out3: 0.3, ratio3: 1, ratio4: 7.07, m43: 1.5, decay3: 4, decay4: 0.6, sus3: 0, sus4: 0, release: 2, velMod: 0.6, detune: 4 },
+      bass: { ratio2: 1, m21: 3, decay2: 0.25, sus2: 0.15, decay1: 1.5, sus1: 0.6, out3: 0.5, ratio3: 0.5, decay3: 1.5, sus3: 0.5, m43: 0, fb: 0.3, release: 0.12, keyScale: 0.2, detune: 0, level: 0.8 },
+      glass: { ratio2: 2, m21: 1.2, ratio3: 4, out3: 0.3, ratio4: 9, m43: 0.8, attack: 0.01, decay1: 4, sus1: 0.5, decay2: 1.5, sus2: 0.2, decay3: 2, sus3: 0.1, decay4: 0.4, sus4: 0, release: 1.2, detune: 5, level: 0.4 },
+      brass: { ratio2: 1, m21: 2.2, attack: 0.05, decay1: 2, sus1: 0.9, decay2: 0.5, sus2: 0.75, out3: 0, m43: 0, fb: 0.5, release: 0.2, velMod: 0.9, detune: 2 },
+      wood: { ratio2: 3.01, m21: 1.4, decay1: 0.35, decay2: 0.08, sus1: 0, sus2: 0, out3: 0, m43: 0, release: 0.2, keyScale: 0.6, detune: 0 },
+      organ: { ratio2: 2, out2: 0.6, ratio3: 3, out3: 0.4, ratio4: 4, out4: 0.2, m21: 0, m43: 0, sus1: 1, sus2: 1, sus3: 1, sus4: 1, attack: 0.005, release: 0.06, vel: 0.2, velMod: 0, keyScale: 0, detune: 2, level: 0.2 },
+    },
+  },
+  west: {
+    about: "A sine folded over on itself and struck through a low-pass gate: woody, hollow, west-coast.",
+    preset: "west-pluck",
+    gate: 0.1,
+  },
+  grain: {
+    about: "Clouds of short grains played from a reel: load a sound with engine.load(src), then hold notes.",
+    instrument: { type: "grain", gain: -3, grain: { size: 0.12, density: 24, jitter: 0.03, spread: 0.6 } },
+    gate: 1,
+  },
+  pluck: { about: "A plucked string, modelled live.", preset: "pluck", gate: 0.2 },
+  bell: { about: "A struck metal bar.", preset: "bell", gate: 0.2 },
+  mallet: { about: "A wooden bar and a soft mallet.", preset: "mallet", gate: 0.2 },
+  organ: { about: "Nine drawbars, key click and chorus.", preset: "drawbar-organ", gate: 0.3 },
+  keys: { about: "An electric piano: round when played soft, barking when played hard.", preset: "electric-piano", gate: 0.4 },
+  pad: { about: "A slow, wide pad with chorus.", preset: "juno-pad", gate: 1.5 },
+  strings: { about: "String-machine saws with delayed vibrato.", preset: "juno-string", gate: 1.5 },
+  stab: { about: "Three detuned saws and a filter that snaps shut.", preset: "saw-stab", gate: 0.15 },
+  bass: { about: "Two saws and a sub, driven into the ladder filter.", preset: "moog-bass", gate: 0.2,
+    commands: { cutoff: { control: "cut", about: "Filter cutoff" }, resonance: { control: "res", about: "Filter resonance" }, envelope: { control: "fenv", about: "How far each note opens the filter" }, decay: { control: "fd", about: "How fast the filter closes" } } },
+  sub: { about: "A sine bass with a little drive.", preset: "sub-bass", gate: 0.25 },
+  drums: { about: "A dusty drum machine: engine.trig(\"kick\"), \"snare\", \"hat\", \"open\", \"clap\", \"rim\", \"tom\", \"crash\", \"shaker\".", preset: "boom-bap-kit",
+    pads: { kick: 36, rim: 37, snare: 38, clap: 39, hat: 42, open: 46, tom: 45, hightom: 48, crash: 49, shaker: 70 } },
+  house: { about: "A clean, punchy drum machine with the same pad names as drums, plus \"ride\".", preset: "house-kit",
+    pads: { kick: 36, rim: 37, snare: 38, clap: 39, hat: 42, open: 46, tom: 45, hightom: 48, crash: 49, ride: 51, shaker: 70 } },
+};
+
+const rkClamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+const rkCancelled = { cancelled: true };   // what a cancelled routine's wait throws
+
+// ---------------------------------------------------------------------------------------------------
+// The clock. Routines are ordinary async functions that wait with `await clock.sync(beats)` or
+// `await clock.sleep(seconds)`. Each has its own exact time: when a wait ends, the routine's time is the
+// beat it waited for, not the moment the browser got round to it, and everything it asks of an engine or
+// a tape voice before its next wait is stamped with that time. Routines are woken a little early (the
+// lookahead) so the commands reach the audio thread before they are due.
+class RKClock {
+  constructor(script) {
+    this.script = script;
+    this.rk = script.rk;
+    this.lookahead = 0.1;        // seconds
+    this._bpm = 120;
+    this._beat0 = 0;
+    this._time0 = null;          // set the first time the clock is used
+    this._waiting = new Set();
+    this._byId = new Map();
+    this._current = null;
+    this._next = 1;
+    this._draining = false;
+    this._ticking = false;
+    if (typeof this.rk.tick === "function") this.rk.ontick = () => { this._drain(); };
+  }
+  _anchor() { if (this._time0 === null) this._time0 = this.rk.now(); }
+  _beatAt(t) { this._anchor(); return this._beat0 + ((t - this._time0) * this._bpm) / 60; }
+  _timeAt(beat) { this._anchor(); return this._time0 + ((beat - this._beat0) * 60) / this._bpm; }
+  // The time commands should carry: the running routine's exact time, or nothing ("now") outside one.
+  when() { return this._current ? this._current.time : undefined; }
+  // Seconds on the engine's clock (rk.now()): exact inside a routine.
+  get time() { return this._current ? this._current.time : this.rk.now(); }
+  get beats() { return this._beatAt(this.time); }
+  get tempo() { return this._bpm; }
+  // Changing the tempo keeps the current beat where it is; routines waiting on a beat move with it.
+  set tempo(bpm) {
+    if (!(bpm > 0)) throw new Error("rk-script: tempo must be a number above 0");
+    const t = this.time, b = this._beatAt(t);
+    this._beat0 = b; this._time0 = t; this._bpm = +bpm;
+    for (const co of this._waiting) if (co.wakeBeat !== null) co.wake = this._timeAt(co.wakeBeat);
+    this.rk.master.tempo(+bpm, this.when());
+    this._kick();
+  }
+  // Makes this moment the given beat (0 by default).
+  reset(beat) { const t = this.time; this._time0 = t; this._beat0 = beat || 0; for (const co of this._waiting) if (co.wakeBeat !== null) co.wake = this._timeAt(co.wakeBeat); }
+
+  // Starts a routine: fn(...args), usually an async function with a loop in it. Returns its id.
+  run(fn, ...args) {
+    const co = { id: this._next++, time: this.time, wake: this.time, wakeBeat: null, start: () => fn(...args), resolve: null, reject: null, cancelled: false };
+    this._byId.set(co.id, co);
+    this._waiting.add(co);
+    this._kick();
+    return co.id;
+  }
+  cancel(id) {
+    const co = this._byId.get(id);
+    if (!co) return;
+    co.cancelled = true;
+    this._byId.delete(id);
+    if (this._waiting.delete(co) && co.reject) co.reject(rkCancelled);
+  }
+  // Stops every routine.
+  stop() { for (const id of Array.from(this._byId.keys())) this.cancel(id); for (const co of Array.from(this._waiting)) { this._waiting.delete(co); if (co.reject) co.reject(rkCancelled); } }
+  _wait(wake, wakeBeat) {
+    let co = this._current;
+    if (!co) co = { id: 0, time: this.rk.now(), cancelled: false };   // called outside a routine: starts counting from now
+    if (co.cancelled) return Promise.reject(rkCancelled);
+    co.wake = wake(co); co.wakeBeat = wakeBeat ? wakeBeat(co) : null;
+    if (co.wakeBeat !== null) co.wake = this._timeAt(co.wakeBeat);
+    co.start = null;
+    const p = new Promise((res, rej) => { co.resolve = res; co.reject = rej; });
+    this._waiting.add(co);
+    this._kick();
+    return p;
+  }
+  // Waits for the next beat that is a multiple of `beats` (1/4: the next sixteenth), plus `offset` beats.
+  sync(beats, offset) {
+    if (!(beats > 0)) throw new Error("rk-script: clock.sync needs a number of beats above 0");
+    const off = offset || 0;
+    return this._wait(() => 0, (co) => (Math.floor((this._beatAt(co.time) - off) / beats + 1e-7) + 1) * beats + off);
+  }
+  // Waits this many seconds.
+  sleep(seconds) { return this._wait((co) => co.time + Math.max(0, +seconds || 0), null); }
+
+  _kick() {
+    if (typeof this.rk.tick === "function") {
+      if (!this._ticking && this._waiting.size) { this._ticking = true; this.rk.tick(0.02); }
+      this._drain();
+    }
+  }
+  // Wakes every routine due before the horizon, one at a time, earliest first. Each gets a run of
+  // microtask turns to do its work before the next is woken, all inside one browser task, so no other
+  // handler can run in between and pick up a routine's time by mistake.
+  async _drain(horizon) {
+    if (this._draining) return;
+    this._draining = true;
+    try {
+      for (let guard = 0; guard < 20000; guard++) {
+        const limit = horizon === undefined ? this.rk.now() + this.lookahead : horizon;
+        let co = null;
+        for (const c of this._waiting) if (c.wake <= limit && (!co || c.wake < co.wake || (c.wake === co.wake && c.id < co.id))) co = c;
+        if (!co) break;
+        this._waiting.delete(co);
+        co.time = co.wake;
+        this._current = co;
+        if (co.start) {
+          const start = co.start;
+          co.start = null;
+          let r;
+          try { r = start(); } catch (err) { r = Promise.reject(err); }
+          Promise.resolve(r).then(() => this._byId.delete(co.id), (err) => { this._byId.delete(co.id); if (err !== rkCancelled) this.rk._problems(["rk-script: a clock routine stopped with an error: " + (err && err.message ? err.message : err)]); });
+        } else co.resolve();
+        for (let i = 0; i < 24; i++) await null;
+        this._current = null;
+      }
+    } finally { this._draining = false; this._current = null; }
+    if (this._ticking && !this._waiting.size && typeof this.rk.tick === "function") { this._ticking = false; this.rk.tick(0); }
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------
+// One loaded engine: an instrument on a strip, driven by named commands.
+class RKScriptEngine {
+  constructor(script, name, spec, id, strip, obj) {
+    this.script = script; this.rk = script.rk; this.name = name; this.about = spec.about || obj.about || "";
+    this.id = id; this.strip = this.rk.strip(strip); this.type = obj.type || "synth";
+    this._spec = spec; this._gate = spec.gate == null ? 0.25 : spec.gate; this._held = new Map();
+    this._note = { velocity: 0.8, pan: undefined, send: undefined };
+    this._commands = new Map();
+    this._values = {};
+    this.pads = spec.pads || null;
+    this.sounds = Object.keys(spec.sounds || {});
+    const info = this.rk.describe(), kinds = info.voices.concat(info.builtin || []);
+    const kind = kinds.find((k) => k.name === this.type), section = obj[this.type] || {};
+    this._defaults = {};
+    for (const p of kind ? kind.params : []) {
+      const start = typeof section[p.name] === "number" ? section[p.name] : p.def;
+      this._defaults[p.name] = start;
+      this._add(p.name, { controls: [p.name], min: p.min, max: p.max, def: start, unit: p.unit, about: p.about, curve: p.curve, stepped: p.stepped });
+    }
+    for (const n in spec.commands || {}) {
+      const c = spec.commands[n], controls = c.controls || (c.control ? [c.control] : null);
+      const base = controls ? this._commands.get(controls[0]) : null;
+      if (controls && !base) throw new Error('rk-script: engine "' + name + '" names a control its voice does not have: ' + controls[0]);
+      this._add(n, Object.assign({}, base || {}, c, { controls, def: c.def != null ? c.def : base ? base.def : 0 }));
+      if (c.note && c.def != null) this._note[c.note] = c.map ? c.map(c.def) : c.def;
+    }
+    this._add("velocity", { note: "velocity", min: 0, max: 1, def: this._note.velocity, about: "How hard the next notes are played" });
+    this._add("pan", { note: "pan", min: -1, max: 1, def: 0, about: "Where the next notes sit, left to right" });
+    this._add("send", { note: "send", min: 0, max: 1, def: 0, about: "How much of the next notes goes to the strip's send effect" });
+    this._add("gate", { own: "_gate", min: 0.005, max: 30, def: this._gate, unit: "s", about: "How long hz() and play() hold a note" });
+  }
+  _add(name, c) {
+    if (this._commands.has(name)) return;
+    c.name = name;
+    this._commands.set(name, c);
+    this._values[name] = c.def;
+    // engine.cutoff(1200) sets; engine.cutoff() reads. Names this class already uses stay as they are:
+    // reach those commands with set() and get().
+    if (!(name in this)) this[name] = (v, when) => (v === undefined ? this._values[name] : this.set(name, v, when));
+  }
+  // What can be set: [{ name, min, max, def, unit, about, curve, stepped }].
+  get commands() {
+    return Array.from(this._commands.values()).map((c) => ({ name: c.name, min: c.min, max: c.max, def: c.def, unit: c.unit || "", about: c.about || "", curve: c.curve || "lin", stepped: !!c.stepped }));
+  }
+  get(name) { return this._values[name]; }
+  set(name, value, when) {
+    const c = this._commands.get(name);
+    if (!c) throw new Error('rk-script: the engine "' + this.name + '" has no command called "' + name + '"');
+    if (!Number.isFinite(+value)) throw new Error('rk-script: "' + name + '" was given a value that is not a number');
+    const v = rkClamp(+value, c.min, c.max), at = when === undefined ? this.script.clock.when() : when, out = c.map ? c.map(v) : v;
+    this._values[name] = v;
+    if (c.controls) for (const k of c.controls) { this.rk.setInstrument(this.id, k, out, at); if (!c.map && k !== name) this._values[k] = v; }
+    else if (c.note) this._note[c.note] = out;
+    else if (c.own) this[c.own] = out;
+    return this;
+  }
+  // One of the engine's named sounds: every voice control back to its start, then the sound's values.
+  sound(name, when) {
+    const s = (this._spec.sounds || {})[name];
+    if (!s) throw new Error('rk-script: the engine "' + this.name + '" has no sound called "' + name + '"; it has ' + (this.sounds.join(", ") || "none"));
+    for (const k in this._defaults) this.set(k, k in s ? s[k] : this._defaults[k], when);
+    return this;
+  }
+  _play(pitch, velocity, duration, id) {
+    const n = this._note, when = this.script.clock.when();
+    // A routine that fell far behind (a tab left in the background) catches up in silence: its late
+    // notes are dropped, not played all at once.
+    if (when !== undefined && when < this.rk.now() - 0.15) return id;
+    this.rk.note({ strip: this.strip.index, instrument: this.id, pitch, velocity: velocity == null ? n.velocity : velocity, when: this.script.clock.when(), duration, id, pan: n.pan, send: n.send });
+    return id;
+  }
+  // A note by frequency, held for the engine's gate time.
+  hz(freq, velocity) { return this._play(69 + 12 * Math.log2(Math.max(1, freq) / 440), velocity, this._gate); }
+  // A note by MIDI number, held for `duration` seconds (the gate time if left out).
+  play(pitch, velocity, duration) { return this._play(pitch, velocity, duration == null ? this._gate : duration); }
+  // A held note: on(60) ... off(60). For keyboards.
+  on(pitch, velocity) {
+    if (this._held.has(pitch)) this.off(pitch);
+    const id = this.rk.nextId();
+    this._held.set(pitch, id);
+    return this._play(pitch, velocity, undefined, id);
+  }
+  off(pitch) { const id = this._held.get(pitch); if (id) { this._held.delete(pitch); this.rk.noteOff(id, this.script.clock.when()); } return this; }
+  allOff() { this._held.clear(); this.rk.allNotesOff(this.strip.index, this.script.clock.when()); return this; }
+  // A drum by name ("kick") or pad number.
+  trig(pad, velocity) {
+    const note = typeof pad === "number" ? pad : (this.pads || {})[pad];
+    if (note == null) throw new Error('rk-script: the engine "' + this.name + '" has no pad called "' + pad + '"');
+    return this._play(note, velocity, undefined);
+  }
+  // Grain engines: loads a sound onto a reel for the grains to play. src: a URL, file bytes, an
+  // AudioBuffer, { channels, sampleRate }, or the name of a loaded sample. options: reel, minSeconds.
+  async load(src, options) {
+    if (this.type !== "grain") throw new Error('rk-script: only grain engines load a sound; "' + this.name + '" is a ' + this.type + " engine");
+    const o = options || {}, reel = o.reel == null ? this.script._claimReel() : o.reel;
+    await this.rk.reel(reel).load(src, o);
+    this.reelIndex = reel;
+    return this.set("reel", reel);
+  }
+  // Grain engines: play from a reel a tape voice is recording, `behind` seconds behind its record head.
+  live(reel, behind) { this.reelIndex = reel; this.set("reel", reel); this.set("live", 1); return this.set("position", behind == null ? 0.2 : behind); }
+}
+
+class RKEngines {
+  constructor(script) { this.script = script; this.rk = script.rk; this.catalogue = Object.assign({}, RK_ENGINES); this.loaded = []; }
+  // The names a script can pick from.
+  get names() { return Object.keys(this.catalogue); }
+  list() { return this.names.map((name) => ({ name, about: this.catalogue[name].about || "" })); }
+  // Adds an engine of your own to the list: { about, instrument or preset, commands, sounds, pads, gate }.
+  add(name, spec) { this.catalogue[name] = spec; return this; }
+  // Loads an engine onto a strip and returns it. name: one of `names`, or the id of any shipped preset.
+  // options: strip (the next free one by default), sound (one of the engine's named sounds), id.
+  async load(name, options) {
+    const o = options || {}, rk = this.rk;
+    if (rk.ready) await rk.ready;
+    const spec = this.catalogue[name] || { preset: name };
+    const strip = o.strip == null ? this.script._claimStrip("engine " + name) : this.script._claimStrip("engine " + name, o.strip);
+    const id = o.id || name + "@" + strip;
+    let obj;
+    if (spec.instrument) obj = JSON.parse(JSON.stringify(spec.instrument));
+    else {
+      let bytes;
+      try { bytes = await rk._fetch(rk.presetBase + spec.preset + ".json"); }
+      catch (err) {
+        if (o.strip == null) this.script._strips.delete(strip);
+        if (this.catalogue[name]) throw err;
+        throw new Error('rk-script: no engine or preset called "' + name + '". Engines: ' + this.names.join(", "));
+      }
+      obj = JSON.parse(new TextDecoder().decode(bytes));
+    }
+    obj.id = id;
+    await rk.loadPreset(obj);
+    rk.strip(strip).use(id);
+    const e = new RKScriptEngine(this.script, name, spec, id, strip, obj);
+    this.loaded.push(e);
+    if (o.sound) e.sound(o.sound);
+    return e;
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------
+// A parameter list, as norns scripts keep: named values with ranges, each calling an action when set.
+class RKParams {
+  constructor(script) { this.script = script; this._list = []; this._by = new Map(); this.onchange = null; }
+  // { id, name, min, max, default, unit, curve ("lin" or "log"), step, options ([names], for a choice), action(value) }
+  add(p) {
+    if (this._by.has(p.id)) throw new Error('rk-script: there is already a parameter called "' + p.id + '"');
+    const q = Object.assign({ name: p.id, min: 0, max: 1, unit: "", curve: "lin" }, p);
+    if (q.options) { q.min = 0; q.max = q.options.length - 1; q.step = 1; }
+    q.value = rkClamp(p.default == null ? q.min : p.default, q.min, q.max);
+    q.default = q.value;
+    this._list.push(q);
+    this._by.set(q.id, q);
+    return this;
+  }
+  // Every command of a loaded engine (or the ones named) as parameters, called "<prefix><command>".
+  addEngine(engine, names, prefix) {
+    const pre = prefix == null ? "" : prefix;
+    for (const c of engine.commands) {
+      if (names && names.indexOf(c.name) < 0) continue;
+      this.add({ id: pre + c.name, name: c.name, min: c.min, max: c.max, default: engine.get(c.name), unit: c.unit, curve: c.curve, step: c.stepped ? 1 : undefined, about: c.about, action: (v) => engine.set(c.name, v) });
+    }
+    return this;
+  }
+  _p(id) { const p = this._by.get(id); if (!p) throw new Error('rk-script: no parameter called "' + id + '"'); return p; }
+  get list() { return this._list.map((p) => ({ id: p.id, name: p.name, min: p.min, max: p.max, default: p.default, value: p.value, unit: p.unit, curve: p.curve, step: p.step, options: p.options, about: p.about || "" })); }
+  get(id) { return this._p(id).value; }
+  // The chosen option's name, for a choice.
+  string(id) { const p = this._p(id); return p.options ? p.options[Math.round(p.value)] : String(p.value); }
+  set(id, value, silent) {
+    const p = this._p(id);
+    let v = rkClamp(+value, p.min, p.max);
+    if (p.step) v = rkClamp(p.min + Math.round((v - p.min) / p.step) * p.step, p.min, p.max);
+    if (!Number.isFinite(v)) throw new Error('rk-script: "' + id + '" was given a value that is not a number');
+    p.value = v;
+    if (!silent) { if (p.action) p.action(v, p); if (this.onchange) this.onchange(id, v); }
+    return this;
+  }
+  // Where the value sits between its ends, 0 to 1 (along a ratio scale for "log"), and back: what a
+  // knob or slider should show and send.
+  getNorm(id) { const p = this._p(id); return p.curve === "log" && p.min > 0 ? Math.log(p.value / p.min) / Math.log(p.max / p.min) : (p.value - p.min) / (p.max - p.min || 1); }
+  setNorm(id, x) { const p = this._p(id), n = rkClamp(+x, 0, 1); return this.set(id, p.curve === "log" && p.min > 0 ? p.min * Math.pow(p.max / p.min, n) : p.min + n * (p.max - p.min)); }
+  // Moves it by `d` hundredths of its range (or `d` steps, for a stepped one): an encoder turn.
+  delta(id, d) { const p = this._p(id); return p.step ? this.set(id, p.value + d * p.step) : this.setNorm(id, this.getNorm(id) + d / 100); }
+  // Calls every action with its current value: after loading, or at start.
+  bang() { for (const p of this._list) if (p.action) p.action(p.value, p); return this; }
+  // The values as a plain object, to keep (in localStorage, say), and back.
+  save() { const o = {}; for (const p of this._list) o[p.id] = p.value; return o; }
+  restore(values) { for (const id in values || {}) if (this._by.has(id)) this.set(id, values[id]); return this; }
+  // Builds a plain panel of sliders in an element, one a parameter, that stay in step with set().
+  panel(element) {
+    const doc = element.ownerDocument, rows = new Map();
+    const show = (p, out) => { out.textContent = p.options ? p.options[Math.round(p.value)] : (Math.abs(p.value) >= 100 ? p.value.toFixed(0) : Math.abs(p.value) >= 10 ? p.value.toFixed(1) : p.value.toFixed(2)) + (p.unit ? " " + p.unit : ""); };
+    for (const p of this._list) {
+      const row = doc.createElement("label"), name = doc.createElement("span"), input = doc.createElement("input"), out = doc.createElement("output");
+      row.className = "rk-param"; row.title = p.about || "";
+      name.textContent = p.name;
+      input.type = "range"; input.min = 0; input.max = 1; input.step = p.step ? p.step / (p.max - p.min || 1) : 0.001; input.value = this.getNorm(p.id);
+      input.addEventListener("input", () => { this.setNorm(p.id, +input.value); });
+      show(p, out);
+      row.append(name, input, out);
+      element.append(row);
+      rows.set(p.id, { input, out });
+    }
+    const before = this.onchange;
+    this.onchange = (id, v) => { const r = rows.get(id); if (r) { r.input.value = this.getNorm(id); show(this._p(id), r.out); } if (before) before(id, v); };
+    return this;
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Tape voices, with softcut's command names: each voice is a head on a strip of its own, playing and
+// recording a buffer (a reel) at any speed round a loop. Voices and buffers count from 1, as on norns.
+// Both spellings work: cut.loop_start(1, 0) and cut.loopStart(1, 0).
+//   What a voice records is what arrives on its strip: sound from outside (level_input_cut), other
+//   voices (level_cut_cut), and engines or other strips sent to it (level_strip_cut(engine, voice, amp)).
+//   As in softcut, a voice sends to other voices from before its own level and pan, so a voice turned
+//   down to nothing can still feed another. Sound passed between voices arrives 32 samples late.
+//   A voice's level and pan are its strip's, so they also move anything else on that strip: an engine
+//   loaded straight onto a voice's strip, heard through cut.dry(voice, 1).
+class RKCut {
+  constructor(script) {
+    this.script = script; this.rk = script.rk;
+    this._voices = new Map();     // voice number -> { strip, head, values }
+    this._feeds = new Map();      // "from>to" strip pairs in use
+    this._buffers = new Map();    // buffer number -> seconds
+    this._phase = null; this._quant = new Map(); this._polling = false;
+    this._render = null;
+    this.bufferSeconds = 30;      // length of a buffer made on first use (a stereo minute is 23 MB)
+    const snake = (s) => s.replace(/[A-Z]/g, (c) => "_" + c.toLowerCase());
+    for (const k of Object.getOwnPropertyNames(RKCut.prototype)) { const s = snake(k); if (s !== k && k[0] !== "_" && typeof this[k] === "function") this[s] = this[k].bind(this); }
+  }
+  _when() { return this.script.clock.when(); }
+  _v(voice) {
+    let v = this._voices.get(voice);
+    if (v) return v;
+    if (!(voice >= 1 && voice <= 6)) throw new Error("rk-script: tape voices are numbered 1 to 6; got " + voice);
+    const strip = this.script._claimStrip("tape voice " + voice, undefined, true);
+    const head = this.rk.strip(strip).insert("head", undefined, 0);
+    v = { strip, head, start: 0, end: 1, buffer: 1 };
+    this._voices.set(voice, v);
+    // A voice starts silent and stopped, on buffer 1, as softcut's do.
+    head.setAll({ reel: 0, play: 0, rec: 0, level: 1, recLevel: 0, keep: 1, rate: 1, start: 0, length: 1, loop: 0, fade: 0.01, rateSlew: 0, levelSlew: 0.005, dry: 0 });
+    this.rk.strip(strip).gain(0).pan(0).glide(0.005);
+    this._ensureBuffer(1);
+    return v;
+  }
+  _ensureBuffer(b) {
+    if (!(b >= 1 && b <= 8)) throw new Error("rk-script: buffers are numbered 1 to 8; got " + b);
+    if (!this._buffers.has(b)) { this._buffers.set(b, this.bufferSeconds); this.script._claimReel(b - 1); this._ready = Promise.all([this._ready, this.rk.reel(b - 1).alloc(this.bufferSeconds, 2)]); }
+  }
+  _set(voice, name, value) { this._v(voice).head.set(name, value, this._when()); return this; }
+  // Resolves once the buffers asked for so far exist. Await it before recording.
+  ready() { return Promise.resolve(this._ready); }
+  // The strip a voice lives on (for its level in the mix, sends, effects after the head, or to load an engine onto).
+  strip(voice) { return this.rk.strip(this._v(voice).strip); }
+  // The head itself, for controls softcut has no name for: head(1).set("wow", 0.4), "flutter", "drive", "cross", "beats".
+  head(voice) { return this._v(voice).head; }
+
+  enable(voice, on) { this._v(voice); if (!on) { this._set(voice, "play", 0); this._set(voice, "rec", 0); } return this; }
+  buffer(voice, b) { this._ensureBuffer(b); this._v(voice).buffer = b; return this._set(voice, "reel", b - 1); }
+  level(voice, amp) { this.rk.strip(this._v(voice).strip).gain(amp, this._when()); return this; }
+  pan(voice, pos) { this.rk.strip(this._v(voice).strip).pan(pos, this._when()); return this; }
+  rate(voice, r) { return this._set(voice, "rate", r); }
+  rateSlewTime(voice, s) { return this._set(voice, "rateSlew", s); }
+  // softcut has one time for level and one for pan; here they are the same time, the last one set.
+  levelSlewTime(voice, s) { this.rk.strip(this._v(voice).strip).glide(Math.max(0.001, s), this._when()); return this; }
+  panSlewTime(voice, s) { return this.levelSlewTime(voice, s); }
+  loop(voice, on) { return this._set(voice, "loop", on ? 1 : 0); }
+  _loop(voice) { const v = this._v(voice); this._set(voice, "start", v.start); return this._set(voice, "length", Math.max(0.001, v.end - v.start)); }
+  loopStart(voice, s) { this._v(voice).start = +s; return this._loop(voice); }
+  loopEnd(voice, s) { this._v(voice).end = +s; return this._loop(voice); }
+  fadeTime(voice, s) { return this._set(voice, "fade", s); }
+  position(voice, s) { return this._set(voice, "position", s); }
+  play(voice, on) { return this._set(voice, "play", on ? 1 : 0); }
+  rec(voice, on) { return this._set(voice, "rec", on ? 1 : 0); }
+  recLevel(voice, amp) { return this._set(voice, "recLevel", amp); }
+  // How much of what is already on the tape stays under a new recording: 1 is sound on sound.
+  preLevel(voice, amp) { return this._set(voice, "keep", amp); }
+  // How much of the sound from outside (rk.microphone(), rk.input()) a voice hears. softcut names an
+  // input channel first; both inputs are taken together here.
+  levelInputCut(channel, voice, amp) { this.rk.strip(this._v(voice).strip).listen(amp, this._when()); return this; }
+  // One voice into another (or into itself: the repeats of an echo). Two voices sending to each other
+  // pass an echo back and forth.
+  levelCutCut(from, to, amp) {
+    if (from === to) return this._set(to, "feedback", amp);
+    return this._feed(this._v(from).strip, to, amp);
+  }
+  // An engine (or any strip, by number) into a voice: level_strip_cut(perc, 1, 1). The engine stays on its
+  // own strip, with its own level and pan.
+  levelStripCut(source, voice, amp) {
+    // A number, an engine (its strip is engine.strip) or a strip itself.
+    const strip = typeof source === "number" ? source : source && source.strip ? source.strip.index : source && source.index;
+    if (!(strip >= 0)) throw new Error("rk-script: level_strip_cut takes an engine or a strip number first");
+    return this._feed(strip, voice, amp);
+  }
+  _feed(strip, voice, amp) {
+    const to = this._v(voice).strip;
+    if (strip === to) throw new Error("rk-script: that engine is on the voice's own strip, so the voice already hears it");
+    this._feeds.set(strip + ">" + to, [strip, to]);
+    this.rk.strip(strip).sendTo(to, amp, this._when());
+    return this;
+  }
+  _unfeed() { for (const [a, b] of this._feeds.values()) this.rk.strip(a).sendTo(b, 0); this._feeds.clear(); }
+  preFilterFc(voice, hz) { return this._set(voice, "cutoff", hz); }
+  postFilterFc(voice, hz) { return this._set(voice, "tone", hz); }
+  // softcut gives a filter's sharpness as 1 / Q: small is sharp.
+  postFilterRq(voice, rq) { return this._set(voice, "res", rkClamp(1 - rq / 2, 0, 0.95)); }
+  // How much of its strip's incoming sound a voice passes straight on (none at first, as in softcut).
+  // Turn it up to hear an engine loaded onto the voice's own strip.
+  dry(voice, amp) { return this._set(voice, "dry", amp); }
+
+  // Loads a sound into a buffer. softcut's start and duration arguments are not used: the whole sound goes in.
+  async bufferRead(src, b) { const n = b || 1; this._ensureBuffer(n); await this.ready(); await this.rk.reel(n - 1).load(src, { minSeconds: this.bufferSeconds }); return this; }
+  bufferReadMono(src, startSrc, startDst, dur, chSrc, b) { return this.bufferRead(src, b); }
+  bufferReadStereo(src) { return this.bufferRead(src, 1); }
+  // A copy of a buffer's sound: { channels, sampleRate }.
+  async bufferWrite(b, start, seconds) { await this.ready(); return this.rk.reel((b || 1) - 1).read(start, seconds); }
+  async bufferClear() { await this.ready(); for (const b of this._buffers.keys()) await this.rk.reel(b - 1).alloc(this.bufferSeconds, 2); return this; }
+  async bufferClearChannel(b) { await this.ready(); await this.rk.reel((b || 1) - 1).alloc(this.bufferSeconds, 2); return this; }
+  // The shape of part of a buffer for drawing, sent to the function given to event_render as
+  // (buffer, start, secondsPerPoint, Float32Array of lowest and highest per point).
+  async renderBuffer(b, start, seconds, points) {
+    await this.ready();
+    const data = await this.rk.reel((b || 1) - 1).peaks(points || 128, start || 0, seconds);
+    if (this._render) this._render(b || 1, start || 0, (seconds || 0) / (points || 128), data);
+    return data;
+  }
+  eventRender(fn) { this._render = fn; return this; }
+  // Position reports: event_phase(fn) then poll_start_phase(); fn(voice, seconds) is called when a
+  // voice's position, rounded down to its phase_quant, changes.
+  phaseQuant(voice, seconds) { this._quant.set(voice, seconds); return this; }
+  eventPhase(fn) { this._phase = fn; return this; }
+  pollStartPhase() {
+    this._polling = true;
+    for (const [n, v] of this._voices) {
+      let last = null;
+      v.head.watch((m) => {
+        if (!this._polling || !this._phase) return;
+        const q = this._quant.get(n) || 0, pos = q > 0 ? Math.floor(m[0] / q + 1e-6) * q : m[0];
+        if (pos !== last) { last = pos; this._phase(n, pos); }
+      });
+    }
+    return this;
+  }
+  pollStopPhase() { this._polling = false; for (const v of this._voices.values()) v.head.watch(null); return this; }
+  // Every voice back to stopped and silent.
+  reset() { this._unfeed(); for (const n of this._voices.keys()) { this.enable(n, 0); this.level(n, 0); this.rate(n, 1); this.loop(n, 0); } return this; }
+}
+
+// ---------------------------------------------------------------------------------------------------
+class RKScript {
+  constructor(rk) {
+    this.rk = rk;
+    this._strips = new Map();   // strip -> what uses it
+    this._reels = new Set();
+    this.clock = new RKClock(this);
+    this.engine = new RKEngines(this);
+    this.params = new RKParams(this);
+    this.cut = new RKCut(this);
+  }
+  _stripCount() { const d = this.rk.describe && this.rk.describe(); return (d && d.strips) || this.rk.strips || 5; }
+  // Engines take strips from the bottom, tape voices from the top.
+  _claimStrip(what, wanted, fromTop) {
+    const n = this._stripCount();
+    if (wanted != null) {
+      if (!(wanted >= 0 && wanted < n)) throw new Error("rk-script: there is no strip " + wanted + "; this engine has strips 0 to " + (n - 1));
+      if (!this._strips.has(wanted)) this._strips.set(wanted, what);
+      return wanted;
+    }
+    for (let k = 0; k < n; k++) { const i = fromTop ? n - 1 - k : k; if (!this._strips.has(i)) { this._strips.set(i, what); return i; } }
+    throw new Error("rk-script: no strip left for " + what + ". All " + n + " are in use; start rk-sound with more (strips: 8 at most)");
+  }
+  // Grain engines take reels from the top; tape buffers are reels 0 and up.
+  _claimReel(wanted) {
+    if (wanted != null) { this._reels.add(wanted); return wanted; }
+    for (let i = 7; i >= 0; i--) if (!this._reels.has(i)) { this._reels.add(i); return i; }
+    throw new Error("rk-script: no reel left; there are 8");
+  }
+  // Offline (RKOffline) only: renders the next `seconds`, running the clock's routines as it goes, so a
+  // script can be rendered to a file or checked in a test. Returns { left, right, sampleRate }.
+  async render(seconds) {
+    const rk = this.rk, sr = rk.sampleRate;
+    if (!sr || typeof rk.render !== "function") throw new Error("rk-script: render() is for offline rendering (RKOffline)");
+    const total = Math.max(0, Math.round(seconds * sr)), left = new Float32Array(total), right = new Float32Array(total);
+    for (let done = 0; done < total;) {
+      const n = Math.min(960, total - done);
+      await this.clock._drain(rk.now() + n / sr);
+      const r = rk.render(n / sr);
+      left.set(r.left.subarray(0, n), done);
+      right.set(r.right.subarray(0, n), done);
+      done += n;
+    }
+    return { left, right, sampleRate: sr };
+  }
+  // Stops every routine and every note.
+  stop() { this.clock.stop(); this.rk.allNotesOff(); return this; }
+  // Stops everything and gives back the strips, tape voices, buffers and parameters, ready for another
+  // script on the same engine.
+  reset() {
+    this.stop();
+    this.cut._unfeed();
+    for (const v of this.cut._voices.values()) { v.head.watch(null); v.head.remove(); this.rk.strip(v.strip).listen(0).glide(0.005); }
+    for (const reel of this._reels) this.rk.reel(reel).free().catch(() => {});
+    for (const strip of this._strips.keys()) {
+      const st = this.rk.strip(strip);
+      st.gain(1).pan(0).filter("off").sends({ reverb: 0, room: 0, delay: 0 });
+      for (let slot = 0; slot < 4; slot++) st.insert(null, undefined, slot);   // effects a script put in its strips
+    }
+    this._strips.clear(); this._reels.clear();
+    this.engine.loaded = [];
+    this.params = new RKParams(this);
+    this.cut = new RKCut(this);
+    return this;
+  }
+}
+// rkScript(rk): the script layer for a running RKSound (or an RKOffline). One per rk.
+function rkScript(rk) { return rk._script || (rk._script = new RKScript(rk)); }
+
+Object.assign(window, { RKSound, RKOffline, RKCore, RK_PARAM, rkInstallUnlock, rkConvertSynth1, rkWidgetAudio, rkMono, rkScript, RK_ENGINES, RK_VERSION });
 })();
