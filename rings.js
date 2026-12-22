@@ -45,13 +45,13 @@ let clockOff = null;                  // audio clock minus the page clock, smoot
 let rings = [], T0 = 0, last = 0, grab = null, strum = null, played = false, engaged = false;
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const now = () => performance.now() / 1000;
-const S = () => min(width, height - 90);
-const C = () => ({ x: width / 2, y: (height - 40) / 2 });
+const S = () => min(width, height - barH);
+const C = () => ({ x: width / 2, y: (height + barH) / 2 });
 
 function setup() {
   const c = createCanvas(windowWidth, windowHeight);
   c.elt.setAttribute("aria-hidden", "true");
-  chrome("rings", { hint: null });
+  chrome();
   T0 = last = now();
   rings = LEFT.map((l, i) => ({
     i, left: l, right: RIGHT[i], notes: NOTES[i],
@@ -197,7 +197,7 @@ function draw() {
 
 // --- input: flick along a ring to spin its ball; swipe across rings to strum; tap a ball to stop it ---
 function polar(e) { const c = C(), dx = e.clientX - c.x, dy = e.clientY - c.y; return { rho: Math.hypot(dx, dy), phi: Math.atan2(dy, dx), x: e.clientX, y: e.clientY }; }
-function onUI(e) { return e.target.closest && e.target.closest("a, .set, .fieldbtn"); }
+function onUI(e) { return e.target.closest && e.target.closest("a, .bar, .menu"); }
 
 window.addEventListener("pointerdown", (e) => {
   if (onUI(e) || !rings.length) return;

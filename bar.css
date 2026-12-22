@@ -1,0 +1,63 @@
+/* The bar along the top of every page, and the menu that drops from it. Colour, type and parts come from rk-design (rk/rk.css). */
+:root { --bar: calc(var(--rk-hit) + var(--rk-space-3)); }
+.bar { position: fixed; z-index: 7; inset: 0 0 auto 0; box-sizing: border-box; height: var(--bar); padding: 0 var(--rk-space-5) 0 calc(var(--rk-spine) + var(--rk-space-3)); display: flex; align-items: center; gap: var(--rk-space-4); background: var(--rk-ground); color: var(--rk-ink); view-transition-name: bar; user-select: none; -webkit-user-select: none; }
+.bar > rk-string { position: absolute; left: 0; right: 0; bottom: 0; margin: 0 0 -12px; pointer-events: none; }
+.fieldbtn { width: var(--rk-hit); height: var(--rk-hit); padding: 6px; border: 0; background: none; cursor: pointer; flex: none; }
+.fieldbtn rk-mark { width: 100%; height: 100%; display: block; }
+
+/* The spine starts below the bar, so its number is never covered. */
+rk-spine:not([card]) { top: var(--bar); }
+
+/* What is playing. Press it for the rest. */
+.bar-pick { display: inline-flex; align-items: center; gap: var(--rk-space-3); min-width: var(--rk-hit); min-height: var(--rk-hit); padding: 0 var(--rk-space-2) 0 0; border: 0; background: none; color: inherit; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; }
+.bar-what { display: inline-flex; align-items: baseline; gap: var(--rk-space-3); white-space: nowrap; }
+.bar-what .rk-label { color: var(--rk-dim); }
+.bar-what b { font-family: var(--rk-font-name); font-weight: 500; font-size: var(--rk-lead-size); line-height: 1.1; }
+@media (hover: hover) { .bar-pick:hover b { text-decoration: underline; text-underline-offset: 0.22em; text-decoration-thickness: var(--rk-stroke); } }
+.bar-name { display: inline-flex; align-items: center; min-height: var(--rk-hit); width: 8rem; color: inherit; --rk-name-height: 1.5rem; }
+.bar-door { margin-left: auto; color: var(--rk-ink); }
+.bar-door::after { content: ""; position: absolute; left: 0; right: 0; bottom: 9px; height: var(--rk-stroke-strong); background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform var(--rk-t-sixteenth) var(--rk-ease-pluck); }
+.bar-door[aria-current]::after { transform: scaleX(1); }
+@media (hover: hover) { .bar-door:hover::after { transform: scaleX(1); } }
+.sound { display: inline-flex; align-items: center; gap: var(--rk-space-3); min-height: var(--rk-hit); cursor: pointer; font-family: var(--rk-font-text); font-size: var(--rk-control-size); font-weight: 600; font-stretch: 88%; letter-spacing: 0.08em; text-transform: uppercase; }
+
+/* The menu: a row for each widget, each row a string. */
+.menu { position: fixed; inset: var(--bar) auto auto calc(var(--rk-spine) + var(--rk-space-3)); margin: 0; box-sizing: border-box; width: 27rem; max-width: 100vw; max-height: calc(100dvh - var(--bar)); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+  padding: var(--rk-space-2) var(--rk-space-4) var(--rk-space-2); border: var(--rk-stroke) solid var(--rk-ink); border-top: 0; background: var(--rk-ground); color: var(--rk-ink); }
+.menu:popover-open { animation: drop var(--rk-t-eighth) var(--rk-ease-pluck); }
+@keyframes drop { from { transform: translateY(-16px); opacity: 0; } }
+.menu ul { list-style: none; margin: 0; padding: 0; }
+.menu li { position: relative; display: flow-root; }
+.menu li a { display: grid; grid-template-columns: 4.25rem 5.5rem 1fr; align-items: baseline; gap: var(--rk-space-2); padding: var(--rk-space-3) 0; color: inherit; text-decoration: none; }
+.menu li b { font-family: var(--rk-font-name); font-weight: 500; font-size: var(--rk-lead-size); line-height: 1.15; }
+.menu li rk-string { pointer-events: none; }
+@media (hover: hover) { .menu li a:hover b { text-decoration: underline; text-underline-offset: 0.22em; text-decoration-thickness: var(--rk-stroke); } }
+/* The one you are on: its number is inked and a bead sits on its string. */
+.menu [aria-current] .rk-label { color: var(--rk-ink); }
+.menu [aria-current]::after { content: ""; position: absolute; z-index: 1; right: 0; bottom: calc(var(--rk-bead) / -2); width: var(--rk-bead); height: var(--rk-bead); border-radius: 50%; background: var(--rk-ink); }
+.menu-foot { display: flex; align-items: center; justify-content: flex-end; min-height: var(--rk-hit); padding-top: var(--rk-space-2); }
+.menu-foot p { margin: 0; }
+.menu-foot .fieldbtn { display: none; margin: 0 auto 0 -6px; }
+.sig { white-space: nowrap; }
+.sig a { display: inline-flex; align-items: center; min-width: var(--rk-hit); min-height: var(--rk-hit); color: inherit; text-decoration: none; }
+@media (hover: hover) { .sig a:hover { color: var(--rk-ink); } }
+
+/* Phone: the number stands over the name, "sound" over its switch, and the colour button moves into the menu. */
+@media (max-width: 720px) {
+  .bar { padding: 0 var(--rk-space-4); gap: var(--rk-space-3); }
+  .bar .fieldbtn { display: none; } .menu-foot .fieldbtn { display: block; }
+  .bar-pick { gap: var(--rk-space-2); padding: 0; }
+  .bar-what { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .bar-what b { font-size: var(--rk-body-size); }
+  .bar-name { width: 5.5rem; }
+  .bar-door { font-size: var(--rk-label-size); }
+  .sound { flex-direction: column; align-items: center; justify-content: center; gap: 0; } .sound span { font-size: var(--rk-label-size); line-height: 1.2; }
+  .sound .rk-switch { margin: -10px 0 -12px; }
+  .menu { left: 0; right: 0; width: auto; border-left: 0; border-right: 0; }
+}
+@media (max-width: 359px) { .menu li a { grid-template-columns: 3.75rem 4.75rem 1fr; } .bar { gap: var(--rk-space-2); padding: 0 var(--rk-space-3); } .bar-name { width: 4.5rem; } .bar-pick rk-symbol { display: none; } }
+
+/* Going from one widget to the next, the bar holds still and the rest changes over. */
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--rk-t-eighth); }
+@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } .menu:popover-open { animation: none; } }

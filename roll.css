@@ -1,11 +1,11 @@
 /* roll: layout only. Colour, type and parts come from rk-design (rk/rk.css); the shared page layout is style.css. */
-.roll-top { position: fixed; z-index: 4; top: var(--rk-space-3); right: var(--rk-space-5); left: calc(var(--rk-spine) + var(--rk-space-3) + var(--rk-hit) + var(--rk-space-3));
+.roll-top { position: fixed; z-index: 4; top: calc(var(--bar) + var(--rk-space-2)); right: var(--rk-space-5); left: calc(var(--rk-spine) + var(--rk-space-5));
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--rk-space-5); pointer-events: none; }
 .roll-top > .rk-doors { pointer-events: auto; }
 .roll-tone { min-height: var(--rk-hit); display: flex; flex-direction: column; justify-content: center; }
 .roll-tone h2, .roll-tone p { margin: 0; white-space: nowrap; }
 .roll-tone h2 { line-height: 1.1; }
-.roll-foot { position: fixed; z-index: 4; right: var(--rk-space-5); bottom: calc(var(--rk-hit) + var(--rk-space-4)); left: calc(var(--rk-spine) + var(--rk-space-5));
+.roll-foot { position: fixed; z-index: 4; right: var(--rk-space-5); bottom: var(--rk-space-4); left: calc(var(--rk-spine) + var(--rk-space-5));
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--rk-space-1) var(--rk-space-5); pointer-events: none; }
 .roll-foot > * { pointer-events: auto; }
 .roll-buttons { display: flex; gap: var(--rk-space-2); }
@@ -19,9 +19,9 @@
 .roll-hand { position: fixed; z-index: 3; left: -22px; top: -22px; width: var(--rk-hit); height: var(--rk-hit); cursor: grab; touch-action: none; }
 .roll-hand:active { cursor: grabbing; }
 @media (max-width: 720px) {
-  .roll-top { left: calc(var(--rk-space-2) + var(--rk-hit) + var(--rk-space-3)); top: var(--rk-space-2); right: var(--rk-space-4); }
-  .roll-foot { left: var(--rk-space-4); right: var(--rk-space-4); bottom: calc(var(--rk-hit) + var(--rk-space-2)); row-gap: var(--rk-space-2); }
+  .roll-top { left: var(--rk-space-4); top: calc(var(--bar) + var(--rk-space-1)); right: var(--rk-space-4); }
+  .roll-foot { left: var(--rk-space-4); right: var(--rk-space-4); bottom: var(--rk-space-3); row-gap: var(--rk-space-2); }
 }
 @media (max-width: 360px) { .roll-buttons .rk-go { padding: 0 var(--rk-space-4); } #roll-play { min-width: 6rem; } .roll-sounds { gap: var(--rk-space-2); } .roll-sounds .rk-go { padding: 0 var(--rk-space-4); } }
 /* A phone on its side has room for one row: palette stays, and changes both hands. */
-@media (max-height: 430px) and (max-width: 960px) { .roll-sounds .rk-door { display: none; } .roll-foot { gap: var(--rk-space-1) var(--rk-space-3); } .roll-foot .rk-go { padding: 0 var(--rk-space-3); } #roll-play { min-width: 6rem; } .roll-foot nav { gap: 0 var(--rk-space-3); } }
+@media (max-height: 430px) and (max-width: 960px) { .roll-sounds .rk-door { display: none; } .roll-foot { gap: var(--rk-space-1) var(--rk-space-3); } .roll-foot .rk-go { padding: 0 var(--rk-space-3); } #roll-play { min-width: 6rem; } }

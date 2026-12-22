@@ -8,18 +8,18 @@ const DECAY = 0.965, LOOKAHEAD = 0.12;
 
 const now = () => performance.now() / 1000;
 const S = () => min(width, height);
-const floorY = () => height - 34; // the set bar is the floor's edge
+const floorY = () => height, ceilY = () => barH; // the ceiling is the bar
 
 function setup() {
   const c = createCanvas(windowWidth, windowHeight);
   c.elt.setAttribute("aria-hidden", "true");
-  chrome("bounce", { hint: null });
+  chrome();
   bio = bioHeader();
   ball = { x: width / 2, y: height * 0.55, r: max(22, S() * 0.035), squash: 0, sv: 0, normal: 0 };
 }
 function windowResized() {
   resizeCanvas(windowWidth, windowHeight);
-  ball.x = constrain(ball.x, ball.r, width - ball.r); ball.y = constrain(ball.y, ball.r, floorY() - ball.r);
+  ball.x = constrain(ball.x, ball.r, width - ball.r); ball.y = constrain(ball.y, ceilY() + ball.r, floorY() - ball.r);
   if (mode === "fly") startSegment(now(), { x: ball.x, y: ball.y });
 }
 
@@ -41,7 +41,7 @@ function throwBall(vx, vy) {
 function startSegment(t0, p0) {
   const r = ball.r, W = width, H = floorY();
   const dx = dir.x > 1e-6 ? (W - r - p0.x) / dir.x : dir.x < -1e-6 ? (p0.x - r) / -dir.x : Infinity;
-  const dy = dir.y > 1e-6 ? (H - r - p0.y) / dir.y : dir.y < -1e-6 ? (p0.y - r) / -dir.y : Infinity;
+  const dy = dir.y > 1e-6 ? (H - r - p0.y) / dir.y : dir.y < -1e-6 ? (p0.y - r - ceilY()) / -dir.y : Infinity;
   const d = max(0, min(dx, dy));
   const walls = [];
   if (abs(dx - d) < 2) walls.push(dir.x > 0 ? "right" : "left");
@@ -55,8 +55,8 @@ function hitSounds(walls, y, vel, when) {
   for (const w of walls) {
     if (w === "floor") Audio.kick(vel, when);
     else if (w === "ceiling") Audio.clap(vel * 0.8, when);
-    else if (w === "left") Audio.bell(scaleFreq(floor(map(y, floorY(), 0, 4, 13, true))), vel * 0.8, 1.2, 0.35, when);
-    else Audio.pluck(scaleFreq(floor(map(y, floorY(), 0, -5, 4, true))), vel, 0.6, 0.2, when);
+    else if (w === "left") Audio.bell(scaleFreq(floor(map(y, floorY(), ceilY(), 4, 13, true))), vel * 0.8, 1.2, 0.35, when);
+    else Audio.pluck(scaleFreq(floor(map(y, floorY(), ceilY(), -5, 4, true))), vel, 0.6, 0.2, when);
   }
 }
 
@@ -85,13 +85,13 @@ function land(s) {
   // Print the next letter of the bio where it hit (after the bio is complete, it keeps reprinting it).
   let ch = bio.next(); if (!ch) { ch = "rodikirkmusiceducationdesign"[stamps.length % 28]; }
   const inset = S() * 0.09;
-  stamps.push({ ch, x: constrain(s.p1.x, inset, width - inset), y: constrain(s.p1.y, inset + 60, floorY() - inset), t0: millis(), col: theme().fg });
+  stamps.push({ ch, x: constrain(s.p1.x, inset, width - inset), y: constrain(s.p1.y, ceilY() + inset + 60, floorY() - inset), t0: millis(), col: theme().fg });
   if (stamps.length > 40) stamps.shift();
   speed *= DECAY;
 }
 
 // --- input (pointer events, so one tap is one event on phones) ---
-function onUI(e) { return e.target.closest && e.target.closest("a, header, .set, .fieldbtn"); }
+function onUI(e) { return e.target.closest && e.target.closest("a, header, .bar, .menu"); }
 window.addEventListener("pointerdown", (e) => {
   if (onUI(e) || !ball) return;
   if (dist(e.clientX, e.clientY, ball.x, ball.y) > ball.r + 40) return;
@@ -101,7 +101,7 @@ window.addEventListener("pointerdown", (e) => {
 window.addEventListener("pointermove", (e) => {
   if (mode !== "drag") return;
   ball.x = constrain(e.clientX + grabOff.x, ball.r, width - ball.r);
-  ball.y = constrain(e.clientY + grabOff.y, ball.r, floorY() - ball.r);
+  ball.y = constrain(e.clientY + grabOff.y, ceilY() + ball.r, floorY() - ball.r);
   hist.push({ x: e.clientX, y: e.clientY, t: now() }); while (hist.length > 2 && hist[0].t < now() - 0.08) hist.shift();
 });
 window.addEventListener("pointerup", () => {
@@ -145,7 +145,7 @@ function draw() {
   fill(theme().fg); circle(0, 0, b.r * 2 * idle);
   pop();
 
-  // 16-step strip + tempo, just above the set bar
+  // 16-step strip + tempo, just above the floor
   const cw = min(18, (width - 120) / 16), gx = width / 2 - cw * 8, gy = floorY() - 22;
   const cur = mode === "fly" ? floor((t - grid0) / step) : -1;
   for (let i = 0; i < 16; i++) {

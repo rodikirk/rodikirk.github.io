@@ -1,32 +1,9 @@
-/* Home and the homepage sketches. Colour, type and sizes come from rk-design (rk/rk.css); this file is layout. */
+/* The widgets. Colour, type and sizes come from rk-design (rk/rk.css); this file is layout. */
 html, body { margin: 0; height: 100%; overflow: hidden; }
 body { touch-action: none; user-select: none; -webkit-user-select: none; }
 canvas { display: block; }
-#hint { position: fixed; left: 50%; top: 22px; transform: translateX(-50%); color: var(--rk-dim); pointer-events: none; white-space: nowrap; }
-.note { position: fixed; right: var(--rk-space-4); bottom: 56px; color: var(--rk-dim); max-width: 22rem; text-align: right; pointer-events: none; }
-#hint, .note, .set { font-family: var(--rk-font-text); font-size: var(--rk-label-size); font-weight: 600; font-stretch: 80%; letter-spacing: 0.12em; text-transform: uppercase; }
-
-/* The field button: the mark, top left. Press it for the next colour. */
-.fieldbtn { position: fixed; left: calc(var(--rk-spine) + var(--rk-space-3)); top: var(--rk-space-3); z-index: 6; width: var(--rk-hit); height: var(--rk-hit); padding: 6px; border: 0; background: none; cursor: pointer; }
-.fieldbtn rk-mark { width: 100%; height: 100%; display: block; }
-@media (max-width: 720px) { .fieldbtn { left: var(--rk-space-2); top: var(--rk-space-2); } }
-
-/* The set: rolling strip of homepage variants */
-.set { position: fixed; left: 0; right: 0; bottom: 0; height: var(--rk-hit); overflow: hidden; z-index: 5; background: var(--rk-ground); border-top: var(--rk-stroke) solid var(--rk-line); }
-.set .roll { display: flex; width: max-content; animation: roll 38s linear infinite; }
-.set:hover .roll, .set:focus-within .roll { animation-play-state: paused; }
-.set .roll > div { display: flex; align-items: center; height: var(--rk-hit); }
-.set a, .set .roll span { padding: 0 var(--rk-space-4); white-space: nowrap; text-decoration: none; color: var(--rk-dim); }
-.set a { display: inline-flex; align-items: center; height: var(--rk-hit); }
-.set a:hover, .set a:focus-visible, .set a[aria-current] { color: var(--rk-ink); }
-.set a:hover { text-decoration: underline; text-underline-offset: 3px; }
-.set .sound { position: absolute; right: 0; top: 0; height: var(--rk-hit); padding: 0 var(--rk-space-4); z-index: 2; display: flex; align-items: center; gap: var(--rk-space-3); cursor: pointer;
-  background: var(--rk-ground); border-left: var(--rk-stroke) solid var(--rk-line); white-space: nowrap; }
-@keyframes roll { to { transform: translateX(-50%); } }
-@media (prefers-reduced-motion: reduce) { .set .roll { animation: none; } }
-
 /* Bio header (keys, bounce): ghost text inked one letter per hit */
-header.bio { position: fixed; left: calc(var(--rk-spine) + var(--rk-space-3) + var(--rk-hit) + var(--rk-space-3)); top: var(--rk-space-4); z-index: 4; user-select: text; -webkit-user-select: text; }
+header.bio { position: fixed; left: calc(var(--rk-spine) + var(--rk-space-5)); top: calc(var(--bar) + var(--rk-space-3)); z-index: 4; user-select: text; -webkit-user-select: text; }
 header.bio h1 { font-family: var(--rk-font-name); font-weight: 900; font-size: 2.1rem; line-height: 1.1; margin: 0 0 6px; text-transform: lowercase; }
 header.bio nav { display: flex; gap: var(--rk-space-4); font-family: var(--rk-font-text); font-size: var(--rk-control-size); font-weight: 600; font-stretch: 88%; letter-spacing: 0.08em; text-transform: uppercase; }
 header.bio a { text-decoration: none; display: inline-flex; align-items: center; min-height: var(--rk-hit); }
@@ -35,11 +12,11 @@ header.bio span.inked, header.bio a:hover span, header.bio a:focus-visible span 
 header.bio a.whole { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: var(--rk-stroke); }
 
 /* Home (strings). Without JS: a plain stack, hung off the left. With JS (.live): the letters ride the strings. */
-.home { position: fixed; inset: 0 0 var(--rk-hit) 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--rk-space-6); padding-left: 8vw; }
+.home { position: fixed; inset: var(--bar) 0 0 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--rk-space-6); padding-left: 8vw; }
 .home h1 { font-family: var(--rk-font-name); font-weight: 900; font-size: clamp(3rem, 9vw, 7rem); line-height: 1; margin: 0; text-transform: lowercase; letter-spacing: -0.01em; }
 .home .doors { display: flex; flex-direction: column; align-items: flex-start; gap: var(--rk-space-6); }
 .home .doors a { font-family: var(--rk-font-text); font-size: clamp(1.125rem, 2.2vw, 1.5rem); font-weight: 600; font-stretch: 88%; letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; }
-.live .home { display: block; pointer-events: none; padding: 0; }
+.live .home { inset: 0; display: block; pointer-events: none; padding: 0; }
 .live .home h1, .live .home .doors a { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
 .live .home .glyph { position: absolute; left: 0; top: 0; white-space: pre; transform-origin: 50% 100%; will-change: transform; pointer-events: auto; cursor: grab; }
 .live .home .doors a .glyph { cursor: pointer; }
@@ -49,9 +26,4 @@ header.bio a.whole { text-decoration: underline; text-underline-offset: 4px; tex
 .live .home h1 .glyph { clip-path: polygon(-20% -20%, 120% -20%, 120% calc(100% - var(--cut, 0.4em) - 0.07em), -20% calc(100% - var(--cut, 0.4em) - 0.07em),
   -20% calc(100% - var(--cut, 0.4em)), 120% calc(100% - var(--cut, 0.4em)), 120% 130%, -20% 130%); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.doors-mini { position: fixed; left: 0; right: 0; bottom: 60px; display: flex; justify-content: center; z-index: 4; }
-@media (max-width: 640px) {
-  .note { left: var(--rk-space-4); right: var(--rk-space-4); text-align: left; max-width: none; }
-  header.bio { left: calc(var(--rk-space-2) + var(--rk-hit) + var(--rk-space-2)); top: var(--rk-space-3); }
-  #hint { top: auto; bottom: 132px; }
-}
+@media (max-width: 720px) { header.bio { left: var(--rk-space-4); } }

@@ -6,7 +6,7 @@ const BASE = () => (33.333 / 60) * Math.PI * 2 / 60; // rad per frame at 33 rpm,
 
 function setup() {
   createCanvas(windowWidth, windowHeight);
-  chrome("record", { hint: null });
+  chrome();
   textFont("Archivo"); textSize(TS); textAlign(CENTER, CENTER);
   for (const c of BIO) { const w = textWidth(c); widths.push(w); total += w; }
   R = total / TWO_PI;
@@ -61,7 +61,7 @@ async function startDeck() {
 
 function draw() {
   background(theme().bg);
-  const cx = width / 2, cy = height / 2;
+  const cx = width / 2, cy = (height + barH) / 2;
   if (grab) {
     const a = atan2(mouseY - cy, mouseX - cx);
     let d = a - grab.last; if (d > PI) d -= TWO_PI; if (d < -PI) d += TWO_PI;
@@ -99,9 +99,9 @@ function draw() {
 }
 
 function mousePressed(e) {
-  if (e && e.target && e.target.closest && e.target.closest(".set, .fieldbtn")) return;
+  if (e && e.target && e.target.closest && e.target.closest(".bar, .menu")) return;
   startDeck();
-  const cx = width / 2, cy = height / 2, d = dist(mouseX, mouseY, cx, cy);
+  const cx = width / 2, cy = (height + barH) / 2, d = dist(mouseX, mouseY, cx, cy);
   if (d < R * 0.38) { motorOn = !motorOn; nextTheme(); return; }
   if (d < R + 40) grab = { last: atan2(mouseY - cy, mouseX - cx) };
 }

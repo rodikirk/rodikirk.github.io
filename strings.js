@@ -11,7 +11,7 @@ const TUNING = [329.63, 174.61, 110.0, 73.42];
 function setup() {
   const c = createCanvas(windowWidth, windowHeight);
   c.elt.setAttribute("aria-hidden", "true");
-  chrome("strings", { hint: null }); // no instructions: the top string shows you (see hintPluck)
+  chrome(); // no instructions: the top string shows you (see hintPluck)
   // Fonts must be loaded before glyphs are measured.
   document.fonts.ready.then(() => { build(); ready = true; document.body.classList.add("live"); scheduleHints(); });
 }
@@ -40,7 +40,7 @@ function cutHeight(el, fs) {
 
 function build() {
   const els = [document.querySelector(".home h1"), ...document.querySelectorAll(".home .doors a")];
-  const top = height * 0.2, bottom = height * 0.74;
+  const h = height - barH, top = barH + h * 0.18, bottom = barH + h * 0.84;
   strings = els.map((el, i) => {
     const old = strings[i];
     const s = { el, name: i === 0, link: el.tagName === "A", y: map(i, 0, els.length - 1, top, bottom), freq: TUNING[i],
@@ -162,7 +162,7 @@ function crossings(px, py, qx, qy, strength, vel) {
 
 // Pointer events (not p5's mouse/touch handlers) so a tap on a phone is one event, not two.
 let ptr = { x: 0, y: 0, down: false };
-function onChrome(e) { return e.target.closest && e.target.closest(".set, .fieldbtn"); }
+function onChrome(e) { return e.target.closest && e.target.closest(".bar, .menu"); }
 
 window.addEventListener("pointerdown", (e) => {
   if (onChrome(e)) return;

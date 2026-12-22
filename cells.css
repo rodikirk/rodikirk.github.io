@@ -3,9 +3,9 @@
 .rk #board:focus-visible { outline: none; }  /* the focused cell is drawn on the canvas instead */
 canvas { position: fixed; left: 0; top: 0; }
 
-.tray { position: fixed; z-index: 4; white-space: nowrap; left: calc(var(--rk-spine) + var(--rk-space-3)); right: var(--rk-space-4); bottom: calc(var(--rk-hit) + var(--rk-space-2)); display: flex; align-items: flex-end; justify-content: space-between; gap: var(--rk-space-5); }
+.tray { position: fixed; z-index: 4; white-space: nowrap; left: calc(var(--rk-spine) + var(--rk-space-3)); right: var(--rk-space-4); bottom: var(--rk-space-3); display: flex; align-items: flex-end; justify-content: space-between; gap: var(--rk-space-5); }
 .transport { display: flex; gap: var(--rk-space-2); }
-.corner { position: fixed; z-index: 4; right: var(--rk-space-4); top: var(--rk-space-3); display: flex; align-items: flex-end; gap: var(--rk-space-5); white-space: nowrap; }
+.corner { position: fixed; z-index: 4; right: var(--rk-space-4); top: calc(var(--bar) + var(--rk-space-2)); display: flex; align-items: flex-end; gap: var(--rk-space-5); white-space: nowrap; }
 .tray .panel, .corner .panel { display: flex; align-items: flex-end; gap: var(--rk-space-5); }
 .tray .group, .corner .group { display: flex; flex-direction: column; align-items: flex-start; }
 .group .rk-doors { flex-wrap: nowrap; gap: var(--rk-space-3); }
@@ -37,7 +37,7 @@ canvas { position: fixed; left: 0; top: 0; }
 @media (min-width: 1100px) { #tune { display: none; } }
 @media (max-width: 720px) {
   .tray { left: var(--rk-space-3); right: var(--rk-space-3); }
-  .corner { right: var(--rk-space-3); top: var(--rk-space-2); }
+  .corner { right: var(--rk-space-3); top: calc(var(--bar) + var(--rk-space-2)); }
   .corner #info { width: var(--rk-hit); padding: 0; }
   .transport { flex: 1; }
   .tray .transport .rk-go { flex: 1; padding: 0; }

@@ -197,8 +197,7 @@ function layout() {
     else $("sheet").append($("feel"), $("pattern"));
   }
   const top = bio.el.getBoundingClientRect(), low = tray.getBoundingClientRect(), spine = document.querySelector("rk-spine")?.offsetWidth || 0;
-  const set = document.querySelector(".set").getBoundingClientRect().top;
-  const a = sideways.matches ? { x: Math.max(top.right, low.right) + 16, y: 6, r: width, b: set - 6 } : { x: spine, y: top.bottom + 4, r: width, b: low.top - 8 };
+  const a = sideways.matches ? { x: Math.max(top.right, low.right) + 16, y: barH + 6, r: width, b: height - 6 } : { x: spine, y: top.bottom + 4, r: width, b: low.top - 8 };
   const w = a.r - a.x, h = a.b - a.y;
   const wantC = constrain(Math.floor(w / CELL), 5, 16), wantR = constrain(Math.floor(h / CELL), 4, h > w ? 12 : 8);
   // Small changes in height (a browser bar sliding away) keep the board as it is.
@@ -223,7 +222,7 @@ let bio, tray, last = 0;
 function setup() {
   const c = createCanvas(windowWidth, windowHeight); c.elt.setAttribute("aria-hidden", "true");
   tray = document.querySelector(".tray");
-  chrome("cells", { hint: null });
+  chrome();
   bio = bioHeader();
   controls(); layout();
   new ResizeObserver(layout).observe(bio.el); new ResizeObserver(layout).observe(tray);

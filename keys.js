@@ -9,7 +9,7 @@ const SHAPES = ["ring", "burst", "wipe", "spin", "strike", "dots", "petal"];
 
 function setup() {
   createCanvas(windowWidth, windowHeight);
-  chrome("keys", { hint: null });
+  chrome();
   bio = bioHeader();
   textFont("Archivo");
 }
@@ -44,7 +44,7 @@ function spawn(k, r, c, live) {
   const shape = SHAPES[(r * 3 + c) % SHAPES.length];
   // Position follows the key's place on the keyboard, loosely.
   const x = map(c + r * 0.5, 0, 10, width * 0.15, width * 0.85) + random(-40, 40);
-  const y = map(r, 0, 2, height * 0.28, height * 0.72) + random(-40, 40);
+  const y = map(r, 0, 2, barH + (height - barH) * 0.28, barH + (height - barH) * 0.74) + random(-40, 40);
   const col = THEMES[(themeIndex + 1 + (seed % (THEMES.length - 1))) % THEMES.length].bg;
   anims.push({ shape, x, y, t0: millis(), life: r === 2 ? 500 : 900, col, seed, a: random(TWO_PI) });
   // Type the next character of the bio.
@@ -69,12 +69,12 @@ function keyReleased() { held.delete(key.toLowerCase()); }
 
 // Touch: the screen is the keyboard, three rows.
 function touchStarted(e) {
-  if (e && e.target && e.target.closest && e.target.closest("a, header, .set, .fieldbtn")) return true; // links stay tappable
+  if (e && e.target && e.target.closest && e.target.closest("a, header, .bar, .menu")) return true; // links stay tappable
   if (!touches.length) return;
-  if (touches.some((t) => t.y > height - 40)) return true; // leave the set bar tappable
-  if (touches[0].y < 80 && touches[0].x > width - 220) { pedal(); return false; } // tap the loop label
+  if (touches.some((t) => t.y < barH)) return true; // leave the bar tappable
+  if (touches[0].y < barH + 80 && touches[0].x > width - 220) { pedal(); return false; } // tap the loop label
   for (const t of touches) {
-    const r = constrain(floor(t.y / (height / 3)), 0, 2);
+    const r = constrain(floor((t.y - barH) / ((height - barH) / 3)), 0, 2);
     const row = ROWS[r]; const c = constrain(floor(t.x / (width / row.length)), 0, row.length - 1);
     if (playKey(row[c])) record(row[c]);
   }
@@ -125,11 +125,11 @@ function draw() {
   // Loop indicator.
   textAlign(RIGHT, BASELINE); textSize(12);
   const label = { off: touches.length || "ontouchstart" in window ? "tap here: loop" : "enter: loop", rec: "● rec  (enter to close)", play: "▶ loop  (enter: overdub, ⌫ clear)", dub: "● overdub" }[loop.state];
-  text(label, width - 24, 44);
+  text(label, width - 24, barH + 36);
   if (loop.len) {
     const ph = ((now - loop.start) % loop.len) / loop.len;
-    stroke(theme().fg); strokeWeight(2); line(width - 184, 54, width - 184 + 160 * ph, 54);
-    noStroke(); for (const e of loop.events) circle(width - 184 + 160 * (e.at / loop.len), 60, 3);
+    stroke(theme().fg); strokeWeight(2); line(width - 184, barH + 46, width - 184 + 160 * ph, barH + 46);
+    noStroke(); for (const e of loop.events) circle(width - 184 + 160 * (e.at / loop.len), barH + 52, 3);
   }
 }
 

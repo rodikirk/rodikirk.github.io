@@ -6,7 +6,7 @@
 <title>edit · rodi kirk sub pages</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="rk/rk.css?v=0.4.0">
-<link rel="stylesheet" href="sub.css?v=4">
+<link rel="stylesheet" href="sub.css?v=5">
 <script src="theme.js?v=3"></script><script type="module" src="rk/start.js?v=0.4.0"></script>
 <meta name="theme-color" content="#1a1916">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -21,6 +21,9 @@
   .bar button { font: inherit; color: inherit; background: none; border: 1px solid currentColor; border-radius: 2px; padding: 4px 9px; cursor: pointer; }
   .bar button:hover { background: #1a1916; color: #e8b23a; }
   .bar .status { opacity: .75; }
+  .top { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--rk-space-5); margin-bottom: var(--rk-space-7); }
+  .top .name { margin-right: auto; --rk-name-height: 1.75rem; }
+  .fieldbtn { width: var(--rk-hit); height: var(--rk-hit); padding: 4px; border: 0; background: none; cursor: pointer; }
   .rk-doors a[data-page] { cursor: pointer; }
   [contenteditable] { outline: none; border-radius: 2px; transition: box-shadow 120ms; }
   body:not(.preview) [contenteditable]:hover { box-shadow: 0 0 0 1px #4a473e; }

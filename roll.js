@@ -248,7 +248,7 @@
 
   window.setup = () => {
     const c = createCanvas(windowWidth, windowHeight); c.elt.setAttribute("aria-hidden", "true");
-    chrome("roll", { hint: null }); doors(); labels(); sliders(); readout(true); layout(); ahead();
+    chrome(); doors(); labels(); sliders(); readout(true); layout(); ahead();
     if (document.fonts) document.fonts.ready.then(layout);
     setTimeout(() => !engaged && wave(), 900); setTimeout(() => !engaged && wave(), 9000);
   };
@@ -277,7 +277,7 @@
   };
 
   // ---------- input ----------
-  const onUI = (e) => e.target.closest && e.target.closest("a, button, .set, .rk-doors");
+  const onUI = (e) => e.target.closest && e.target.closest("a, button, .bar, .menu, .rk-doors");
   function handAt(x, y) { let best = null, bd = 30; for (const h of ["lo", "hi"]) { const hy = Y(shown[h].at), d = Math.hypot(x - lineX(hy), y - hy); if (d < bd) { bd = d; best = h; } } return best; }
   function strumNote(n, vel) {
     const rk = sound(); strike(n, 7); played = true;

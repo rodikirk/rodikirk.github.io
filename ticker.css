@@ -1,11 +1,11 @@
 /* ticker: layout only. Colour, type and parts come from rk-design (rk/rk.css). */
-.tk { position: fixed; inset: 0 0 var(--rk-hit) var(--rk-spine); display: grid; grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr); padding: var(--rk-space-3) var(--rk-space-5) var(--rk-space-4); }
+.tk { position: fixed; inset: var(--bar) 0 0 var(--rk-spine); display: grid; grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr); padding: var(--rk-space-3) var(--rk-space-5) var(--rk-space-4); }
 
 .tk-icon { width: var(--rk-hit); height: var(--rk-hit); display: grid; place-items: center; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; flex: none; -webkit-tap-highlight-color: transparent; }
 .tk-icon:active { background: var(--rk-wash); }
 
-/* Which currency on the left, what it costs on the right. The mark sits in the corner, so the name starts after it. */
-.tk-head { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; align-items: center; column-gap: var(--rk-space-5); padding-left: calc(var(--rk-hit) + var(--rk-space-2)); }
+/* Which currency on the left, what it costs on the right. */
+.tk-head { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; align-items: center; column-gap: var(--rk-space-5); }
 .tk-pick { display: flex; align-items: center; gap: var(--rk-space-1); min-height: 4rem; }
 .tk-pick h1 { margin: 0; min-width: 3.1ch; text-align: center; line-height: 1; }
 .tk-name { margin: 0; padding-left: var(--rk-space-3); }
@@ -40,8 +40,8 @@
 /* Phone: one thing per line, thumbs at the bottom. */
 @media (max-width: 720px) {
   .tk { left: 0; padding: var(--rk-space-2) var(--rk-space-4) var(--rk-space-3); }
-  .tk-head { column-gap: var(--rk-space-3); row-gap: var(--rk-space-1); padding-left: 0; }
-  .tk-pick { grid-column: 1 / -1; min-height: var(--rk-hit); padding-left: calc(var(--rk-hit) - var(--rk-space-2)); }
+  .tk-head { column-gap: var(--rk-space-3); row-gap: var(--rk-space-1); }
+  .tk-pick { grid-column: 1 / -1; min-height: var(--rk-hit); }
   .tk-name { padding-left: 0; align-self: end; }
   .tk-price { grid-row: 2; grid-template-columns: auto auto; align-items: baseline; column-gap: var(--rk-space-2); }
   .tk-price .rk-label { display: none; }
@@ -57,7 +57,7 @@
 /* A phone on its side: everything in one line above and one below. */
 @media (max-height: 480px) and (min-width: 560px) {
   .tk { padding-top: var(--rk-space-1); padding-bottom: var(--rk-space-2); }
-  .tk-head { grid-template-columns: auto 1fr auto; padding-left: var(--rk-hit); }
+  .tk-head { grid-template-columns: auto 1fr auto; }
   .tk-pick { grid-column: 1; min-height: var(--rk-hit); padding-left: 0; }
   .tk-pick h1 { font-size: var(--rk-title-size); }
   .tk-name { grid-column: 2; padding: 0; align-self: center; }

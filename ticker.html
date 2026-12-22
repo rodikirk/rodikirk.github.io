@@ -1,18 +1,51 @@
 <!doctype html>
-<html lang="en" class="rk"><head><meta charset="utf-8">
+<html lang="en" class="rk">
+<head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>rodi kirk · ticker</title>
 <meta name="description" content="Play the New Zealand dollar: a year of exchange rates as a string, stepped through as an arpeggio.">
-<link rel="stylesheet" href="rk/rk.css?v=0.4.0">
-<link rel="stylesheet" href="style.css?v=7">
-<link rel="stylesheet" href="ticker.css?v=1">
+<link rel="canonical" href="https://rodikirk.com/ticker.html">
 <meta name="theme-color" content="#e8b23a">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script src="theme.js?v=3"></script><script type="module" src="rk/start.js?v=0.4.0"></script>
-<script src="rk-sound/rk-sound.global.js?v=0.1.0" defer></script><script src="common.js?v=12" defer></script><script src="ticker-rates.js?v=1" defer></script><script src="ticker.js?v=1" defer></script>
-</head><body>
+<link rel="stylesheet" href="rk/rk.css?v=0.4.0">
+<link rel="stylesheet" href="bar.css?v=0576cc7f">
+<link rel="stylesheet" href="style.css?v=6e9b175f">
+<link rel="stylesheet" href="ticker.css?v=7890245d">
+<script src="bar.js?v=df66fde7" defer></script>
+<script src="rk-sound/rk-sound.global.js?v=e0de51c1" defer></script>
+<script src="common.js?v=5cf53cdf" defer></script>
+<script src="ticker-rates.js?v=3585d7ce" defer></script>
+<script src="ticker.js?v=28e65af0" defer></script>
+<script src="theme.js?v=631c77c9"></script>
+<script src="visit.js?v=dd28c200"></script>
+<script type="module" src="rk/start.js?v=0.4.0"></script>
+</head>
+<body>
+<rk-spine cat="rkw 007" name="ticker"></rk-spine>
+<nav class="bar" aria-label="site">
+  <button class="fieldbtn" type="button" aria-label="Next colour"><rk-mark kind="rk"></rk-mark></button>
+  <button class="bar-pick" type="button" popovertarget="set"><rk-symbol name="menu"></rk-symbol><span class="bar-what"><span class="rk-label">rkw 007</span><b>ticker</b></span></button>
+  <a class="bar-name" href="./" aria-label="Rodi Kirk, home"><rk-name of="rodi kirk"></rk-name></a>
+  <a class="rk-door bar-door" href="portfolio/">portfolio</a>
+  <label class="sound"><span>sound</span><input type="checkbox" role="switch" class="rk-switch"></label>
+  <rk-string quiet></rk-string>
+</nav>
+<div class="menu" id="set" popover aria-label="things to play">
+  <ul>
+    <li><a href="strings.html"><span class="rk-label rk-dim">rkw 001</span><b>strings</b><span class="rk-small rk-dim">strum the name</span></a><rk-string quiet></rk-string></li>
+    <li><a href="record.html"><span class="rk-label rk-dim">rkw 002</span><b>record</b><span class="rk-small rk-dim">scratch the loop</span></a><rk-string quiet></rk-string></li>
+    <li><a href="bounce.html"><span class="rk-label rk-dim">rkw 003</span><b>bounce</b><span class="rk-small rk-dim">throw the ball</span></a><rk-string quiet></rk-string></li>
+    <li><a href="keys.html"><span class="rk-label rk-dim">rkw 005</span><b>keys</b><span class="rk-small rk-dim">press any key</span></a><rk-string quiet></rk-string></li>
+    <li><a href="rings.html"><span class="rk-label rk-dim">rkw 006</span><b>rings</b><span class="rk-small rk-dim">flick a ring</span></a><rk-string quiet></rk-string></li>
+    <li><a href="ticker.html" aria-current="page"><span class="rk-label rk-dim">rkw 007</span><b>ticker</b><span class="rk-small rk-dim">play the nz dollar</span></a><rk-string quiet></rk-string></li>
+    <li><a href="roll.html"><span class="rk-label rk-dim">rkw 008</span><b>roll</b><span class="rk-small rk-dim">steer two hands</span></a><rk-string quiet></rk-string></li>
+    <li><a href="cells.html"><span class="rk-label rk-dim">rkw 009</span><b>cells</b><span class="rk-small rk-dim">beads that live and die</span></a><rk-string quiet></rk-string></li>
+  </ul>
+  <div class="menu-foot"><button class="fieldbtn" type="button" aria-label="Next colour"><rk-mark kind="rk"></rk-mark></button><p class="rk-small rk-dim rk-sig" data-cat="rk 001">Auckland</p></div>
+</div>
 <main class="tk">
   <header class="tk-head">
     <div class="tk-pick">
@@ -53,4 +86,5 @@
   <div class="rk-row"><span class="rk-label rk-dim">beads</span><div class="rk-number" role="group" aria-label="Beads"><button type="button" id="bead-less" aria-label="Fewer beads"><rk-symbol name="minus"></rk-symbol></button><output id="beads"></output><button type="button" id="bead-more" aria-label="More beads"><rk-symbol name="add"></rk-symbol></button></div></div>
   <p class="rk-small rk-dim tk-credit">Rates from the European Central Bank, by way of <a href="https://frankfurter.dev">frankfurter.dev</a>. After <a href="https://github.com/markwheeler/arp_index">The Arp Index</a> by Mark Wheeler, a script for the norns.</p>
 </dialog>
-</body></html>
+</body>
+</html>

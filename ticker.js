@@ -27,7 +27,17 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
 const data = TICKER_RATES, codes = Object.keys(data.rates);
-const st = { code: "USD", range: 2, steps: 16, bpm: 92, scale: "pentatonic", octaves: 2, beads: 2, playing: false };
+// It opens on the money of the place the visitor is in, going by their clock's time zone. At home, or where there is no rate, the US dollar.
+const MONEY = { "Europe/London": "GBP", "Europe/Zurich": "CHF", "Europe/Copenhagen": "DKK", "Europe/Stockholm": "SEK", "Europe/Oslo": "NOK", "Europe/Warsaw": "PLN", "Europe/Prague": "CZK", "Europe/Budapest": "HUF",
+  "Europe/Bucharest": "RON", "Europe/Istanbul": "TRY", "Atlantic/Reykjavik": "ISK", "Asia/Tokyo": "JPY", "Asia/Seoul": "KRW", "Asia/Shanghai": "CNY", "Asia/Hong_Kong": "HKD", "Asia/Singapore": "SGD", "Asia/Bangkok": "THB",
+  "Asia/Jakarta": "IDR", "Asia/Kuala_Lumpur": "MYR", "Asia/Manila": "PHP", "Asia/Kolkata": "INR", "Asia/Calcutta": "INR", "Asia/Jerusalem": "ILS", "Africa/Johannesburg": "ZAR", "America/Sao_Paulo": "BRL", "America/Mexico_City": "MXN",
+  "America/Toronto": "CAD", "America/Vancouver": "CAD", "America/Edmonton": "CAD", "America/Winnipeg": "CAD", "America/Halifax": "CAD" };
+const EUROS = "Amsterdam Athens Berlin Bratislava Brussels Dublin Helsinki Lisbon Ljubljana Luxembourg Madrid Malta Paris Riga Rome Tallinn Vienna Vilnius Zagreb".split(" ");
+function local() {
+  const [area, city] = VISIT.zone.split("/"), code = MONEY[VISIT.zone] || (area === "Australia" ? "AUD" : area === "Europe" && EUROS.includes(city) ? "EUR" : "USD");
+  return data.rates[code] ? code : "USD";
+}
+const st = { code: local(), range: 2, steps: 16, bpm: 92, scale: "pentatonic", octaves: 2, beads: 2, playing: false };
 let view = null, notes = [];             // the slice of rates on screen, and the step notes cut from it
 
 // ---------- rates ----------
@@ -272,7 +282,7 @@ window.addEventListener("keydown", (e) => {
   else if (e.key === "n" && !e.repeat) reroll();
 });
 
-chrome("ticker", { hint: null });
+chrome();
 refresh(); requestAnimationFrame(draw); topUp();
 // No instructions: until someone touches it, the line shows that it is a string.
 for (const ms of [1100, 9000]) setTimeout(() => { if (!touched) pluck(0.5, 5); }, ms);
