@@ -1,20 +1,18 @@
 #!/usr/bin/env python3
 """Build every page of the site.
 
-    python3 _build.py            the site, ready to publish
-    python3 _build.py --preview  the same, with the CV link in place even if there is no CV yet
+    python3 _build.py
 
-Reads   site.json        the widgets, their catalogue numbers, and which one the front page opens with
+Reads   site.json        the widgets, their catalogue numbers, and the one the front page opens with
         content.json     the portfolio's words (edit in editor.html, export, save over it)
         _pieces/<id>.html   the markup a widget needs, if it needs any
-Writes  index.html, one page per widget, portfolio/, cv/, content.js, and redirects from old addresses.
+Writes  index.html, one page per widget, portfolio/, content.js, and redirects from old addresses.
 
 Links to the site's own files carry ?v=<fingerprint>, so a changed file is always fetched and nobody bumps a number.
 """
-import hashlib, html, json, os, re, shutil, sys
+import hashlib, html, json, os, re, sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-PREVIEW = "--preview" in sys.argv
 E = lambda s: html.escape(s, quote=True)
 P = lambda *a: os.path.join(ROOT, *a)
 read = lambda *a: open(P(*a), encoding="utf-8").read()
@@ -23,9 +21,7 @@ site = json.loads(read("site.json"))
 content = json.loads(read("content.json"))
 RK = json.loads(read("rk", "VERSION.json"))["version"]
 SHOWN = [p for p in site["pieces"] if not p.get("off")]
-CV = site.get("cv") or ("cv/" if PREVIEW else "")
-if CV and not PREVIEW and not re.match(r"https?:", CV) and not os.path.isfile(P(CV)):
-    sys.exit(f"site.json says the CV is {CV}, but there is no such file.")
+HOME = next((p for p in SHOWN if p["id"] == site["opening"]), None) or sys.exit(f"site.json opens with {site['opening']}, which is not a widget on the site.")
 
 
 def write(path, text):
@@ -66,25 +62,17 @@ def icons(up=""):
 META = '<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">'
 
 
-def signature(up=""):
-    """Small print. When there is a CV, the catalogue number is the way to it: a link that does not say so on sight."""
-    if not CV:
-        return '<p class="rk-small rk-dim rk-sig" data-cat="rk 001">Auckland</p>'
-    href = CV if re.match(r"https?:", CV) else up + CV
-    return f'<p class="rk-small rk-dim sig">Auckland <a class="rk-label" href="{E(href)}" rel="nofollow" aria-label="CV">· rk 001</a></p>'
-
-
 def bar(piece=None, up="", portfolio=False):
     """The bar along the top of every page, and the menu that drops from it."""
     if piece:
-        what = f'<span class="bar-what"><span class="rk-label">{piece["cat"]}</span><b>{piece["id"]}</b></span>'
+        what = f'<b>{piece["id"]}</b>'
     else:
-        what = '<span class="bar-what"><b>play</b></span>'
+        what = '<b>play</b>'
     # A widget that spells the name itself does not need it said twice.
     name = "" if piece and piece.get("named") else f'\n  <a class="bar-name" href="{up or "./"}" aria-label="Rodi Kirk, home"><rk-name of="rodi kirk"></rk-name></a>'
     sound = "" if portfolio else '\n  <label class="sound"><span>sound</span><input type="checkbox" role="switch" class="rk-switch"></label>'
     rows = "\n".join(
-        f'    <li><a href="{up}{p["id"]}.html"{" aria-current=\"page\"" if p is piece else ""}><span class="rk-label rk-dim">{p["cat"]}</span><b>{p["id"]}</b><span class="rk-small rk-dim">{E(p["line"])}</span></a><rk-string quiet></rk-string></li>'
+        f'    <li><a href="{up}{p["id"]}.html" data-key="{int(p["cat"].split()[1])}"{" aria-current=\"page\"" if p is piece else ""}>{p["id"]}</a><rk-string quiet></rk-string></li>'
         for p in SHOWN)
     field = '<button class="fieldbtn" type="button" aria-label="Next colour"><rk-mark kind="rk"></rk-mark></button>'
     return f"""<nav class="bar" aria-label="site">
@@ -97,7 +85,7 @@ def bar(piece=None, up="", portfolio=False):
   <ul>
 {rows}
   </ul>
-  <div class="menu-foot">{field}{signature(up)}</div>
+  <div class="menu-foot">{field}<p class="rk-small rk-dim rk-sig" data-cat="{piece["cat"] if piece else "rk 001"}">Auckland</p></div>
 </div>"""
 
 
@@ -120,7 +108,7 @@ def piece_body(p):
 
 # The colour has to be set before the page paints, so these do not wait.
 def early(up=""):
-    return "\n".join([js("theme.js", up, ""), js("visit.js", up, ""), f'<script type="module" src="{up}{v("rk/start.js")}"></script>'])
+    return "\n".join([js("theme.js", up, ""), f'<script type="module" src="{up}{v("rk/start.js")}"></script>'])
 
 
 for p in SHOWN:
@@ -141,14 +129,7 @@ for p in SHOWN:
 </html>
 """)
 
-# ---------- the front page: it holds every widget's markup and writes in the one that opens ----------
-inline = lambda x: json.dumps(x, ensure_ascii=False).replace("</", "<\\/").replace("<!--", "<\\!--")
-ids = {p["id"] for p in SHOWN}
-rule = site["opening"]
-named = set(rule.values()) if isinstance(rule, dict) else {rule} - {"random", "daily"}
-if bad := (named | set(site["openers"])) - ids:
-    sys.exit(f"site.json opens with {', '.join(sorted(bad))}, which is not a widget on the site.")
-pages = {p["id"]: [piece_head(p), piece_body(p)] for p in SHOWN}
+# ---------- the front page: the opening widget, under the site's own title ----------
 write("index.html", f"""<!doctype html>
 <html lang="en" class="rk">
 <head>
@@ -161,21 +142,11 @@ write("index.html", f"""<!doctype html>
 <meta property="og:description" content="Musician, producer and DJ. Director of Music &amp; Education at Melodics. Based in Auckland.">
 <meta property="og:url" content="https://rodikirk.com/">
 {icons()}
-{css("rk/rk.css")}
+{piece_head(HOME)}
 {early()}
-<script>
-var PAGES = {inline(pages)};
-var OPEN = openWith({inline(rule)}, {inline(site["openers"])}, Object.keys(PAGES));
-document.write(PAGES[OPEN][0]);
-</script>
-<noscript>{css("bar.css")}{css("sub.css")}</noscript>
 </head>
 <body>
-<script>document.write(PAGES[OPEN][1]);</script>
-<noscript>{spine()}
-{bar()}
-<main><h1 class="rk-display">rodi kirk</h1><p class="rk-lead">Musician, producer and DJ. Director of Music &amp; Education at Melodics. Based in Auckland.</p></main></noscript>
-</body>
+{piece_body(HOME)}</body>
 </html>
 """)
 
@@ -239,14 +210,8 @@ write("portfolio/index.html", subpage(site["portfolio"]["title"], f"""<main id="
 <h1 class="rk-display">portfolio</h1>
 <nav class="rk-doors jump" aria-label="sections">{doors}</nav>
 {chr(10).join(section(s, d) for s, d in secs.items())}
-<footer><a class="rk-door" href="mailto:rodi@melodics.com">email</a>{signature("../")}</footer>
+<footer><a class="rk-door" href="mailto:rodi@melodics.com">email</a><p class="rk-small rk-dim rk-sig" data-cat="rk 001">Auckland</p></footer>
 </main>""", site["portfolio"]["description"], "https://rodikirk.com/portfolio/", "\n" + js("portfolio.js", "../"), portfolio=True))
-
-# The CV's place, for looking at the link before there is a CV. Only in a preview; never published.
-if PREVIEW and not site.get("cv"):
-    write("cv/index.html", subpage("CV · Rodi Kirk", '<main id="main">\n<h1 class="rk-display">cv</h1>\n<p class="rk-lead">The CV goes here.</p>\n</main>'))
-elif os.path.exists(P("cv", "index.html")) and "The CV goes here." in read("cv", "index.html"):
-    shutil.rmtree(P("cv"))
 
 
 # ---------- old addresses ----------
@@ -259,4 +224,4 @@ for s in secs:
 moved("sketches.html", "./", "https://rodikirk.com/")
 
 write("content.js", "// Generated by _build.py from content.json. Read by editor.html.\nwindow.SITE_CONTENT = " + json.dumps(content, indent=2, ensure_ascii=False) + ";\n")
-print(f"{len(SHOWN)} widgets, portfolio ({', '.join(secs)}), opening: {json.dumps(rule)}, cv: {CV or 'none, so no link'}")
+print(f"{len(SHOWN)} widgets, portfolio ({', '.join(secs)}), opening: {HOME['id']}")

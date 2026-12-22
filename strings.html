@@ -11,38 +11,37 @@
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="rk/rk.css?v=0.4.0">
-<link rel="stylesheet" href="bar.css?v=0576cc7f">
+<link rel="stylesheet" href="bar.css?v=93c136cf">
 <link rel="stylesheet" href="style.css?v=6e9b175f">
-<script src="bar.js?v=df66fde7" defer></script>
+<script src="bar.js?v=b7e91d4f" defer></script>
 <script src="p5.min.js?v=3af01ec8" defer></script>
 <script src="rk-sound/rk-sound.global.js?v=e0de51c1" defer></script>
 <script src="common.js?v=5cf53cdf" defer></script>
 <script src="strings.js?v=6d30bd93" defer></script>
 <script src="theme.js?v=631c77c9"></script>
-<script src="visit.js?v=dd28c200"></script>
 <script type="module" src="rk/start.js?v=0.4.0"></script>
 </head>
 <body>
 <rk-spine cat="rkw 001" name="strings"></rk-spine>
 <nav class="bar" aria-label="site">
   <button class="fieldbtn" type="button" aria-label="Next colour"><rk-mark kind="rk"></rk-mark></button>
-  <button class="bar-pick" type="button" popovertarget="set"><rk-symbol name="menu"></rk-symbol><span class="bar-what"><span class="rk-label">rkw 001</span><b>strings</b></span></button>
+  <button class="bar-pick" type="button" popovertarget="set"><rk-symbol name="menu"></rk-symbol><b>strings</b></button>
   <a class="rk-door bar-door" href="portfolio/">portfolio</a>
   <label class="sound"><span>sound</span><input type="checkbox" role="switch" class="rk-switch"></label>
   <rk-string quiet></rk-string>
 </nav>
 <div class="menu" id="set" popover aria-label="things to play">
   <ul>
-    <li><a href="strings.html" aria-current="page"><span class="rk-label rk-dim">rkw 001</span><b>strings</b><span class="rk-small rk-dim">strum the name</span></a><rk-string quiet></rk-string></li>
-    <li><a href="record.html"><span class="rk-label rk-dim">rkw 002</span><b>record</b><span class="rk-small rk-dim">scratch the loop</span></a><rk-string quiet></rk-string></li>
-    <li><a href="bounce.html"><span class="rk-label rk-dim">rkw 003</span><b>bounce</b><span class="rk-small rk-dim">throw the ball</span></a><rk-string quiet></rk-string></li>
-    <li><a href="keys.html"><span class="rk-label rk-dim">rkw 005</span><b>keys</b><span class="rk-small rk-dim">press any key</span></a><rk-string quiet></rk-string></li>
-    <li><a href="rings.html"><span class="rk-label rk-dim">rkw 006</span><b>rings</b><span class="rk-small rk-dim">flick a ring</span></a><rk-string quiet></rk-string></li>
-    <li><a href="ticker.html"><span class="rk-label rk-dim">rkw 007</span><b>ticker</b><span class="rk-small rk-dim">play the nz dollar</span></a><rk-string quiet></rk-string></li>
-    <li><a href="roll.html"><span class="rk-label rk-dim">rkw 008</span><b>roll</b><span class="rk-small rk-dim">steer two hands</span></a><rk-string quiet></rk-string></li>
-    <li><a href="cells.html"><span class="rk-label rk-dim">rkw 009</span><b>cells</b><span class="rk-small rk-dim">beads that live and die</span></a><rk-string quiet></rk-string></li>
+    <li><a href="strings.html" data-key="1" aria-current="page">strings</a><rk-string quiet></rk-string></li>
+    <li><a href="record.html" data-key="2">record</a><rk-string quiet></rk-string></li>
+    <li><a href="bounce.html" data-key="3">bounce</a><rk-string quiet></rk-string></li>
+    <li><a href="keys.html" data-key="5">keys</a><rk-string quiet></rk-string></li>
+    <li><a href="rings.html" data-key="6">rings</a><rk-string quiet></rk-string></li>
+    <li><a href="ticker.html" data-key="7">ticker</a><rk-string quiet></rk-string></li>
+    <li><a href="roll.html" data-key="8">roll</a><rk-string quiet></rk-string></li>
+    <li><a href="cells.html" data-key="9">cells</a><rk-string quiet></rk-string></li>
   </ul>
-  <div class="menu-foot"><button class="fieldbtn" type="button" aria-label="Next colour"><rk-mark kind="rk"></rk-mark></button><p class="rk-small rk-dim rk-sig" data-cat="rk 001">Auckland</p></div>
+  <div class="menu-foot"><button class="fieldbtn" type="button" aria-label="Next colour"><rk-mark kind="rk"></rk-mark></button><p class="rk-small rk-dim rk-sig" data-cat="rkw 001">Auckland</p></div>
 </div>
 <main class="home">
   <h1>Rodi Kirk</h1>

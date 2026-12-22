@@ -1,21 +1,19 @@
 {
-  "_note": "The one list the site is built from. Change it, run python3 _build.py, commit. 'opening' says which widget the front page opens with: an id (\"rings\"), \"random\" (never the same one twice running), \"daily\" (one a day, the same for everybody) or hours of the visitor's own day ({\"5\": \"strings\", \"18\": \"rings\"}). 'openers' are the ones random and daily choose from. Try any of them without changing this: /?open=random, /?open=daily, /?open=cells.",
+  "_note": "The one list the site is built from. Change it, run python3 _build.py, commit. 'opening' is the widget on the front page. 'named' means the widget spells out rodi kirk itself, so the bar does not.",
   "opening": "rings",
-  "openers": ["strings", "rings", "ticker", "roll", "cells"],
   "pieces": [
-    { "id": "strings", "cat": "rkw 001", "line": "strum the name", "named": true, "p5": true, "description": "Rodi Kirk's name on four tuned strings. Strum it." },
-    { "id": "record", "cat": "rkw 002", "line": "scratch the loop", "named": true, "p5": true, "description": "A record whose groove is a sentence. Spin it to scratch the loop." },
-    { "id": "bounce", "cat": "rkw 003", "line": "throw the ball", "named": true, "p5": true, "description": "A drum machine you throw: every wall the ball hits plays a sound, in time." },
-    { "id": "orbits", "cat": "rkw 004", "line": "", "off": true },
-    { "id": "keys", "cat": "rkw 005", "line": "press any key", "named": true, "p5": true, "description": "Every key is a sound and a shape." },
-    { "id": "rings", "cat": "rkw 006", "line": "flick a ring", "named": true, "p5": true, "description": "Four rings that spell a name. Flick one and its ball plays the letters." },
-    { "id": "ticker", "cat": "rkw 007", "line": "play the nz dollar", "scripts": ["ticker-rates.js"], "styles": ["ticker.css"], "description": "Play the New Zealand dollar: a year of exchange rates as a string, stepped through as an arpeggio." },
-    { "id": "roll", "cat": "rkw 008", "line": "steer two hands", "p5": true, "scripts": ["roll-music.js", "roll-sounds.js"], "styles": ["roll.css"], "description": "Two hands play a piece that never ends, on a piano roll made of strings." },
-    { "id": "cells", "cat": "rkw 009", "line": "beads that live and die", "named": true, "p5": true, "styles": ["cells.css"], "description": "The Game of Life as a sequencer: beads on strings are born, live and die, and every birth plays a note." }
+    { "id": "strings", "cat": "rkw 001", "named": true, "p5": true, "description": "Rodi Kirk's name on four tuned strings. Strum it." },
+    { "id": "record", "cat": "rkw 002", "named": true, "p5": true, "description": "A record whose groove is a sentence. Spin it to scratch the loop." },
+    { "id": "bounce", "cat": "rkw 003", "named": true, "p5": true, "description": "A drum machine you throw: every wall the ball hits plays a sound, in time." },
+    { "id": "orbits", "cat": "rkw 004", "off": true },
+    { "id": "keys", "cat": "rkw 005", "named": true, "p5": true, "description": "Every key is a sound and a shape." },
+    { "id": "rings", "cat": "rkw 006", "named": true, "p5": true, "description": "Four rings that spell a name. Flick one and its ball plays the letters." },
+    { "id": "ticker", "cat": "rkw 007", "scripts": ["ticker-rates.js"], "styles": ["ticker.css"], "description": "Play the New Zealand dollar: a year of exchange rates as a string, stepped through as an arpeggio." },
+    { "id": "roll", "cat": "rkw 008", "p5": true, "scripts": ["roll-music.js", "roll-sounds.js"], "styles": ["roll.css"], "description": "Two hands play a piece that never ends, on a piano roll made of strings." },
+    { "id": "cells", "cat": "rkw 009", "named": true, "p5": true, "styles": ["cells.css"], "description": "The Game of Life as a sequencer: beads on strings are born, live and die, and every birth plays a note." }
   ],
   "portfolio": {
     "title": "Portfolio · Rodi Kirk",
     "description": "Rodi Kirk's work in music, education and design: records, remixes and film scores, Melodics, and tools and sketches for the web."
-  },
-  "cv": ""
+  }
 }
