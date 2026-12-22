@@ -1,20 +1,26 @@
 /* ticker: layout only. Colour, type and parts come from rk-design (rk/rk.css). */
-.tk { position: fixed; inset: var(--bar) 0 0 var(--rk-spine); display: grid; grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr); padding: var(--rk-space-3) var(--rk-space-5) var(--rk-space-4); }
+.tk { --tk-axis: 3.75rem; position: fixed; inset: var(--bar) 0 0 var(--rk-spine); display: grid; grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr); padding: var(--rk-space-3) var(--rk-space-5) var(--rk-space-4); }
 
 .tk-icon { width: var(--rk-hit); height: var(--rk-hit); display: grid; place-items: center; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; flex: none; -webkit-tap-highlight-color: transparent; }
 .tk-icon:active { background: var(--rk-wash); }
 
-/* Which currency on the left, what it costs on the right. */
-.tk-head { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; align-items: center; column-gap: var(--rk-space-5); }
-.tk-pick { display: flex; align-items: center; gap: var(--rk-space-1); min-height: 4rem; }
-.tk-pick h1 { margin: 0; min-width: 3.1ch; text-align: center; line-height: 1; }
-.tk-name { margin: 0; padding-left: var(--rk-space-3); }
-.tk-price { grid-column: 2; grid-row: 1 / span 2; display: grid; justify-items: end; gap: var(--rk-space-1); }
-.tk-rate { font-family: var(--rk-font-name); font-size: var(--rk-readout-size); font-weight: 500; line-height: 1; letter-spacing: -0.01em; font-variant-numeric: tabular-nums lining-nums; }
+/* What the line measures, over its axis. Press it and the arrows for the other currencies come out beside it. */
+.tk-head { display: flex; align-items: center; gap: var(--rk-space-2); min-height: var(--rk-hit); padding-left: var(--rk-space-3); }
+.tk-unit { min-height: var(--rk-hit); min-width: 6.5rem; padding: 0; border: 0; background: none; color: var(--rk-dim); text-align: left; white-space: nowrap; cursor: pointer; flex: none; -webkit-tap-highlight-color: transparent; }
+.tk-unit span { text-decoration: underline; text-underline-offset: 0.3em; text-decoration-thickness: var(--rk-stroke); }
+.tk-unit[aria-expanded="true"] { color: var(--rk-ink); }
+@media (hover: hover) { .tk-unit:hover { color: var(--rk-ink); } }
+.tk-pick { display: flex; align-items: center; min-width: 0; }
+.tk-pick[hidden] { display: none; }
+.tk-name { padding-left: var(--rk-space-2); line-height: 1.2; }
 
+/* The highest and lowest price sit level with the top and bottom of the line (20px in, as PAD in ticker.js). */
 .tk-graph { position: relative; min-height: 0; cursor: pointer; touch-action: none; }
-.tk-graph canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.tk-dates { display: flex; justify-content: space-between; padding: 0 var(--rk-space-3) var(--rk-space-2); }
+.tk-plot { position: absolute; inset: 0 0 0 var(--tk-axis); }
+.tk-plot canvas { width: 100%; height: 100%; display: block; }
+.tk-high, .tk-low { position: absolute; left: var(--rk-space-3); font-variant-numeric: tabular-nums lining-nums; pointer-events: none; }
+.tk-high { top: 20px; transform: translateY(-50%); } .tk-low { bottom: 20px; transform: translateY(50%); }
+.tk-dates { display: flex; justify-content: space-between; padding: 0 var(--rk-space-3) var(--rk-space-2) calc(var(--tk-axis) + var(--rk-space-3)); }
 
 .tk-controls { display: flex; align-items: center; gap: var(--rk-space-3) var(--rk-space-5); }
 .tk-ranges { flex-wrap: nowrap; margin-right: auto; padding-left: var(--rk-space-3); }
@@ -40,30 +46,20 @@
 /* Phone: one thing per line, thumbs at the bottom. */
 @media (max-width: 720px) {
   .tk { left: 0; padding: var(--rk-space-2) var(--rk-space-4) var(--rk-space-3); }
-  .tk-head { column-gap: var(--rk-space-3); row-gap: var(--rk-space-1); }
-  .tk-pick { grid-column: 1 / -1; min-height: var(--rk-hit); }
-  .tk-name { padding-left: 0; align-self: end; }
-  .tk-price { grid-row: 2; grid-template-columns: auto auto; align-items: baseline; column-gap: var(--rk-space-2); }
-  .tk-price .rk-label { display: none; }
-  .tk-rate { font-size: var(--rk-heading-size); }
-  .tk-dates { padding: 0 0 var(--rk-space-1); }
+  .tk { --tk-axis: 2.5rem; }
+  .tk-head { padding-left: 0; }
+  .tk-high, .tk-low { left: 0; }
+  .tk-dates { padding: 0 var(--rk-space-2) var(--rk-space-1) calc(var(--tk-axis) + var(--rk-space-3)); }
   .tk-controls { grid-template-columns: minmax(0, 1fr) max-content; column-gap: var(--rk-space-3); }
   .tk-ranges { grid-column: 1 / -1; justify-content: space-between; gap: 0; margin: 0; padding: 0; }
   .tk-tune { justify-self: end; }
   .tk-sound { grid-column: 2; padding: 0 var(--rk-space-4); }
   .tk-play { min-width: 0; }
 }
-@media (max-width: 400px) { .tk-when { display: none; } }
+@media (max-width: 400px) { .tk-head { gap: 0; } .tk-unit { min-width: 5.75rem; } .tk-name { padding-left: 0; } }
 /* A phone on its side: everything in one line above and one below. */
 @media (max-height: 480px) and (min-width: 560px) {
   .tk { padding-top: var(--rk-space-1); padding-bottom: var(--rk-space-2); }
-  .tk-head { grid-template-columns: auto 1fr auto; }
-  .tk-pick { grid-column: 1; min-height: var(--rk-hit); padding-left: 0; }
-  .tk-pick h1 { font-size: var(--rk-title-size); }
-  .tk-name { grid-column: 2; padding: 0; align-self: center; }
-  .tk-price { grid-column: 3; grid-row: 1; grid-template-columns: auto auto; align-items: baseline; column-gap: var(--rk-space-3); }
-  .tk-price .rk-label { display: none; }
-  .tk-rate { font-size: var(--rk-heading-size); }
   .tk-dates { padding-bottom: 0; }
   .tk-controls { display: flex; gap: var(--rk-space-3); }
   .tk-ranges { gap: var(--rk-space-4); margin-right: auto; }
@@ -80,9 +76,7 @@
   .tk-controls .tk-play { min-width: calc(var(--rk-hit) + var(--rk-space-3)); padding: 0; }
   .tk-controls .tk-sound { padding: 0 var(--rk-space-2); }
 }
-/* The smallest: new sound takes the place of the currency's long name in the top line. */
+/* The smallest: new sound takes the far end of the top line. */
 @media (max-height: 480px) and (min-width: 560px) and (max-width: 640px) {
-  .tk-name { visibility: hidden; white-space: nowrap; overflow: hidden; }
-  .tk-when { display: none; }
-  .tk-controls .tk-sound { position: absolute; grid-area: auto; top: var(--rk-space-1); left: 15rem; }
+  .tk-controls .tk-sound { position: absolute; grid-area: auto; top: var(--rk-space-1); right: var(--rk-space-4); }
 }

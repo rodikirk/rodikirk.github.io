@@ -1,19 +1,15 @@
 <main class="tk">
-  <header class="tk-head">
-    <div class="tk-pick">
+  <header class="tk-head" id="head">
+    <h1 class="rk-hide">ticker</h1>
+    <button class="tk-unit rk-label" id="unit" type="button" aria-expanded="false" aria-controls="pick">1 nzd in <span id="code">usd</span></button>
+    <div class="tk-pick" id="pick" hidden>
       <button class="tk-icon" id="prev" type="button" aria-label="Previous currency"><rk-symbol name="arrow-left"></rk-symbol></button>
-      <h1 class="rk-display" id="code">usd</h1>
       <button class="tk-icon" id="next" type="button" aria-label="Next currency"><rk-symbol name="arrow-right"></rk-symbol></button>
-    </div>
-    <p class="tk-name rk-body rk-dim" id="name">US dollar</p>
-    <div class="tk-price">
-      <span class="rk-label rk-dim">1 nzd buys</span>
-      <span class="tk-rate" id="rate"></span>
-      <span class="rk-figure rk-dim"><span id="change"></span><span class="tk-when"> on the day</span></span>
+      <span class="tk-name rk-small rk-dim" id="name">US dollar</span>
     </div>
   </header>
 
-  <div class="tk-graph" id="graph" role="img"><canvas id="canvas" aria-hidden="true"></canvas></div>
+  <div class="tk-graph" id="graph" role="img"><div class="tk-plot" id="plot"><canvas id="canvas" aria-hidden="true"></canvas></div><span class="tk-high rk-label rk-dim" id="high"></span><span class="tk-low rk-label rk-dim" id="low"></span></div>
   <div class="tk-dates rk-label rk-dim"><span id="from"></span><span id="to"></span></div>
 
   <div class="tk-controls">
@@ -36,5 +32,5 @@
   <div class="tk-field"><span class="rk-label rk-dim" id="scale-label">scale</span><div class="rk-doors" id="scales" role="radiogroup" aria-labelledby="scale-label"></div></div>
   <div class="rk-row"><span class="rk-label rk-dim">octaves</span><div class="rk-number" role="group" aria-label="Octaves"><button type="button" id="oct-less" aria-label="Fewer octaves"><rk-symbol name="minus"></rk-symbol></button><output id="octaves"></output><button type="button" id="oct-more" aria-label="More octaves"><rk-symbol name="add"></rk-symbol></button></div></div>
   <div class="rk-row"><span class="rk-label rk-dim">beads</span><div class="rk-number" role="group" aria-label="Beads"><button type="button" id="bead-less" aria-label="Fewer beads"><rk-symbol name="minus"></rk-symbol></button><output id="beads"></output><button type="button" id="bead-more" aria-label="More beads"><rk-symbol name="add"></rk-symbol></button></div></div>
-  <p class="rk-small rk-dim tk-credit">Rates from the European Central Bank, by way of <a href="https://frankfurter.dev">frankfurter.dev</a>. After <a href="https://github.com/marksheeler/arp_index">The Arp Index</a> by Mark Wheeler, a script for the norns.</p>
+  <p class="rk-small rk-dim tk-credit">Rates from the European Central Bank, by way of <a href="https://frankfurter.dev">frankfurter.dev</a>. After <a href="https://github.com/markwheeler/arp_index">The Arp Index</a> by Mark Wheeler, a script for the norns.</p>
 </dialog>

@@ -140,13 +140,13 @@ function tick() {
 setInterval(tick, 25);
 
 // ---------- the string ----------
-const canvas = $("canvas"), g2 = canvas.getContext("2d"), box = $("graph");
+const canvas = $("canvas"), g2 = canvas.getContext("2d"), box = $("graph"), plot = $("plot");
 let W = 0, H = 0; const PAD = 20;
 const base = new Float32Array(N).fill(0.5), u = new Float32Array(N), v = new Float32Array(N);   // resting height (0 to 1), and how far it is off it in pixels
 const beads = BEADS.map(() => ({ i: 0, x: null, h: 0.5 }));
 const xOf = (p) => PAD + p * (W - 2 * PAD), yOf = (h) => H - PAD - h * (H - 2 * PAD);
 const stepX = (i) => xOf(i / (st.steps - 1));
-new ResizeObserver(() => { W = box.clientWidth; H = box.clientHeight; const q = Math.min(3, devicePixelRatio || 1); canvas.width = W * q; canvas.height = H * q; g2.setTransform(q, 0, 0, q, 0, 0); }).observe(box);
+new ResizeObserver(() => { W = plot.clientWidth; H = plot.clientHeight; const q = Math.min(3, devicePixelRatio || 1); canvas.width = W * q; canvas.height = H * q; g2.setTransform(q, 0, 0, q, 0, 0); }).observe(plot);
 function pluck(p, amp) { if (calm.matches) return; const c = p * (N - 1); for (let j = 1; j < N - 1; j++) v[j] += amp * Math.exp(-(((j - c) / 7) ** 2)); }
 
 let lastDraw = 0;
@@ -214,20 +214,21 @@ box.addEventListener("pointerup", lift); box.addEventListener("pointercancel", l
 // ---------- controls ----------
 const fmt = (n, dp) => n.toLocaleString("en-NZ", { minimumFractionDigits: dp, maximumFractionDigits: dp });
 const day = (s) => new Date(s + "T00:00:00Z").toLocaleDateString("en-NZ", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const latest = () => data.rates[st.code][data.days.length - 1];
+const places = () => clamp(3 - Math.floor(Math.log10(latest())), 0, 5);   // four figures, whatever the currency
 function refresh() {
   slice(); cutNotes();
-  const all = data.rates[st.code], now = all[all.length - 1], dp = clamp(3 - Math.floor(Math.log10(now)), 0, 5), diff = now - all[all.length - 2], shown = fmt(Math.abs(diff), dp);
+  const dp = places();
   $("code").textContent = st.code.toLowerCase(); $("name").textContent = NAMES[st.code] || st.code;
-  $("rate").textContent = fmt(now, dp);
-  $("change").textContent = +shown.replace(/,/g, "") ? (diff > 0 ? "+" : "−") + shown : "±0";
+  $("high").textContent = fmt(view.hi, dp); $("low").textContent = fmt(view.lo, dp);
   $("from").textContent = day(view.from); $("to").textContent = day(view.to);
   $("steps").textContent = st.steps;
-  box.setAttribute("aria-label", `What 1 New Zealand dollar buys in ${NAMES[st.code] || st.code}, ${day(view.from)} to ${day(view.to)}: from ${fmt(view.prices[0], dp)} to ${fmt(now, dp)}, lowest ${fmt(view.lo, dp)}, highest ${fmt(view.hi, dp)}. Played as ${st.steps} notes.`);
+  box.setAttribute("aria-label", `What 1 New Zealand dollar buys in ${NAMES[st.code] || st.code}, ${day(view.from)} to ${day(view.to)}: from ${fmt(view.prices[0], dp)} to ${fmt(latest(), dp)}, lowest ${fmt(view.lo, dp)}, highest ${fmt(view.hi, dp)}. Played as ${st.steps} notes.`);
 }
 function showPlay() { const b = $("play"); b.querySelector("rk-symbol").setAttribute("name", st.playing ? "pause" : "play"); b.querySelector("span").textContent = st.playing ? "pause" : "play"; }
 function go(by) {   // a currency has its own sound; the page steps to the next colour with it, and back again
   touched = true; st.code = codes[(codes.indexOf(st.code) + by + codes.length) % codes.length]; setTheme(themeIndex + by); refresh(); ready(st.code);
-  $("say").textContent = `${NAMES[st.code] || st.code}. 1 New Zealand dollar buys ${$("rate").textContent}.`;
+  $("say").textContent = `${NAMES[st.code] || st.code}. 1 New Zealand dollar buys ${fmt(latest(), places())}.`;
   if (!st.playing) touch(0, 0.6);
 }
 function setSteps(n) { n = clamp(n, 2, 32); if (n === st.steps) return; st.steps = n; at.forEach((a, k) => (at[k] = a % n)); refresh(); }
@@ -252,6 +253,11 @@ const scaleNames = Object.keys(SCALES);
 doors($("scales"), scaleNames, () => scaleNames.indexOf(st.scale), (i) => { st.scale = scaleNames[i]; refresh(); });
 number("oct-less", "octaves", "oct-more", "octaves", 1, 3, refresh);
 number("bead-less", "beads", "bead-more", "beads", 1, BEADS.length, () => { for (let k = st.beads; k < BEADS.length; k++) { at[k] = -1; beads[k].x = null; beads[k].i = 0; } });
+// The other currencies stay out of the way until the unit is pressed; a press anywhere else, or escape, puts them back.
+const unit = $("unit"), pick = $("pick");
+function showPick(on) { if (!on && pick.contains(document.activeElement)) unit.focus({ preventScroll: true }); pick.hidden = !on; unit.setAttribute("aria-expanded", on); }
+unit.addEventListener("click", () => showPick(pick.hidden));
+document.addEventListener("pointerdown", (e) => { if (!pick.hidden && !$("head").contains(e.target)) showPick(false); });
 $("prev").addEventListener("click", () => go(-1)); $("next").addEventListener("click", () => go(1));
 $("fewer").addEventListener("click", () => setSteps(st.steps - 1)); $("more").addEventListener("click", () => setSteps(st.steps + 1));
 $("reroll").addEventListener("click", reroll);
@@ -267,6 +273,7 @@ window.addEventListener("keydown", (e) => {
   if (sheet.open || e.metaKey || e.ctrlKey || e.altKey) return;
   const onButton = e.target.closest && e.target.closest("button, a, input");
   if (e.key === " " && !onButton) { e.preventDefault(); if (!e.repeat) $("play").click(); }
+  else if (e.key === "Escape") showPick(false);
   else if (e.key === "ArrowLeft") go(-1); else if (e.key === "ArrowRight") go(1);
   else if (e.key === "ArrowUp") { e.preventDefault(); setSteps(st.steps + 1); } else if (e.key === "ArrowDown") { e.preventDefault(); setSteps(st.steps - 1); }
   else if (e.key === "n" && !e.repeat) reroll();
