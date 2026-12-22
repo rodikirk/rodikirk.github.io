@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="bar.css?v=497d1e0c">
 <link rel="stylesheet" href="style.css?v=e3290bd2">
 <link rel="stylesheet" href="scale-picker.css?v=0c9ee904">
-<link rel="stylesheet" href="rings.css?v=acb2cd8e">
+<link rel="stylesheet" href="rings.css?v=4fce306b">
 <link rel="stylesheet" href="phone.css?v=58c4b05f">
 <script src="bar.js?v=db359a15" defer></script>
 <script src="p5.min.js?v=3af01ec8" defer></script>
@@ -26,7 +26,7 @@
 <script src="common.js?v=59ec8e30" defer></script>
 <script src="scales.js?v=ea30659b" defer></script>
 <script src="scale-picker.js?v=fd43e07f" defer></script>
-<script src="rings.js?v=f8802311" defer></script>
+<script src="rings.js?v=6ba8c025" defer></script>
 <script src="theme.js?v=6ee9d39c"></script>
 <script type="module" src="rk/start.js?v=0.4.0"></script>
 </head>
@@ -55,9 +55,10 @@
   <div class="menu-foot"><button class="fieldbtn" type="button" aria-label="Next colour"><rk-mark kind="rk"></rk-mark></button><a class="rk-door menu-door" href="portfolio/">portfolio</a></div>
 </div>
 <h1 class="sr-only">Rodi Kirk</h1>
+<input id="word" type="text" tabindex="-1" aria-label="your own words for the rings, up to 16 characters" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done">
 <div class="tray">
   <button class="rk-small rk-dim" type="button" id="who"></button>
-  <label class="word"><span class="rk-small rk-dim" id="type" aria-hidden="true">type</span><input id="word" type="text" aria-label="type your own words for the rings, up to 16 characters" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>
+  <button class="word rk-small rk-dim" type="button" id="type" aria-description="Type your own words onto the rings, up to 16 characters.">type</button>
 </div>
 </body>
 </html>

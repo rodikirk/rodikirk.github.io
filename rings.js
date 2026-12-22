@@ -128,6 +128,8 @@ function setup() {
   tune(picker.scale.scale);
   field();
   layout(true);
+  // An iPhone can change the size of the page without saying so, as when it opens while another page's keyboard is going down.
+  if (window.ResizeObserver) new ResizeObserver(() => { if (document.activeElement !== wordEl && (width !== innerWidth || height !== innerHeight)) windowResized(); else layout(); }).observe(document.documentElement);
   setTimeout(() => !engaged && hint(false), 900);
   setTimeout(() => !engaged && hint(false), 9000);
 }
@@ -147,11 +149,15 @@ function layout(jump) {
   tray.style.transform = "";
   let top = barH, low = tray.getBoundingClientRect(), bottom = height;
   if (typing && view) { const lift = Math.max(0, low.bottom + 8 - view.offsetTop - view.height); if (lift > 0) { tray.style.transform = `translateY(${-lift}px)`; top = Math.max(barH, view.offsetTop); low = tray.getBoundingClientRect(); } }
+  // On its side a phone has only a strip left. Then the bar and the tray go while you type, and the letters stand in the strip, large enough to read.
+  const strait = typing && !!view && low.top - top < 120 && view.height < height - 80;
+  document.documentElement.classList.toggle("strait", strait);
   // The tray's two ends stand in the corners. Where the window is too narrow for the rings to pass between them, the rings stay above.
   const full = Math.min(width, bottom - top), mid = (top + bottom) / 2;
   const hit = [...tray.children].some((e) => { if (e.matches(".picker")) return false; const b = e.getBoundingClientRect(), dx = Math.max(0, b.left - width / 2, width / 2 - b.right), dy = Math.max(0, b.top - mid); return Math.hypot(dx, dy) < full * 0.47; });
   if (tray.style.transform || hit || low.top - top >= width) bottom = low.top;   // or where there is room to spare, as on a phone held upright
   to.x = width / 2; to.y = (top + bottom) / 2; to.s = Math.max(90, Math.min(width, bottom - top));
+  if (strait) { to.y = view.offsetTop + view.height / 2; to.s = Math.min(width * 0.9, 460); }
   if (jump || calm) Object.assign(at, to);
   // A letter too wide for its place (an m on the eighth ring) is drawn smaller.
   drawingContext.font = FONT(100);
@@ -163,8 +169,9 @@ let awake = 0;
 function wake() { awake = now() + 4; }   // long enough for the creature to stop shaking
 
 // --- typing ---
-// The rings are the field: what you type is written there and nowhere else. The real one lies unseen over the word "type",
-// empty each time you come to it, so the first letter starts new words. Leave without typing and the old words stay.
+// The rings are the field: what you type is written there and nowhere else. The real one is empty each time you come to it,
+// so the first letter starts new words. Leave without typing and the old words stay. It lies unseen under the bar, at the top:
+// an iPhone pushes the whole page up to show the field you are in, and one at the bottom, by its button, sent the rings off the screen.
 const wordEl = document.getElementById("word"), typeEl = document.getElementById("type");
 function field() {
   let before = "";
@@ -175,6 +182,9 @@ function field() {
     engaged = true; say(); spell(wordEl.value);   // emptied, it says rodi kirk again
   };
   wordEl.addEventListener("input", typed); wordEl.addEventListener("compositionend", typed);
+  // The button takes you to the field, and pressed again takes you out. The press itself must not move the focus first.
+  typeEl.addEventListener("mousedown", (e) => e.preventDefault());
+  typeEl.addEventListener("click", () => { if (document.activeElement === wordEl) wordEl.blur(); else wordEl.focus({ preventScroll: true }); });
   wordEl.addEventListener("focus", () => { before = said; layout(); });
   wordEl.addEventListener("keydown", (e) => {
     if (e.isComposing) return;

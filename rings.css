@@ -6,16 +6,19 @@ canvas { position: fixed; left: 0; top: 0; }
 .tray .who { position: relative; left: auto; top: auto; flex: none; }
 .picker { --foot: calc(var(--rk-hit) + var(--rk-space-6)); inset: auto auto var(--foot) calc(var(--rk-spine) + var(--rk-space-3)); max-height: calc(100dvh - var(--foot) - var(--bar) - var(--rk-space-2)); }
 
-/* One word, the same as the scale across from it. The field lies over it, unseen: the rings show what is typed. */
-.word { position: relative; flex: none; display: flex; align-items: center; justify-content: flex-end; min-width: var(--rk-hit); min-height: var(--rk-hit); cursor: text; touch-action: manipulation; }
-/* The page cannot be selected, and in Safari a field that takes that from the page cannot be typed in. Never under 16 px, or an iPhone zooms in on it. */
-.word input { position: absolute; inset: 0; box-sizing: border-box; width: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: transparent; caret-color: transparent; font-size: var(--rk-lead-size); cursor: inherit; -webkit-appearance: none; appearance: none; -webkit-user-select: text; user-select: text; }
-.word input::selection { background: transparent; color: transparent; }
+/* One word, the same as the scale across from it. */
+.word { position: relative; flex: none; min-width: var(--rk-hit); min-height: var(--rk-hit); padding: 0; border: 0; background: none; text-align: right; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
 /* While you type, the word stands on a string, as anything chosen does. */
-.rk .word input:focus-visible { outline: none; }
 .word::after { content: ""; position: absolute; left: 0; right: 0; bottom: 7px; height: var(--rk-stroke-strong); background: var(--rk-ink); transform: scaleX(0); transform-origin: right; transition: transform var(--rk-t-sixteenth) var(--rk-ease-pluck); }
-.word:focus-within::after { transform: scaleX(1); }
-.word:focus-within span { color: var(--rk-ink); }
+#word:focus ~ .tray .word { color: var(--rk-ink); }
+#word:focus ~ .tray .word::after { transform: scaleX(1); }
+/* The field itself is not seen: the rings show what is typed. Why it is at the top: rings.js. The page cannot be selected, and in
+   Safari a field that takes that from the page cannot be typed in. Never under 16 px, or an iPhone zooms in on it. */
+#word { position: fixed; z-index: -1; left: var(--rk-space-5); right: var(--rk-space-5); top: calc(var(--bar) + var(--rk-space-2)); height: var(--rk-hit); margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: transparent; caret-color: transparent; font-size: var(--rk-lead-size); pointer-events: none; -webkit-appearance: none; appearance: none; -webkit-user-select: text; user-select: text; }
+.rk #word:focus-visible { outline: none; }
+
+/* A phone on its side with its keyboard up: only the letters fit. See layout() in rings.js. */
+.strait .bar, .strait .tray, .strait rk-spine { visibility: hidden; }
 
 @media (max-width: 720px) { .tray { left: var(--rk-space-3); right: var(--rk-space-4); } }
 @media (orientation: landscape) and (max-height: 480px) { .tray { bottom: var(--rk-space-1); } }
