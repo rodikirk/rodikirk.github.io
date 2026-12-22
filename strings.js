@@ -43,13 +43,12 @@ function strumAll() {
   for (let i = COUNT - 1; i >= 0; i--) setTimeout(() => mine === strumming && pluck(strings[i], 0.3, 26, 1, 0.62), (COUNT - 1 - i) * 75);
 }
 const who = document.getElementById("who"), picker = document.getElementById("picker");
-const KIN = { europe: "europe", africa: "africa", asia: "asia", americas: "america", modular: "modular" };
 function choose(m) { tune(m, m.home); strumAll(); }
 function turn(by) { const all = T.MODES; choose(all[(all.indexOf(mode) + by + all.length) % all.length]); if (picker.contains(document.activeElement)) picker.querySelector('[aria-checked="true"]').focus(); }
 function controls() {
   // The picker is a native popover, opened by the creature: a tap outside or Escape closes it. It stays open while you try
   // one scale after another.
-  picker.innerHTML = Object.entries(KIN).map(([k, name]) => `<div class="kin" role="group" aria-label="${name}"><span class="rk-label rk-dim">${name}</span><div class="kinds">${T.MODES.filter((m) => m.kin === k).map((m) => `<button type="button" role="radio" data-name="${m.name}"><canvas aria-hidden="true"></canvas>${m.name}</button>`).join("")}</div></div>`).join("");
+  picker.innerHTML = T.MODES.map((m) => `<button type="button" role="radio" data-name="${m.name}"><canvas aria-hidden="true"></canvas>${m.name}</button>`).join("");
   picker.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) choose(T.MODES.find((m) => m.name === b.dataset.name)); });
   picker.addEventListener("beforetoggle", (e) => { if (e.newState === "open") portraits(); });
   picker.addEventListener("toggle", (e) => { if (e.newState === "open") picker.querySelector('[aria-checked="true"]').scrollIntoView({ block: "nearest" }); });
