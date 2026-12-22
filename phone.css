@@ -26,7 +26,7 @@ button, a, label, [role="radio"] { -webkit-tap-highlight-color: transparent; }
 
 /* The scales: a strip along the bottom, so what you are choosing for stays in sight. It goes on to the right. */
 @media (max-width: 720px), (max-height: 480px) {
-  .picker { --col: 5.15rem; --size: 68px; inset: auto 0 0 0; width: auto; max-width: none; max-height: none; padding: var(--rk-space-4) var(--rk-space-3) var(--rk-space-2); border-width: var(--rk-stroke-strong) 0 0; overflow: auto hidden; touch-action: pan-x; scrollbar-width: none; }
+  .picker { --col: 5.15rem; --size: 68px; inset: auto 0 0 0; width: auto; height: auto; max-width: none; max-height: none; padding: var(--rk-space-4) var(--rk-space-3) var(--rk-space-2); border-width: var(--rk-stroke-strong) 0 0; overflow: auto hidden; touch-action: pan-x; scrollbar-width: none; }
   .picker:popover-open { grid-template: repeat(2, auto) / none; grid-auto-flow: column; grid-auto-columns: var(--col); }
   .picker::-webkit-scrollbar { display: none; }
 }
