@@ -21,6 +21,7 @@ bar.css / bar.js      the bar along the top of every page, and the menu that dro
 common.js             for widgets: the sound engine, the sound switch, barH
 scales.js             the sixteen scales the widgets share, and how to climb them
 scale-picker.js/.css  the creature that is the scale, and the pop-up to choose another (every widget in the menu but in c)
+accents.js            how hard each step is leant on: accents from an evolving polymeter (cells and ticker)
 phone.css             what every widget does on a phone. Loaded last
 theme.js              the field of colour: reads colours from rk.css; theme(), nextTheme()
 style.css             layout shared by the widgets

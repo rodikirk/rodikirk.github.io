@@ -18,8 +18,9 @@ const NAMES = {
 const RANGES = [["week", 0, 7], ["month", 1, 0], ["3 months", 3, 0], ["year", 12, 0]];   // name, months back, days back
 const ROOT = 62;                         // D4
 // The beads. Each walks the same line: `every` is how many sixteenths it waits between steps, so they drift
-// against each other the way the rings do. The first is the tune, the second a slow one an octave down.
-const BEADS = [{ every: 1, oct: 0, vel: 0.62 }, { every: 4, oct: -1, vel: 0.6 }, { every: 3, oct: 1, vel: 0.36 }, { every: 2, oct: 0, up: 2, vel: 0.4 }];
+// against each other the way the rings do. The first is the tune, the second a slow one an octave down. `loud` is how
+// softly and how hard each can play.
+const BEADS = [{ every: 1, oct: 0, loud: [0.3, 1] }, { every: 4, oct: -1, loud: [0.46, 0.86] }, { every: 3, oct: 1, loud: [0.18, 0.62] }, { every: 2, oct: 0, up: 2, loud: [0.18, 0.66] }];
 const LOOKAHEAD = 0.12, STRIP = 1, N = 200;   // seconds planned ahead; the arpeggio's strip; points along the string
 const $ = (id) => document.getElementById(id);
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -43,7 +44,9 @@ const heightOf = (price) => (view.hi > view.lo ? (price - view.lo) / (view.hi - 
 
 function cutNotes() {
   const top = st.scale.length * st.octaves;   // the root at the bottom, the root again at the top
-  notes = Array.from({ length: st.steps }, (_, i) => { const deg = Math.round(heightOf(priceAt(i / (st.steps - 1))) * top); return { deg, h: deg / top, glow: 0 }; });
+  const price = (i) => heightOf(priceAt(i / (st.steps - 1))), moved = (i) => (i ? Math.abs(price(i) - price(i - 1)) : 0);
+  const most = Math.max(1e-6, ...Array.from({ length: st.steps }, (_, i) => moved(i)));   // the biggest move from one step to the next
+  notes = Array.from({ length: st.steps }, (_, i) => { const deg = Math.round(price(i) * top); return { deg, h: deg / top, glow: 0, move: moved(i) / most }; });
 }
 const pitchOf = (deg, bead) => ROOT + 12 * bead.oct + Scales.pitch(st.scale, deg + (bead.up || 0));
 // The page carries a year of rates. Ask only for the days since; if that fails, the date under the line still says how old they are.
@@ -102,9 +105,10 @@ function sound() {
   }
   return rk;
 }
+// A hard note rings on into the next, a soft one is let go early.
 function play(i, bead, vel, when) {
   const rk = sound(); if (!rk) return;
-  rk.note({ strip: STRIP, instrument: ready(st.code), pitch: pitchOf(notes[i].deg, bead), velocity: vel, duration: sixteenth() * 0.9 * Math.min(3, bead.every), pan: (i / (st.steps - 1) - 0.5) * 0.8, when });
+  rk.note({ strip: STRIP, instrument: ready(st.code), pitch: pitchOf(notes[i].deg, bead), velocity: vel, duration: sixteenth() * (0.45 + 0.75 * vel) * Math.min(3, bead.every), pan: (i / (st.steps - 1) - 0.5) * 0.8, when });
 }
 
 // ---------- the clock ----------
@@ -113,7 +117,12 @@ const wall = () => performance.now() / 1000;
 const clock = () => (Audio.running ? Audio.ctx.currentTime : wall());
 let pulse = 0, nextAt = 0, onAudio = false, waitUntil = 0, due = [];
 const at = BEADS.map(() => -1);          // the step each bead is on
-function start() { st.playing = true; pulse = 0; at.fill(-1); due = []; onAudio = Audio.running; waitUntil = wall() + 1.5; nextAt = 0; showPlay(); }
+// How hard: the accents are a polymeter that evolves (accents.js), and the price itself picks what comes next. On top of that,
+// the further the price moved to reach a step, the harder that step is played.
+let accents = Accents.make();
+const inFigures = (i) => Math.round(priceAt(i / (st.steps - 1)) * 10 ** places());   // the price at a step, without its point
+const force = (bead, lean, i) => { const [lo, hi] = bead.loud; return lo + (hi - lo) * clamp((lean - 0.3) / 0.7 + 0.16 * notes[i].move - 0.04, 0, 1); };
+function start() { st.playing = true; pulse = 0; accents = Accents.make(); at.fill(-1); due = []; onAudio = Audio.running; waitUntil = wall() + 1.5; nextAt = 0; showPlay(); }
 function stop() { st.playing = false; due = []; if (Audio.rk) Audio.rk.allNotesOff(STRIP); showPlay(); }
 function tick() {
   if (!st.playing || document.hidden) return;
@@ -123,12 +132,13 @@ function tick() {
   const now = clock();
   if (nextAt < now - 0.03) nextAt = now + 0.05;   // at the start, and after the page has slept
   while (nextAt < now + LOOKAHEAD) {
+    const lean = accents.lean(pulse, inFigures(Math.max(0, at[0])));
     for (let k = 0; k < st.beads; k++) {
       const b = BEADS[k]; if (pulse % b.every) continue;
       at[k] = (at[k] + 1) % st.steps;
-      const accent = pulse % 16 === 0 ? 0.14 : pulse % 4 === 0 ? 0.08 : 0;
-      if (onAudio) play(at[k], b, b.vel + accent, nextAt);
-      due.push({ when: nextAt, k, i: at[k] });
+      const vel = force(b, lean, at[k]);
+      if (onAudio) play(at[k], b, vel, nextAt);
+      due.push({ when: nextAt, k, i: at[k], vel });
     }
     pulse++; nextAt += sixteenth();
   }
@@ -139,7 +149,7 @@ setInterval(tick, 25);
 const canvas = $("canvas"), g2 = canvas.getContext("2d"), box = $("graph"), plot = $("plot");
 let W = 0, H = 0; const PAD = 20;
 const base = new Float32Array(N).fill(0.5), u = new Float32Array(N), v = new Float32Array(N);   // resting height (0 to 1), and how far it is off it in pixels
-const beads = BEADS.map(() => ({ i: 0, x: null, h: 0.5 }));
+const beads = BEADS.map(() => ({ i: 0, x: null, h: 0.5, big: 0.5 }));   // big: how hard it last played, falling back to the middle
 const xOf = (p) => PAD + p * (W - 2 * PAD), yOf = (h) => H - PAD - h * (H - 2 * PAD);
 const stepX = (i) => xOf(i / (st.steps - 1));
 new ResizeObserver(() => { W = plot.clientWidth; H = plot.clientHeight; const q = Math.min(3, devicePixelRatio || 1); canvas.width = W * q; canvas.height = H * q; g2.setTransform(q, 0, 0, q, 0, 0); }).observe(plot);
@@ -153,7 +163,7 @@ function draw() {
   const heard = clock() - (onAudio ? (Audio.rk.latency || 0) + (Audio.ctx.outputLatency || 0) : 0);
   while (due.length && due[0].when <= heard) {
     const e = due.shift(); if (e.i >= st.steps) continue;
-    beads[e.k].i = e.i; heardNote(e.i, BEADS[e.k]); pluck(e.i / (st.steps - 1), e.k ? 1.6 : 2.4);
+    beads[e.k].i = e.i; beads[e.k].big = e.vel; heardNote(e.i, BEADS[e.k], e.vel); pluck(e.i / (st.steps - 1), (e.k ? 2.6 : 4) * e.vel);
   }
   // The line eases to a new currency or span, then rings about where it rests.
   const ease = calm.matches ? 1 : 1 - Math.exp(-dt * 11);
@@ -182,7 +192,7 @@ function draw() {
     const b = beads[k], n = notes[Math.min(b.i, st.steps - 1)], x = stepX(Math.min(b.i, st.steps - 1));
     const jump = b.x === null || calm.matches || x < b.x - 1, f = 1 - Math.exp(-dt * 32);   // back to the start is a jump, not a slide
     b.x = jump ? x : b.x + (x - b.x) * f; b.h = jump ? n.h : b.h + (n.h - b.h) * f;
-    const y = yOf(b.h), r = k ? 5 : 8;
+    const y = yOf(b.h), r = (k ? 5 : 8) * (0.6 + 0.8 * b.big); b.big += (0.5 - b.big) * (1 - Math.exp(-dt * 5));
     g2.fillStyle = c.bg; g2.beginPath(); g2.arc(b.x, y, r + 3, 0, 7); g2.fill();
     g2.beginPath(); g2.arc(b.x, y, r, 0, 7);
     if (k) { g2.strokeStyle = c.fg; g2.lineWidth = 2; g2.stroke(); } else { g2.fillStyle = c.spot; g2.fill(); }
@@ -193,18 +203,20 @@ function draw() {
 let finger = null, touched = false;
 const where = (e) => { const r = canvas.getBoundingClientRect(); return { p: clamp((e.clientX - r.left - PAD) / (W - 2 * PAD), 0, 1), y: e.clientY - r.top }; };
 const stepAt = (p) => Math.round(p * (st.steps - 1));
-function heardNote(i, bead) { notes[i].glow = 1; picker.answer(pitchOf(notes[i].deg, bead) - ROOT, box.getBoundingClientRect().top + yOf(notes[i].h)); }
-function touch(i, vel) { play(i, BEADS[0], vel); heardNote(i, BEADS[0]); }
+function heardNote(i, bead, vel) { notes[i].glow = 0.4 + 0.8 * vel; picker.answer(pitchOf(notes[i].deg, bead) - ROOT, box.getBoundingClientRect().top + yOf(notes[i].h)); }
+function touch(i, vel) { play(i, BEADS[0], vel); heardNote(i, BEADS[0], vel); }
 box.addEventListener("pointerdown", (e) => {
   if (finger || picker.open || (e.pointerType === "mouse" && e.button)) return;   // a tap outside the pop-up only closes it
   touched = true; try { box.setPointerCapture(e.pointerId); } catch (x) {}
-  finger = { id: e.pointerId, ...where(e) }; finger.i = stepAt(finger.p); touch(finger.i, 0.75); pluck(finger.p, 3);
+  finger = { id: e.pointerId, t: wall(), fast: 1, ...where(e) }; finger.i = stepAt(finger.p); touch(finger.i, 0.75); pluck(finger.p, 3);
 });
 box.addEventListener("pointermove", (e) => {
   if (!finger || e.pointerId !== finger.id) return;
-  const w = where(e), to = stepAt(w.p), dir = Math.sign(to - finger.i);
-  while (finger.i !== to) { finger.i += dir; touch(finger.i, 0.65); }
-  finger.p = w.p; finger.y = w.y;
+  // The faster the finger, the harder it plays.
+  const w = where(e), to = stepAt(w.p), dir = Math.sign(to - finger.i), t = wall(), fast = Math.abs(w.p - finger.p) / Math.max(0.004, t - finger.t);
+  finger.fast += (fast - finger.fast) * 0.4;
+  while (finger.i !== to) { finger.i += dir; touch(finger.i, clamp(0.35 + 0.3 * finger.fast, 0.35, 1)); }
+  finger.t = t; finger.p = w.p; finger.y = w.y;
 });
 const lift = (e) => { if (finger && e.pointerId === finger.id) finger = null; };
 box.addEventListener("pointerup", lift); box.addEventListener("pointercancel", lift); box.addEventListener("lostpointercapture", lift);

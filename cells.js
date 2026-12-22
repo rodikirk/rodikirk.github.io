@@ -123,32 +123,8 @@ function cast(c, r) {
 function remember() { past.push(cellsNow); if (past.length > HISTORY) past.shift(); $("back").disabled = false; }
 function show(b) { cellsNow = b; shown = b.slice(); queue = []; seq = null; }
 
-// ---------- the accents: a polymeter that evolves ----------
-// Two wheels turn at once, a step for every sixteenth, each a different length, with its accents spread as evenly as they
-// will go (three in eight is the tresillo). Against them the bar keeps a light pulse of four. Because the lengths differ, the
-// accents drift past each other and past the phrase, so the same pattern of cells is never leant on the same way twice running.
-// The board drives them: after a wheel has gone round `turns` times, long enough to be heard as a meter, the number of
-// living cells picks its next length. Only one wheel changes at a time.
-const LENGTHS = [[5, 2], [7, 3], [3, 1], [8, 3], [7, 2], [6, 1], [9, 4], [5, 1]];   // [steps, accents]
-const evenly = ([n, k]) => Array.from({ length: n }, (_, i) => (i * k) % n < k);
-let wheels = [];
-function resetWheels() { wheels = [{ at: 0, round: 0, pick: 3, turns: 6, weight: 0.24 }, { at: 0, round: 0, pick: 0, turns: 9, weight: 0.17 }]; for (const w of wheels) w.hits = evenly(LENGTHS[w.pick]); }
-resetWheels();
-// How hard this step is leant on, from 0.3 (a ghost note) to 1, and then every wheel moves on a step. Rests turn the wheels too.
-function lean(step, alive) {
-  let v = 0.36 + (step % 4 === 0 ? 0.1 : 0) + (step % 16 === 0 ? 0.13 : 0) - (step % 2 ? 0.06 : 0);
-  for (const w of wheels) if (w.hits[w.at]) v += w.weight * (w.at === 0 ? 1.15 : 1);
-  let changed = false;
-  for (const w of wheels) {
-    if (++w.at < w.hits.length) continue;
-    w.at = 0; if (++w.round < w.turns || changed) continue;
-    const other = wheels[w === wheels[0] ? 1 : 0]; w.round = 0; changed = true;
-    w.pick = (w.pick + 1 + (alive % (LENGTHS.length - 1))) % LENGTHS.length;
-    while (LENGTHS[w.pick][0] === other.hits.length) w.pick = (w.pick + 1) % LENGTHS.length;   // two of the same length would not drift
-    w.hits = evenly(LENGTHS[w.pick]);
-  }
-  return Math.min(1, v);
-}
+// The accents: a polymeter that evolves (accents.js). The number of living cells picks what comes next.
+let accents = Accents.make();
 
 // ---------- the sequencer ----------
 let playing = false, startedAt = 0, nextT = 0, count = 0, seq = null;
@@ -160,7 +136,7 @@ function phrase(b) {
   return { list, i: 0, first: true };
 }
 function tick(T) {
-  const vel = lean(count, cellsNow.reduce((n, s) => n + (lives(s) ? 1 : 0), 0));
+  const vel = accents.lean(count, cellsNow.reduce((n, s) => n + (lives(s) ? 1 : 0), 0));
   if (!seq) seq = phrase(cellsNow);
   if (seq.i >= seq.list.length) {
     if (!hold) {
@@ -186,7 +162,7 @@ function run(t) {
   if (Audio.rk && !Audio.running && t - startedAt < 1) { nextT = t + 0.06; return; }
   const step = 60 / bpm / 4;
   // After a stall or a hidden tab, skip the steps that were missed, so the beat stays where it was.
-  if (nextT < t - 0.1) { const missed = Math.ceil((t + 0.01 - nextT) / step); nextT += missed * step; for (let i = 0; i < missed && i < 64; i++) lean(count + i, 0); count += missed; }
+  if (nextT < t - 0.1) { const missed = Math.ceil((t + 0.01 - nextT) / step); nextT += missed * step; for (let i = 0; i < missed && i < 64; i++) accents.lean(count + i, 0); count += missed; }
   while (playing && nextT - t < LOOKAHEAD) { tick(nextT + (count % 2 ? ((swing - 50) / 50) * step : 0)); nextT += step; count++; }
 }
 function settle(t) {
@@ -341,7 +317,7 @@ function boardEvents() {
 function say(text) { $("say").textContent = text; }
 function setPlaying(on) {
   playing = on;
-  if (on) { startedAt = now(); nextT = startedAt + 0.06; count = 0; resetWheels(); }
+  if (on) { startedAt = now(); nextT = startedAt + 0.06; count = 0; accents = Accents.make(); }
   const s = $("play").querySelector("rk-symbol"); s.setAttribute("name", on ? "pause" : "play"); s.setAttribute("label", on ? "pause" : "play");
 }
 function fresh() { remember(); generation = 0; show(cast(C, R)); nextTheme(); }
