@@ -13,13 +13,13 @@
 <link rel="stylesheet" href="rk/rk.css?v=0.4.0">
 <link rel="stylesheet" href="bar.css?v=913e544d">
 <link rel="stylesheet" href="style.css?v=e3290bd2">
-<link rel="stylesheet" href="strings.css?v=b3af7cd0">
+<link rel="stylesheet" href="strings.css?v=91dae321">
 <script src="bar.js?v=842c4ea8" defer></script>
 <script src="p5.min.js?v=3af01ec8" defer></script>
 <script src="rk-sound/rk-sound.global.js?v=f26d35d7" defer></script>
 <script src="common.js?v=59ec8e30" defer></script>
 <script src="strings-tuning.js?v=54681786" defer></script>
-<script src="strings.js?v=baa6b2ba" defer></script>
+<script src="strings.js?v=283b7d36" defer></script>
 <script src="theme.js?v=6ee9d39c"></script>
 <script type="module" src="rk/start.js?v=0.4.0"></script>
 </head>
@@ -49,9 +49,10 @@
 <h1 class="sr-only">strings</h1>
 <p id="told" class="sr-only" role="status"></p>
 <div class="tray">
-  <button class="who rk-heading" type="button" id="who" aria-describedby="whohelp"></button>
-  <span id="whohelp" class="sr-only">The scale the strings are tuned to. Press for the next one.</span>
+  <button class="who rk-heading" type="button" id="who" popovertarget="picker" aria-describedby="whohelp"></button>
+  <span id="whohelp" class="sr-only">The scale the strings are tuned to. Press to choose another.</span>
   <button class="rk-go" type="button" id="random">random</button>
 </div>
+<div class="picker" id="picker" popover role="radiogroup" aria-label="scales"></div>
 </body>
 </html>

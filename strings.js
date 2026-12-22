@@ -1,6 +1,6 @@
 // Strings: six bare strings, tuned to a scale. Strum across them, tap one, or pull one until it slips. The creature in
-// the corner is the scale: tap it (or press left and right) for the next one, or press random for a scale and a tuning
-// nobody chose. Space strums them all.
+// the corner is the scale: tap it to choose another, or press left and right to step through them. Random gives a scale and
+// a tuning nobody chose. Space strums them all.
 // The tunings and the sound of a string are in strings-tuning.js.
 const SEG = 60, COUNT = 6, T = StringTuning;
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -32,7 +32,8 @@ function ring(s, vel, at) {
 function tune(m, to) {
   mode = m; notes = to;
   for (const [i, s] of strings.entries()) s.pitch = T.ROOT + notes[COUNT - 1 - i];
-  who.textContent = m.name; become(m);
+  who.textContent = m.name; being = creature(m, being.look);
+  for (const b of picker.querySelectorAll("button")) { const on = b.dataset.name === m.name; b.setAttribute("aria-checked", on); b.tabIndex = on ? 0 : -1; }
   document.getElementById("told").textContent = `${m.name}: ${notes.map((n) => T.spell(m, n)).join(" ")}`;
 }
 // Every string in turn, low to high.
@@ -41,10 +42,19 @@ function strumAll() {
   const mine = ++strumming; engaged = true;
   for (let i = COUNT - 1; i >= 0; i--) setTimeout(() => mine === strumming && pluck(strings[i], 0.3, 26, 1, 0.62), (COUNT - 1 - i) * 75);
 }
-const who = document.getElementById("who");
-function turn(by) { const n = T.MODES.length, m = T.MODES[(T.MODES.indexOf(mode) + by + n) % n]; tune(m, m.home); strumAll(); }
+const who = document.getElementById("who"), picker = document.getElementById("picker");
+const KIN = { modes: "modes", ethiopia: "ethiopia", islands: "japan and java", maqam: "maqam, raga and kin" };
+const ORDER = Object.keys(KIN).flatMap((k) => T.MODES.filter((m) => m.kin === k));   // as they stand in the picker
+function choose(m) { tune(m, m.home); strumAll(); }
+function turn(by) { choose(ORDER[(ORDER.indexOf(mode) + by + ORDER.length) % ORDER.length]); if (picker.contains(document.activeElement)) picker.querySelector('[aria-checked="true"]').focus(); }
 function controls() {
-  who.addEventListener("click", () => turn(1));
+  // The picker is a native popover, opened by the creature: a tap outside or Escape closes it. It stays open while you try
+  // one scale after another.
+  picker.innerHTML = Object.entries(KIN).map(([k, name]) => `<div class="kin" role="group" aria-label="${name}"><span class="rk-label rk-dim">${name}</span><div class="kinds">${T.MODES.filter((m) => m.kin === k).map((m) => `<button type="button" role="radio" data-name="${m.name}"><canvas aria-hidden="true"></canvas>${m.name}</button>`).join("")}</div></div>`).join("");
+  picker.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) choose(T.MODES.find((m) => m.name === b.dataset.name)); });
+  picker.addEventListener("beforetoggle", (e) => { if (e.newState === "open") portraits(); });
+  picker.addEventListener("toggle", (e) => { if (e.newState === "open") picker.querySelector('[aria-checked="true"]').scrollIntoView({ block: "nearest" }); });
+  document.addEventListener("rk-field", () => { if (picker.matches(":popover-open")) portraits(); });
   window.addEventListener("keydown", (e) => {
     const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     if (!by || e.metaKey || e.ctrlKey || e.altKey || (e.target.closest && e.target.closest(".bar, .menu, input"))) return;
@@ -63,20 +73,34 @@ function controls() {
 //                      Java are folded paper, and the maqams and ragas are strings, one inside the other
 //   how dark it is     its eyelid: lydian is wide awake, iwato half asleep
 //   the string you hit the limb for that note shakes for as long as it rings, and the eye looks at the string
-let being = { limbs: [], colour: 0, lid: 0, look: 0, side: 1, born: -1e9 };
-function become(m) {
+let being = { limbs: [], look: 0 };
+function creature(m, look = 0, born = millis()) {
   const limbs = m.scale.map((n) => ({ at: (n / 12) * Math.PI * 2 - Math.PI / 2, n, hit: -1e9, home: n === 0 }));
   // Darkness: how far, on average, its notes lie below the middle of the road (dorian).
   const mean = m.scale.reduce((a, b) => a + b) / m.scale.length, even = (12 * (m.scale.length - 1)) / (2 * m.scale.length);
-  being = { limbs, kin: m.kin, colour: T.MODES.indexOf(m) + 4, lid: constrain(0.14 + (even - mean) * 0.36, 0, 0.6), look: being.look, side: 1, born: millis() };
+  return { limbs, kin: m.kin, colour: T.MODES.indexOf(m) + 4, lid: constrain(0.14 + (even - mean) * 0.36, 0, 0.6), look, side: 1, born };
 }
 // A string was struck: the limb that is its note answers.
 function answer(s) {
   const n = T.step(s.pitch - T.ROOT), limb = being.limbs.find((l) => Math.abs(l.n - n) < 0.02); if (!limb) return;
   limb.hit = millis(); being.side = -being.side; being.look = s.y;
 }
-function drawBeing() {
-  const box = who.getBoundingClientRect(), room = parseFloat(getComputedStyle(who).getPropertyValue("--room")), x = box.left + room / 2, y = box.top + box.height / 2;
+function drawWho() {
+  const box = who.getBoundingClientRect(), room = parseFloat(getComputedStyle(who).getPropertyValue("--room"));
+  drawBeing(being, box.left + room / 2, box.top + box.height / 2, room);
+}
+// The small ones in the picker, sitting still. Each is drawn in the corner of the big canvas and copied from there; the next
+// frame paints over it before anyone sees.
+const SMALL = 72;
+function portraits() {
+  const big = drawingContext, d = pixelDensity();
+  for (const c of picker.querySelectorAll("canvas")) {
+    clear(); drawBeing(creature(T.MODES.find((m) => m.name === c.parentElement.dataset.name), 0, -1e9), SMALL / 2, SMALL / 2, SMALL);
+    c.width = c.height = SMALL * d; c.getContext("2d").drawImage(big.canvas, 0, 0, SMALL * d, SMALL * d, 0, 0, SMALL * d, SMALL * d);
+  }
+  background(theme().bg);
+}
+function drawBeing(being, x, y, room) {
   const t = millis(), ink = theme().fg, body = fieldColour(being.colour), kin = being.kin, still = calm;
   // Each limb: how much it is shaking now, and which way.
   const live = being.limbs.map((l) => { const age = (t - l.hit) / 1000, e = still ? (age < 0.5 ? 0.4 : 0) : Math.exp(-age * 2.6); return { ...l, e, w: still ? 1 : Math.cos(age * (15 + l.n * 1.4)), r: l.home ? 1 : 0.84 }; });
@@ -149,7 +173,7 @@ function draw() {
     beginShape(); for (let i = 0; i <= SEG; i++) vertex(a + i * segW, s.y + s.u[i]); endShape();
     drawingContext.globalAlpha = 1;
   }
-  drawBeing();
+  drawWho();
 }
 
 function bendTo(s, mx, my) {
@@ -200,7 +224,7 @@ function crossings(px, py, qx, qy, strength, vel) {
 
 // Pointer events (not p5's mouse/touch handlers) so a tap on a phone is one event, not two.
 let ptr = { x: 0, y: 0, down: false };
-function onChrome(e) { return e.target.closest && e.target.closest(".bar, .menu, .tray"); }
+function onChrome(e) { return e.target.closest && e.target.closest(".bar, .menu, .tray, .picker"); }
 
 window.addEventListener("pointerdown", (e) => {
   if (onChrome(e)) return;

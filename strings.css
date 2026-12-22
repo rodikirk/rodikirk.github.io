@@ -4,12 +4,27 @@ canvas { position: fixed; left: 0; top: 0; }
 .tray .rk-go { flex: none; min-height: var(--rk-hit); }
 /* The creature is drawn on the canvas, in the room kept for it at the left of its button. Its name stands beside it. */
 .who { --room: 132px; min-height: var(--room); padding: 0 var(--rk-space-4) 0 calc(var(--room) + var(--rk-space-3)); border: 0; background: none; color: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
+/* The picker stands on top of the tray: every scale, small, in rows by where it is from. */
+.picker { --foot: calc(132px + var(--rk-space-5)); position: fixed; inset: auto auto var(--foot) calc(var(--rk-spine) + var(--rk-space-3)); margin: 0; box-sizing: border-box; width: max-content; max-width: calc(100vw - var(--rk-spine) - var(--rk-space-5)); max-height: calc(100dvh - var(--foot) - var(--bar) - var(--rk-space-2)); overflow-y: auto; overscroll-behavior: contain; padding: var(--rk-space-4) var(--rk-space-4) var(--rk-space-3); border: var(--rk-stroke) solid var(--rk-ink); border-radius: 0; background: var(--rk-ground); color: var(--rk-ink); }
+.picker:popover-open { animation: rk-rise var(--rk-t-eighth) var(--rk-ease-pluck); }
+.kin + .kin { margin-top: var(--rk-space-3); }
+.kinds { display: grid; grid-template-columns: repeat(8, 5.75rem); margin-top: var(--rk-space-1); }
+.kinds button { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--rk-space-1); min-width: 0; padding: var(--rk-space-1) 0 var(--rk-space-3); border: 0; background: none; color: inherit; font: inherit; font-size: var(--rk-small-size); line-height: 1.15; text-align: center; cursor: pointer; touch-action: manipulation; }
+.kinds canvas { position: static; width: 72px; height: 72px; }
+.kinds button::after { content: ""; position: absolute; left: 22%; right: 22%; bottom: 3px; height: var(--rk-stroke-strong); background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform var(--rk-t-sixteenth) var(--rk-ease-pluck); }
+.kinds [aria-checked="true"]::after { transform: scaleX(1); }
+@media (max-width: 860px) { .kinds { grid-template-columns: repeat(4, minmax(0, 5.75rem)); } }
+@media (prefers-reduced-motion: reduce) { .picker:popover-open { animation: none; } }
 @media (max-width: 720px) {
   .tray { left: var(--rk-space-4); right: var(--rk-space-4); gap: var(--rk-space-2); }
   .who { --room: 84px; min-width: 0; padding: 0 0 0 calc(var(--room) + var(--rk-space-1)); }
   .tray .rk-go { padding: 0 var(--rk-space-3); }
+  .picker { --foot: calc(84px + var(--rk-space-5)); left: var(--rk-space-3); right: var(--rk-space-3); width: auto; max-width: none; }
+  .kinds { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (orientation: landscape) and (max-height: 480px) {
   .tray { bottom: var(--rk-space-1); }
   .who { --room: 84px; }
+  .picker { --foot: calc(84px + var(--rk-space-2)); }
+  .kinds { grid-template-columns: repeat(8, minmax(0, 5.75rem)); }
 }

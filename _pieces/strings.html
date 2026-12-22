@@ -1,6 +1,7 @@
 <p id="told" class="sr-only" role="status"></p>
 <div class="tray">
-  <button class="who rk-heading" type="button" id="who" aria-describedby="whohelp"></button>
-  <span id="whohelp" class="sr-only">The scale the strings are tuned to. Press for the next one.</span>
+  <button class="who rk-heading" type="button" id="who" popovertarget="picker" aria-describedby="whohelp"></button>
+  <span id="whohelp" class="sr-only">The scale the strings are tuned to. Press to choose another.</span>
   <button class="rk-go" type="button" id="random">random</button>
 </div>
+<div class="picker" id="picker" popover role="radiogroup" aria-label="scales"></div>
