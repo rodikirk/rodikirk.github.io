@@ -33,16 +33,6 @@ const StringTuning = (() => {
   const clash = (low, high) => high - low < 1.99 || (step(high - low) > 0.3 && step(high - low) < 1.45 && high - low < 24.9);
   const clear = (notes) => notes.every((n, i) => notes.slice(0, i).every((m) => !clash(m, n))) && notes.every((n, i) => !i || n - notes[i - 1] <= GAP + 0.01);
   const has = (mode, notes) => mode.must.every((m) => notes.some((n) => near(step(n), m)));
-  // Another tuning in the same mode: the low pair stays, the four above are drawn again until they ring clear.
-  function draw(mode, rand = Math.random) {
-    const low = mode.low || [0, 7], pool = []; for (let oct = 0; oct < 4; oct++) for (const n of mode.scale) if (n + 12 * oct > low[1] + 1.9 && n + 12 * oct <= TOP) pool.push(n + 12 * oct);
-    for (let tries = 0; tries < 4000; tries++) {
-      const left = pool.slice(), four = []; while (four.length < 4) four.push(left.splice(Math.floor(rand() * left.length), 1)[0]);
-      const notes = [...low, ...four.sort((a, b) => a - b)];
-      if (clear(notes) && has(mode, notes)) return notes;
-    }
-    return mode.home;
-  }
   // Said aloud for anyone who cannot see it. Between the piano's notes: the nearest one, and which way it leans.
   const NAMES = ["D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B", "C", "C♯"], SHARP = { 6: "G♯" };
   const spell = (mode, n) => {
@@ -53,6 +43,6 @@ const StringTuning = (() => {
   // A long string pulled with a finger. Struck again it takes over from its own ringing note, as one string does.
   const PATCH = { format: "rk-sound-1", id: "strings", name: "Strings", category: "keys", type: "pluck", gain: 0, voices: 14, restrike: true,
     pluck: { decay: 6, bright: 0.5, pick: 0.3, damp: 0, keyDecay: 0.35, keyBright: 0.8, noise: 0.12, velBright: 0.5, vel: 0.8, level: 0.6 } };
-  return { ROOT, MODES, PATCH, TOP, clear, has, draw, spell, step };
+  return { ROOT, MODES, PATCH, TOP, clear, has, spell, step };
 })();
 if (typeof module !== "undefined") module.exports = StringTuning;

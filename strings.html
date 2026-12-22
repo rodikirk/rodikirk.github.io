@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>rodi kirk · strings</title>
-<meta name="description" content="Six strings and a creature that is their scale, from lydian to tezeta. Strum them, tap it to choose another, or press random for a tuning nobody chose.">
+<meta name="description" content="Six strings and a creature that is their scale, from lydian to tezeta. Strum them, tap it to choose another, and loop an arpeggio.">
 <link rel="canonical" href="https://rodikirk.com/strings.html">
 <meta name="theme-color" content="#e8b23a">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -14,7 +14,8 @@
 <link rel="stylesheet" href="bar.css?v=7204cca5">
 <link rel="stylesheet" href="style.css?v=e3290bd2">
 <link rel="stylesheet" href="scale-picker.css?v=2c15b58d">
-<link rel="stylesheet" href="strings.css?v=7d49dc5a">
+<link rel="stylesheet" href="loop-pedal.css?v=86b43450">
+<link rel="stylesheet" href="strings.css?v=8c499b7c">
 <link rel="stylesheet" href="phone.css?v=58c4b05f">
 <script src="bar.js?v=db359a15" defer></script>
 <script src="p5.min.js?v=3af01ec8" defer></script>
@@ -22,8 +23,9 @@
 <script src="common.js?v=59ec8e30" defer></script>
 <script src="scales.js?v=ea30659b" defer></script>
 <script src="scale-picker.js?v=fd43e07f" defer></script>
-<script src="strings-tuning.js?v=d8281e28" defer></script>
-<script src="strings.js?v=16b6764d" defer></script>
+<script src="strings-tuning.js?v=1ccbb403" defer></script>
+<script src="loop-pedal.js?v=c179357b" defer></script>
+<script src="strings.js?v=595ba64c" defer></script>
 <script src="theme.js?v=6ee9d39c"></script>
 <script type="module" src="rk/start.js?v=0.4.0"></script>
 </head>
@@ -53,9 +55,10 @@
 </div>
 <h1 class="sr-only">strings</h1>
 <p id="told" class="sr-only" role="status"></p>
-<div class="tray">
-  <button class="rk-small rk-dim" type="button" id="who"></button>
-  <button class="rk-go" type="button" id="random">random</button>
+<button class="rk-small rk-dim" type="button" id="who"></button>
+<div class="pedals">
+  <button class="rk-small rk-dim" type="button" id="unloop" hidden>clear</button>
+  <button class="rk-small rk-dim" type="button" id="loop">loop</button>
 </div>
 </body>
 </html>

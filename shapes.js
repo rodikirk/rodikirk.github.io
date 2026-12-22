@@ -39,7 +39,7 @@ const D2 = 38;
 let anims = [], pads = [], end0 = 0, drumSize = 1, noteSize = 1;   // end0: where the pads end, above the row with the creature and the loop pedal
 let picker, notes = Scales.named("pent minor").scale;   // the creature and its pop-up: scale-picker.js. Not `scale`: p5 has that name
 const above = (n) => Scales.pitch(notes, n);              // the nth note, in semitones above D2
-let loop = { state: "off", start: 0, len: 0, events: [], lastPhase: 0 }; // off | rec | play | dub
+let pedal;   // loop-pedal.js
 
 function setup() {
   const c = createCanvas(windowWidth, windowHeight);
@@ -49,13 +49,10 @@ function setup() {
     notes = s.scale; anims = anims.filter((a) => DRUMS[a.what]);
     // A loop goes on in the new scale. Without one, you hear an octave of it.
     clearTimeout(climb); let n = notes.length; const next = () => { play(n, false, 0.6); if (++n <= notes.length * 2) climb = setTimeout(next, 130); };
-    if (loop.state === "off") next();
+    if (!pedal.on) next();
   } });
   layout();
-  // The pedal goes down with the finger, not when it lifts, so the loop closes on the beat. From the keyboard it is an ordinary button.
-  const loopEl = document.getElementById("loop");
-  loopEl.addEventListener("pointerdown", () => { if (!picker.open) pedal(); }); loopEl.addEventListener("click", (e) => { if (!e.detail) pedal(); });
-  for (const type of ["pointerdown", "click"]) document.getElementById("unloop").addEventListener(type, clearLoop);   // on the way down, as a tap soon after the last one gives no click
+  pedal = LoopPedal.mount({ blocked: () => picker.open, play: ({ what, right }, wait) => play(what, right, 0.65, wait) });
   hint();
 }
 // Nothing on the page says that it plays, so a few shapes come up by themselves once, without sound.
@@ -97,17 +94,17 @@ function sound() {
   }
   return rk;
 }
-function ring(what, right, vel) {
+function ring(what, right, vel, wait = 0) {
   const rk = sound(); if (!rk) return;
-  const drum = DRUMS[what];
-  if (drum) { rk.note({ strip: 1, instrument: "boom-bap-kit", pitch: drum.pad, velocity: Math.sqrt(vel * (drum.vel || 1)), pan: what === "kick" || what === "snare" ? 0 : right ? 0.3 : -0.3 }); return; }
+  const drum = DRUMS[what], when = wait ? rk.now() + wait : undefined;
+  if (drum) { rk.note({ strip: 1, instrument: "boom-bap-kit", pitch: drum.pad, velocity: Math.sqrt(vel * (drum.vel || 1)), pan: what === "kick" || what === "snare" ? 0 : right ? 0.3 : -0.3, when }); return; }
   const pitch = D2 + above(what), hz = 440 * 2 ** ((pitch - 69) / 12), pan = ((what % 6) / 5 - 0.5) * 0.8;   // each sound runs from left to right
-  if (what < 6) rk.note({ strip: 2, instrument: "upright-bass", pitch, velocity: Math.sqrt(vel), pan: pan * 0.4 });
-  else if (what < 12) Audio.pluck(hz, vel, 0.24 + (what - 6) * 0.04, 0.15, undefined, pan);
-  else Audio.bell(hz, vel, 1.6, 0.3, undefined, pan);
+  if (what < 6) rk.note({ strip: 2, instrument: "upright-bass", pitch, velocity: Math.sqrt(vel), pan: pan * 0.4, when });
+  else if (what < 12) Audio.pluck(hz, vel, 0.24 + (what - 6) * 0.04, 0.15, when, pan);
+  else Audio.bell(hz, vel, 1.6, 0.3, when, pan);
 }
-function play(what, right, vel = 0.8) {
-  ring(what, right, vel);
+function play(what, right, vel = 0.8, wait = 0) {
+  ring(what, right, vel, wait);
   const p = pads.find((p) => p.what === what && p.right === right) || pads.find((p) => p.what === what); if (!p) return;
   spawn(p, vel); if (!DRUMS[what]) picker.answer(above(what), p.y);
 }
@@ -130,10 +127,8 @@ let side = 1;   // the foot it lands on: left, then right
 const held = new Set();
 addEventListener("keydown", (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
-  if ((e.key === " " || e.key === "Enter") && e.target.matches("button:focus-visible, a:focus-visible, input:focus-visible")) return;   // it presses what the keyboard is on
+  if (e.key === " " && e.target.matches("button:focus-visible, a:focus-visible, input:focus-visible")) return;   // it presses what the keyboard is on
   if (e.key === " ") { e.preventDefault(); if (!e.repeat) nextTheme(); return; }
-  if (e.key === "Enter") { e.preventDefault(); if (!e.repeat) pedal(); return; }
-  if (e.key === "Backspace") { e.preventDefault(); clearLoop(); return; }
   const r = CODES.findIndex((row) => row.includes(e.code)); if (r < 0) return;
   e.preventDefault(); if (held.has(e.code)) return;   // held down is one note
   held.add(e.code);
@@ -150,47 +145,14 @@ addEventListener("pointerdown", (e) => {
   for (const p of pads) { const d = max(abs(e.clientX - p.x) / p.w, abs(e.clientY - p.y) / p.h); if (d < far) { far = d; best = p; } }
   hit(best.what, best.right);
 });
-function hit(what, right) { touched = true; play(what, right); record(what, right); }
-
-// ---------- loop pedal: once to record, again to close the loop, then on and off to overdub ----------
-function pedal() {
-  const now = millis();
-  if (loop.state === "off") { loop = { state: "rec", start: now, len: 0, events: [], lastPhase: 0 }; }
-  else if (loop.state === "rec" && !loop.len) { loop.len = max(400, now - loop.start); loop.state = "play"; loop.lastPhase = (now - loop.start) % loop.len; }
-  else if (loop.state === "play") loop.state = "dub";
-  else if (loop.state === "dub") loop.state = "play";
-}
-function clearLoop() { loop = { state: "off", start: 0, len: 0, events: [], lastPhase: 0 }; }
-function record(what, right) {
-  if (loop.state === "rec") loop.events.push({ what, right, at: millis() - loop.start });
-  else if (loop.state === "dub") loop.events.push({ what, right, at: (millis() - loop.start) % loop.len });
-}
-function runLoop() {
-  if (!loop.len || (loop.state !== "play" && loop.state !== "dub")) return;
-  const ph = (millis() - loop.start) % loop.len, prev = loop.lastPhase;
-  for (const e of loop.events) {
-    const due = prev <= ph ? e.at > prev && e.at <= ph : e.at > prev || e.at <= ph;
-    if (due) play(e.what, e.right, 0.65);
-  }
-  loop.lastPhase = ph;
-}
+function hit(what, right) { touched = true; play(what, right); pedal.record({ what, right }); }
 
 // ---------- drawing ----------
-const touch = matchMedia("(pointer: coarse)");
 function draw() {
-  runLoop();
   background(theme().bg); picker.draw();
   const now = millis();
 
   anims = anims.filter((a) => now - a.t0 < a.life && !(a.cut && now - a.cut > SHUT));
   for (const a of [...anims].sort((a, b) => !!a.choke - !!b.choke)) drawCharacter(a, (now - a.t0) / 1000, a.cut ? (now - a.cut) / SHUT : 0, DRUMS[a.what] ? drumSize : noteSize);
-
-  // The loop pedal says what it is doing, and what it holds runs along above it.
-  const t = touch.matches, label = { off: t ? "loop" : "loop: enter", rec: t ? "● tap to close" : "● enter to close", play: t ? "tap to add" : "enter to add", dub: "● adding" }[loop.state], el = document.getElementById("loop");
-  if (el.textContent !== label) { el.textContent = label; el.toggleAttribute("data-on", loop.state !== "off"); document.getElementById("unloop").hidden = !loop.len; }
-  if (loop.len) {
-    const ph = ((now - loop.start) % loop.len) / loop.len, b = el.getBoundingClientRect(), x = b.right - 160, y = b.bottom - 6;
-    stroke(theme().fg); strokeWeight(2); line(x, y, x + 160 * ph, y);
-    noStroke(); fill(theme().fg); for (const e of loop.events) circle(x + 160 * (e.at / loop.len), y - 5, 3);
-  }
+  pedal.draw();
 }
