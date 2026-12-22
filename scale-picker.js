@@ -147,7 +147,7 @@ const ScalePicker = (() => {
     const panel = document.createElement("div"), all = Scales.LIST; let being = { limbs: [], look: 0 }, scale;
     Object.assign(panel, { className: "picker", id: button.id + "-picker", popover: "auto" });
     panel.setAttribute("role", "radiogroup"); panel.setAttribute("aria-label", "scales");
-    panel.innerHTML = all.map((s) => `<button type="button" role="radio" data-name="${s.name}"><canvas aria-hidden="true"></canvas>${s.name}</button>`).join("");
+    panel.innerHTML = all.map((s) => `<button type="button" role="radio" data-name="${s.name}">${s.name}</button>`).join("");
     button.after(panel); button.classList.add("who"); button.setAttribute("popovertarget", panel.id); button.setAttribute("aria-description", "The scale. Press to choose another.");
     const chosen = () => panel.querySelector('[aria-checked="true"]'), isOpen = () => panel.matches(":popover-open");
 
@@ -158,11 +158,12 @@ const ScalePicker = (() => {
     function pick(name) { set(name); choose(scale); }
     function turn(by) { const had = panel.contains(document.activeElement); pick(all[(all.indexOf(scale) + by + all.length) % all.length].name); if (had) chosen().focus(); }
     // The small ones sit still. Each is drawn in the corner of the page's canvas and copied from there; the next frame paints
-    // over it before anyone sees.
+    // over it before anyone sees. Their canvases are made here, the first time, and not with the page: when p5 starts it goes
+    // through every canvas there is, and in Safari that stops it dead if there are others than its own.
     function portraits() {
       const big = drawingContext, d = pixelDensity();
       for (const b of panel.children) {
-        const c = b.querySelector("canvas"); clear(); drawBeing(creature(Scales.named(b.dataset.name), 0, -1e9), SMALL / 2, SMALL / 2, SMALL);
+        const c = b.querySelector("canvas") || b.insertBefore(Object.assign(document.createElement("canvas"), { ariaHidden: "true" }), b.firstChild); clear(); drawBeing(creature(Scales.named(b.dataset.name), 0, -1e9), SMALL / 2, SMALL / 2, SMALL);
         c.width = c.height = SMALL * d; c.getContext("2d").drawImage(big.canvas, 0, 0, SMALL * d, SMALL * d, 0, 0, SMALL * d, SMALL * d);
       }
       background(theme().bg);
