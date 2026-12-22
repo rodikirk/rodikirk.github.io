@@ -14,6 +14,8 @@ style.css             home + sketch layout (bump ?v= in the html when changing i
 strings.html / .js    homepage variant: name + music / education / design ride four tuned strings
 keys.html / .js       homepage variant: every key is a sound + shape and inks the bio
 bounce.html / .js     homepage variant: throw the ball, hits land on 16ths and print the bio
+ticker.html / .js / .css   sketch: the NZ dollar's price as a string, stepped through as an arpeggio (after Mark Wheeler's The Arp Index)
+ticker-rates.js       a year of ECB rates for ticker; the page fetches the days since from frankfurter.dev. Refresh: python3 _build_ticker_rates.py
 sketches.html         "more sketches" list (record, bounce v1 in _archive/v1)
 music/ education/ design/   sub pages, generated from content.json
 sub.css               sub page layout
