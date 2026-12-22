@@ -10,6 +10,9 @@
 // also gets a bass note, chosen from the cell's column over its row, as zellen's second voice is.
 // The board wraps round at every edge, so a glider never leaves.
 //
+// Loud and soft: nothing is thrown at random. Wheels of different lengths turn under the notes, and a note is loud where
+// a wheel has an accent and loudest where they meet (see "the accents").
+//
 // Hands: tap or drag to add and remove beads.
 
 const DEAD = 0, ALIVE = 1, BORN = 2, REBORN = 3, DYING = 4;
@@ -64,10 +67,10 @@ function noteAt(k, vel, T, far = mode === "dying") {
   const v = VOICES[voice], at = pitchAt(k), pitch = at + (at > 82 ? 0 : v.up || 0), low = constrain((66 - pitch) / 24, 0, 1), between = ([a, b]) => a + (b - a) * low;
   rk.note({ strip: VOICE, instrument: v.id, pitch, velocity: far ? vel * 0.8 : vel, duration: between(v.hold), decay: v.ring && between(v.ring), send: far ? 0.2 : 0, pan: C > 1 ? ((k % C) / (C - 1) - 0.5) * 0.9 : 0, when: T === undefined ? undefined : T + clockOff });
 }
-function bassAt(k, T) {
+function bassAt(k, T, vel = 0.7) {
   const rk = sound(); if (!rk) return;
   const deg = Math.floor(((k % C) + 1) / (Math.floor(k / C) + 1)) % SCALE.length;
-  rk.note({ strip: BASS, instrument: "upright-bass", pitch: 38 + SCALE[deg], velocity: 0.7, duration: 3, when: T + clockOff });
+  rk.note({ strip: BASS, instrument: "upright-bass", pitch: 38 + SCALE[deg], velocity: vel, duration: 3, when: T + clockOff });
 }
 
 // ---------- the board ----------
@@ -115,6 +118,33 @@ function cast(c, r) {
 function remember() { past.push(cellsNow); if (past.length > HISTORY) past.shift(); $("back").disabled = false; }
 function show(b) { cellsNow = b; shown = b.slice(); queue = []; seq = null; }
 
+// ---------- the accents: a polymeter that evolves ----------
+// Two wheels turn at once, a step for every sixteenth, each a different length, with its accents spread as evenly as they
+// will go (three in eight is the tresillo). Against them the bar keeps a light pulse of four. Because the lengths differ, the
+// accents drift past each other and past the phrase, so the same pattern of cells is never leant on the same way twice running.
+// The board drives them: after a wheel has gone round `turns` times, long enough to be heard as a meter, the number of
+// living cells picks its next length. Only one wheel changes at a time.
+const LENGTHS = [[5, 2], [7, 3], [3, 1], [8, 3], [7, 2], [6, 1], [9, 4], [5, 1]];   // [steps, accents]
+const evenly = ([n, k]) => Array.from({ length: n }, (_, i) => (i * k) % n < k);
+let wheels = [];
+function resetWheels() { wheels = [{ at: 0, round: 0, pick: 3, turns: 6, weight: 0.24 }, { at: 0, round: 0, pick: 0, turns: 9, weight: 0.17 }]; for (const w of wheels) w.hits = evenly(LENGTHS[w.pick]); }
+resetWheels();
+// How hard this step is leant on, from 0.3 (a ghost note) to 1, and then every wheel moves on a step. Rests turn the wheels too.
+function lean(step, alive) {
+  let v = 0.36 + (step % 4 === 0 ? 0.1 : 0) + (step % 16 === 0 ? 0.13 : 0) - (step % 2 ? 0.06 : 0);
+  for (const w of wheels) if (w.hits[w.at]) v += w.weight * (w.at === 0 ? 1.15 : 1);
+  let changed = false;
+  for (const w of wheels) {
+    if (++w.at < w.hits.length) continue;
+    w.at = 0; if (++w.round < w.turns || changed) continue;
+    const other = wheels[w === wheels[0] ? 1 : 0]; w.round = 0; changed = true;
+    w.pick = (w.pick + 1 + (alive % (LENGTHS.length - 1))) % LENGTHS.length;
+    while (LENGTHS[w.pick][0] === other.hits.length) w.pick = (w.pick + 1) % LENGTHS.length;   // two of the same length would not drift
+    w.hits = evenly(LENGTHS[w.pick]);
+  }
+  return Math.min(1, v);
+}
+
 // ---------- the sequencer ----------
 let playing = false, startedAt = 0, nextT = 0, count = 0, seq = null;
 function phrase(b) {
@@ -125,6 +155,7 @@ function phrase(b) {
   return { list, i: 0, first: true };
 }
 function tick(T) {
+  const vel = lean(count, cellsNow.reduce((n, s) => n + (lives(s) ? 1 : 0), 0));
   if (!seq) seq = phrase(cellsNow);
   if (seq.i >= seq.list.length) {
     if (!hold) {
@@ -137,10 +168,10 @@ function tick(T) {
       return;
     }
   }
-  const k = seq.list[seq.i], beat = count % 16;
-  noteAt(k, 0.58 + (beat % 4 === 0 ? 0.14 : 0) + (beat === 0 ? 0.08 : 0) - (beat % 2 ? 0.08 : 0), T);
-  if (seq.first) { bassAt(k, T); seq.first = false; }
-  queue.push({ T, k });
+  const k = seq.list[seq.i];
+  noteAt(k, vel, T);
+  if (seq.first) { bassAt(k, T, 0.5 + vel * 0.3); seq.first = false; }
+  queue.push({ T, k, vel });
   // Drunk: mostly forward, sometimes a step back.
   seq.i += order === "drunk" && seq.i > 0 && Math.random() < 0.32 ? -1 : 1;
 }
@@ -150,7 +181,7 @@ function run(t) {
   if (Audio.rk && !Audio.running && t - startedAt < 1) { nextT = t + 0.06; return; }
   const step = 60 / bpm / 4;
   // After a stall or a hidden tab, skip the steps that were missed, so the beat stays where it was.
-  if (nextT < t - 0.1) { const missed = Math.ceil((t + 0.01 - nextT) / step); nextT += missed * step; count += missed; }
+  if (nextT < t - 0.1) { const missed = Math.ceil((t + 0.01 - nextT) / step); nextT += missed * step; for (let i = 0; i < missed && i < 64; i++) lean(count + i, 0); count += missed; }
   while (playing && nextT - t < LOOKAHEAD) { tick(nextT + (count % 2 ? ((swing - 50) / 50) * step : 0)); nextT += step; count++; }
 }
 function settle(t) {
@@ -158,11 +189,11 @@ function settle(t) {
     const e = queue.shift();
     if (e.board) shown = e.board;
     else if (e.stop) { setPlaying(false); say(shown.some(lives) ? "The pattern has settled. Press play for a new one." : "The last cell has died. Press play for a new pattern."); }
-    else strike(e.k, 1);
+    else strike(e.k, e.vel ?? 0.7);
   }
 }
 let head = null;   // the bead that is sounding: the one spot-coloured thing on the board
-function strike(k, amp) { head = { k, t: now() }; pluckString(Math.floor(k / C), ((k % C) + 0.5) / C, amp); }
+function strike(k, amp) { head = { k, t: now(), amp }; pluckString(Math.floor(k / C), ((k % C) + 0.5) / C, 0.25 + amp); }
 
 // ---------- the strings ----------
 let strings = [], owed = 0;
@@ -246,7 +277,7 @@ function draw() {
   const lit = head && t - head.t < 0.28 ? head.k : -1, ease = calm.matches ? 1 : 1 - Math.exp(-dt * 20);
   for (let k = 0; k < C * R; k++) {
     const x = box.x + ((k % C) + 0.5) * cw, row = Math.floor(k / C), y = box.y + (row + 0.5) * ch + swayAt(row, x), s = shown[k];
-    const want = k === lit ? 0.34 : s === ALIVE ? 0.17 : s === BORN || s === REBORN ? 0.25 : s === DYING ? 0.15 : 0;
+    const want = k === lit ? 0.24 + 0.17 * head.amp : s === ALIVE ? 0.17 : s === BORN || s === REBORN ? 0.25 : s === DYING ? 0.15 : 0;
     size[k] += (want - size[k]) * ease;
     const r = size[k] * unit;
     if (r < 0.6) { noStroke(); fill(f.dim); circle(x, y, 3); }                                                // an empty place on the string
@@ -304,7 +335,7 @@ function boardEvents() {
 function say(text) { $("say").textContent = text; }
 function setPlaying(on) {
   playing = on;
-  if (on) { startedAt = now(); nextT = startedAt + 0.06; count = 0; }
+  if (on) { startedAt = now(); nextT = startedAt + 0.06; count = 0; resetWheels(); }
   const s = $("play").querySelector("rk-symbol"); s.setAttribute("name", on ? "pause" : "play"); s.setAttribute("label", on ? "pause" : "play");
 }
 function fresh() { remember(); generation = 0; show(cast(C, R)); nextTheme(); }
@@ -335,8 +366,8 @@ function controls() {
     if (!playing && clockOff !== null) [0.3, 0.45, 0.6].forEach((at, i) => noteAt(Math.floor(R / 2) * C + Math.floor(C * at), 0.6, now() + 0.05 + i * 0.11, false));
   });
   named();
-  const lean = () => { swing = +$("swing").value; $("swing").style.setProperty("--at", (swing - 50) * 4 + "%"); $("swingout").value = swing + "%"; };
-  $("swing").addEventListener("input", lean); lean();
+  const swung = () => { swing = +$("swing").value; $("swing").style.setProperty("--at", (swing - 50) * 4 + "%"); $("swingout").value = swing + "%"; };
+  $("swing").addEventListener("input", swung); swung();
   const tempo = (by) => { bpm = constrain(bpm + by, 60, 160); $("bpm").value = bpm; document.documentElement.style.setProperty("--rk-bpm", bpm); if (ready) Audio.rk.master.tempo(bpm); };
   press("slower", () => tempo(-4)); press("faster", () => tempo(4)); tempo(0);
 

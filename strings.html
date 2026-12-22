@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en" class="rk">
+<html lang="en" class="rk" data-rk-open="bush">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>rodi kirk · strings</title>
-<meta name="description" content="Six strings tuned to a mode. Strum them, pick another mode, or press random for a tuning nobody chose.">
+<meta name="description" content="Six strings and a creature that is their scale, from lydian to tezeta. Strum them, tap it for the next scale, or press random for a tuning nobody chose.">
 <link rel="canonical" href="https://rodikirk.com/strings.html">
 <meta name="theme-color" content="#e8b23a">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -13,14 +13,14 @@
 <link rel="stylesheet" href="rk/rk.css?v=0.4.0">
 <link rel="stylesheet" href="bar.css?v=913e544d">
 <link rel="stylesheet" href="style.css?v=e3290bd2">
-<link rel="stylesheet" href="strings.css?v=2db13a3f">
+<link rel="stylesheet" href="strings.css?v=b3af7cd0">
 <script src="bar.js?v=842c4ea8" defer></script>
 <script src="p5.min.js?v=3af01ec8" defer></script>
 <script src="rk-sound/rk-sound.global.js?v=f26d35d7" defer></script>
 <script src="common.js?v=59ec8e30" defer></script>
-<script src="strings-tuning.js?v=1f794142" defer></script>
-<script src="strings.js?v=3310b917" defer></script>
-<script src="theme.js?v=631c77c9"></script>
+<script src="strings-tuning.js?v=54681786" defer></script>
+<script src="strings.js?v=baa6b2ba" defer></script>
+<script src="theme.js?v=6ee9d39c"></script>
 <script type="module" src="rk/start.js?v=0.4.0"></script>
 </head>
 <body>
@@ -49,7 +49,8 @@
 <h1 class="sr-only">strings</h1>
 <p id="told" class="sr-only" role="status"></p>
 <div class="tray">
-  <div class="rk-doors" id="modes" role="radiogroup" aria-label="tuning"></div>
+  <button class="who rk-heading" type="button" id="who" aria-describedby="whohelp"></button>
+  <span id="whohelp" class="sr-only">The scale the strings are tuned to. Press for the next one.</span>
   <button class="rk-go" type="button" id="random">random</button>
 </div>
 </body>

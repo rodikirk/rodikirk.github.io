@@ -195,16 +195,7 @@ const lifeOf = (what) => (DRUMS[what] ? 0.26 + FALL[what] * 1.7 : FALL[what] * 1
 const reach = (n) => 0.24 - 0.0062 * n;                      // half its height, as a share of the short side of the screen
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
-// Five colours for the five notes: of the site's fields, the five that stand out most from this one and from its ink.
-let colours = { field: -1, notes: [] };
-function noteColour(n) {
-  if (colours.field !== themeIndex) {
-    const rgb = (c) => { const k = color(c); return [red(k), green(k), blue(k)]; }, far = (a, b) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i])), now = theme();
-    const best = THEMES.map((t, i) => ({ i, c: t.bg, d: min(far(t.bg, now.bg), far(t.bg, now.fg)) })).filter((t) => t.i !== themeIndex).sort((a, b) => b.d - a.d).slice(0, 5).sort((a, b) => a.i - b.i);
-    colours = { field: themeIndex, notes: best.map((t) => t.c) };
-  }
-  return colours.notes[n % 5];
-}
+const noteColour = fieldColour;   // five notes, five colours (theme.js)
 
 // The five shapes, as points round an outline. Half their height is 1.
 const STEPS = 120;

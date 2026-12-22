@@ -1,15 +1,15 @@
 /* strings: layout only. Colour, type and parts come from rk-design (rk/rk.css). */
 canvas { position: fixed; left: 0; top: 0; }
 .tray { position: fixed; z-index: 4; left: calc(var(--rk-spine) + var(--rk-space-5)); right: var(--rk-space-5); bottom: var(--rk-space-3); display: flex; align-items: center; justify-content: space-between; gap: var(--rk-space-5); }
-.tray .rk-doors { gap: 0 var(--rk-space-5); }
 .tray .rk-go { flex: none; min-height: var(--rk-hit); }
-/* Phone: the modes stand in two columns of four, bright to dark, with random across the foot. */
+/* The creature is drawn on the canvas, in the room kept for it at the left of its button. Its name stands beside it. */
+.who { --room: 132px; min-height: var(--room); padding: 0 var(--rk-space-4) 0 calc(var(--room) + var(--rk-space-3)); border: 0; background: none; color: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
 @media (max-width: 720px) {
-  .tray { left: var(--rk-space-4); right: var(--rk-space-4); flex-direction: column; align-items: stretch; gap: var(--rk-space-2); }
-  .tray .rk-doors { display: grid; grid-template: repeat(4, auto) / 1fr 1fr; grid-auto-flow: column; justify-items: start; }
+  .tray { left: var(--rk-space-4); right: var(--rk-space-4); gap: var(--rk-space-2); }
+  .who { --room: 84px; min-width: 0; padding: 0 0 0 calc(var(--room) + var(--rk-space-1)); }
+  .tray .rk-go { padding: 0 var(--rk-space-3); }
 }
-/* A phone on its side: four across, two down, and random beside them. */
 @media (orientation: landscape) and (max-height: 480px) {
-  .tray { flex-direction: row; align-items: center; bottom: var(--rk-space-1); }
-  .tray .rk-doors { display: grid; grid-template: repeat(2, auto) / repeat(4, auto); grid-auto-flow: row; gap: 0 var(--rk-space-5); }
+  .tray { bottom: var(--rk-space-1); }
+  .who { --room: 84px; }
 }

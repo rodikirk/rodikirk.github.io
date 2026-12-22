@@ -117,10 +117,14 @@ def early(up=""):
     return "\n".join([js("theme.js", up, ""), f'<script type="module" src="{up}{v("rk/start.js")}"></script>'])
 
 
+def opens(p):
+    return f' data-rk-open="{p["opens"]}"' if p.get("opens") else ""
+
+
 for p in SHOWN:
     # rk.css comes first so theme.js can read the colours from it.
     write(p["id"] + ".html", f"""<!doctype html>
-<html lang="en" class="rk">
+<html lang="en" class="rk"{opens(p)}>
 <head>
 {META}
 <title>rodi kirk · {p["name"]}</title>
@@ -137,7 +141,7 @@ for p in SHOWN:
 
 # ---------- the front page: the opening widget, under the site's own title ----------
 write("index.html", f"""<!doctype html>
-<html lang="en" class="rk">
+<html lang="en" class="rk"{opens(HOME)}>
 <head>
 {META}
 <title>Rodi Kirk · music, education, design</title>

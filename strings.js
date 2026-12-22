@@ -1,12 +1,13 @@
-// Strings: six bare strings, tuned to a mode. Strum across them, tap one, or pull one until it slips. Pick another mode,
-// or press random for a mode and a tuning nobody chose. Space strums them all.
+// Strings: six bare strings, tuned to a scale. Strum across them, tap one, or pull one until it slips. The creature in
+// the corner is the scale: tap it (or press left and right) for the next one, or press random for a scale and a tuning
+// nobody chose. Space strums them all.
 // The tunings and the sound of a string are in strings-tuning.js.
 const SEG = 60, COUNT = 6, T = StringTuning;
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let strings = [], prev = null, held = null, downAt = null, moved = false, tray;
 let mode = T.MODES.find((m) => m.name === "minor"), notes = mode.home;   // notes: lowest first
 // Colour rule: each gesture that plays the strings (a strum, a tap, a bend) steps to the next colour once,
-// when you let go. Hover plucks and choosing a mode never change it; random does.
+// when you let go. Hover plucks and choosing a scale never change it; random does.
 let played = false;
 
 // ---------- sound: one rk-sound instrument on its own strip, so the strings have a room to themselves ----------
@@ -22,6 +23,7 @@ function sound() {
 }
 // `at` is how far along the string: near the middle is round, near an end is bright. Strings stand a little apart, low to the left.
 function ring(s, vel, at) {
+  answer(s);
   const rk = sound(), i = strings.indexOf(s); if (!rk) return;
   rk.note({ strip: 1, instrument: T.PATCH.id, pitch: s.pitch, velocity: constrain(vel, 0.05, 1), bright: map(abs(at - 0.5), 0, 0.5, 0.32, 0.8), pan: map(i, 0, COUNT - 1, 0.35, -0.35) });
 }
@@ -30,7 +32,7 @@ function ring(s, vel, at) {
 function tune(m, to) {
   mode = m; notes = to;
   for (const [i, s] of strings.entries()) s.pitch = T.ROOT + notes[COUNT - 1 - i];
-  for (const d of document.getElementById("modes").children) { const on = d.textContent === m.name; d.setAttribute("aria-checked", on); d.tabIndex = on ? 0 : -1; }
+  who.textContent = m.name; become(m);
   document.getElementById("told").textContent = `${m.name}: ${notes.map((n) => T.spell(m, n)).join(" ")}`;
 }
 // Every string in turn, low to high.
@@ -39,19 +41,77 @@ function strumAll() {
   const mine = ++strumming; engaged = true;
   for (let i = COUNT - 1; i >= 0; i--) setTimeout(() => mine === strumming && pluck(strings[i], 0.3, 26, 1, 0.62), (COUNT - 1 - i) * 75);
 }
+const who = document.getElementById("who");
+function turn(by) { const n = T.MODES.length, m = T.MODES[(T.MODES.indexOf(mode) + by + n) % n]; tune(m, m.home); strumAll(); }
 function controls() {
-  const group = document.getElementById("modes");
-  group.innerHTML = T.MODES.map((m) => `<button type="button" role="radio">${m.name}</button>`).join("");
-  const doors = [...group.children], pick = (d) => { const m = T.MODES[doors.indexOf(d)]; tune(m, m.home); strumAll(); };
-  group.addEventListener("click", (e) => { const d = e.target.closest("button"); if (d) pick(d); });
-  group.addEventListener("keydown", (e) => {
-    const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!by) return;
-    e.preventDefault(); const d = doors[(doors.indexOf(document.activeElement) + by + doors.length) % doors.length]; pick(d); d.focus();
+  who.addEventListener("click", () => turn(1));
+  window.addEventListener("keydown", (e) => {
+    const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!by || e.metaKey || e.ctrlKey || e.altKey || (e.target.closest && e.target.closest(".bar, .menu, input"))) return;
+    e.preventDefault(); turn(by);
   });
   document.getElementById("random").addEventListener("click", () => {
     const others = T.MODES.filter((m) => m !== mode), m = others[Math.floor(Math.random() * others.length)];
     tune(m, T.draw(m)); nextTheme(); strumAll();
   });
+}
+
+// ---------- the creature: a picture of the scale ----------
+// The octave goes once round it, from D at the top, clockwise. It has one limb for each note of the scale, at that note's
+// place, so five notes make a simple creature and seven a busy one, and a wide gap in the scale is a gap you can see.
+//   where it is from   what it is made of: the church modes are one soft body, Ethiopia is spokes with beads on, Japan and
+//                      Java are folded paper, and the maqams and ragas are strings, one inside the other
+//   how dark it is     its eyelid: lydian is wide awake, iwato half asleep
+//   the string you hit the limb for that note shakes for as long as it rings, and the eye looks at the string
+let being = { limbs: [], colour: 0, lid: 0, look: 0, side: 1, born: -1e9 };
+function become(m) {
+  const limbs = m.scale.map((n) => ({ at: (n / 12) * Math.PI * 2 - Math.PI / 2, n, hit: -1e9, home: n === 0 }));
+  // Darkness: how far, on average, its notes lie below the middle of the road (dorian).
+  const mean = m.scale.reduce((a, b) => a + b) / m.scale.length, even = (12 * (m.scale.length - 1)) / (2 * m.scale.length);
+  being = { limbs, kin: m.kin, colour: T.MODES.indexOf(m) + 4, lid: constrain(0.14 + (even - mean) * 0.36, 0, 0.6), look: being.look, side: 1, born: millis() };
+}
+// A string was struck: the limb that is its note answers.
+function answer(s) {
+  const n = T.step(s.pitch - T.ROOT), limb = being.limbs.find((l) => Math.abs(l.n - n) < 0.02); if (!limb) return;
+  limb.hit = millis(); being.side = -being.side; being.look = s.y;
+}
+function drawBeing() {
+  const box = who.getBoundingClientRect(), room = parseFloat(getComputedStyle(who).getPropertyValue("--room")), x = box.left + room / 2, y = box.top + box.height / 2;
+  const t = millis(), ink = theme().fg, body = fieldColour(being.colour), kin = being.kin, still = calm;
+  // Each limb: how much it is shaking now, and which way.
+  const live = being.limbs.map((l) => { const age = (t - l.hit) / 1000, e = still ? (age < 0.5 ? 0.4 : 0) : Math.exp(-age * 2.6); return { ...l, e, w: still ? 1 : Math.cos(age * (15 + l.n * 1.4)), r: l.home ? 1 : 0.84 }; });
+  const all = Math.min(1, live.reduce((a, l) => a + l.e, 0)), grown = still ? 1 : 1 - Math.exp(-(t - being.born) / 70);
+  const R = room * 0.44 * grown, reachOf = (l) => l.r + 0.16 * l.e * l.w;
+  push(); translate(x, y); rotate(still ? 0 : being.side * 0.09 * all * Math.cos((t - Math.max(...being.limbs.map((l) => l.hit), 0)) / 90));
+  strokeJoin(ROUND); strokeCap(ROUND);
+  // A soft outline that swells wherever there is a note.
+  const soft = (k, shake) => { beginShape(); for (let i = 0; i < 240; i++) {
+    const a = (i / 240) * TWO_PI; let far = 0.5;
+    for (const l of live) { const d = Math.abs(((a - l.at + Math.PI * 5) % (Math.PI * 2)) - Math.PI); far = Math.max(far, 0.5 + (reachOf(l) - 0.5) * Math.exp(-((d / 0.2) ** 2))); }
+    far *= k * (1 + shake * Math.sin(i * 0.36 + k * 9)); vertex(Math.cos(a) * far * R, Math.sin(a) * far * R);
+  } endShape(CLOSE); };
+  if (kin === "modes") { fill(body); stroke(body); strokeWeight(R * 0.08); soft(0.96, 0); }
+  if (kin === "ethiopia") {
+    for (const l of live) {
+      const a = l.at + 0.16 * l.e * l.w, far = l.r * R * 0.94, bx = Math.cos(a) * far, by = Math.sin(a) * far;
+      noFill(); stroke(body); strokeWeight(R * 0.1); bezier(0, 0, Math.cos(l.at) * far * 0.5, Math.sin(l.at) * far * 0.5, Math.cos(l.at) * far * 0.7, Math.sin(l.at) * far * 0.7, bx, by);
+      noStroke(); fill(l.home ? fieldColour(being.colour + 2) : ink); circle(bx, by, R * (l.home ? 0.3 : 0.2) * (1 + 0.5 * l.e));
+    }
+    noStroke(); fill(body); circle(0, 0, R * 1.02);
+  }
+  if (kin === "islands") {
+    const n = live.length, tip = (i) => { const l = live[(i + n) % n], far = reachOf(l) * R; return [Math.cos(l.at) * far, Math.sin(l.at) * far]; };
+    const fold = (i) => { const a = live[i].at, b = live[(i + 1) % n].at + (i === n - 1 ? Math.PI * 2 : 0), m = (a + b) / 2, far = R * (0.62 - 0.08 * Math.min(4, b - a)); return [Math.cos(m) * far, Math.sin(m) * far]; };
+    noStroke();
+    for (let i = 0; i < n; i++) { const [ax, ay] = tip(i), [bx, by] = fold(i), [cx, cy] = fold((i + n - 1) % n); fill(body); stroke(body); strokeWeight(1); triangle(0, 0, ax, ay, bx, by); fill(fieldColour(being.colour + 2)); stroke(fieldColour(being.colour + 2)); triangle(0, 0, ax, ay, cx, cy); }
+  }
+  if (kin === "maqam") { noFill(); for (let j = 0; j < 3; j++) { stroke(j === 1 ? ink : body); strokeWeight(R * (0.06 - j * 0.012)); soft(1 - j * 0.23, 0.05 * all * Math.cos(t / 22 + j)); } }
+  // The eye: it looks up at the string, and its lid comes down as the scale gets darker.
+  const E = R * 0.62, top = being.look ? constrain((being.look - y) / (height * 0.5), -1, 0) : -0.3, lid = constrain(being.lid - 0.25 * all, 0, 1);
+  noStroke(); fill(ink); circle(0, 0, E);
+  fill(theme().bg); circle(E * 0.05, top * E * 0.12 + lid * E * 0.16, E * 0.44);
+  if (lid > 0.02) { const h = Math.acos(constrain(1 - 2 * lid, -1, 1)); fill(kin === "maqam" ? theme().bg : body); arc(0, 0, E * 1.06, E * 1.06, -HALF_PI - h, -HALF_PI + h, CHORD); if (kin === "maqam") { noFill(); stroke(ink); strokeWeight(R * 0.035); circle(0, 0, E); } }
+  pop();
 }
 
 // ---------- page ----------
@@ -89,6 +149,7 @@ function draw() {
     beginShape(); for (let i = 0; i <= SEG; i++) vertex(a + i * segW, s.y + s.u[i]); endShape();
     drawingContext.globalAlpha = 1;
   }
+  drawBeing();
 }
 
 function bendTo(s, mx, my) {
@@ -109,7 +170,7 @@ function hintPluck(audible) {
   const s = strings[0];
   if (!calm) for (let i = 1; i < SEG; i++) { const p = i / SEG, t = 0.32; s.v[i] += 2.2 * (p < t ? p / t : (1 - p) / (1 - t)); }
   s.glow = 1;
-  if (audible) ring(s, 0.5, 0.32);
+  if (audible) ring(s, 0.5, 0.32); else answer(s);
 }
 function scheduleHints() {
   setTimeout(() => { if (!engaged) hintPluck(false); }, 900);
