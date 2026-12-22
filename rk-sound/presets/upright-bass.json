@@ -18,7 +18,7 @@
   "vel": 0.7,
   "level": 0.8,
   "keyBright": 0.3,
-  "noise": 0.08
+  "noise": 0.16
  },
  "fx": {
   "room": 0.25,

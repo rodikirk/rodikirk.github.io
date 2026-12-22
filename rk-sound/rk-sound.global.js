@@ -522,7 +522,7 @@ class RKStrip {
     if (s.delay != null) this._p("stripSendDelay", s.delay, when);
     return this;
   }
-  chorus(mode, when) { return this._p("stripChorus", mode | 0, when); }           // 0 off, 1, 2, 3 = both
+  chorus(mode, when) { return this._p("stripChorus", mode | 0, when); }           // 0 off, 1, 2, 3 = both, 4 = string-machine ensemble
   drive(v, when) { return this._p("stripDrive", v, when); }
   grit(rateHz, bits, when) { this._p("stripGritBits", bits || 12, when); return this._p("stripGritRate", rateHz || 0, when); }
   lift(v, when) { return this._p("stripSpeakerLift", v, when); }
