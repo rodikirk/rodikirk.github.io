@@ -22,6 +22,7 @@ common.js             for widgets: the sound engine, the sound switch, barH
 scales.js             the sixteen scales the widgets share, and how to climb them
 scale-picker.js/.css  the creature that is the scale, and the pop-up to choose another (every widget in the menu but in c)
 accents.js            how hard each step is leant on: accents from an evolving polymeter (cells and ticker)
+characters.js         what each sound looks like: shapes and pads draw from it
 phone.css             what every widget does on a phone. Loaded last
 theme.js              the field of colour: reads colours from rk.css; theme(), nextTheme()
 style.css             layout shared by the widgets
@@ -37,6 +38,8 @@ assets/thumbs/        square thumbnails for the portfolio
 Each has a catalogue number, `rks 001` and up, given in the order they were started and never reused. The same numbers are in rk-design's catalogue. The number shows on the spine, not in the menu. It is also the widget's key: 7 opens rks 007 (not on shapes, where every key plays). `orbits` is rks 004 and is off the site (`"off": true`); its code is in the git history before 49e2c01. `record`, `bounce` and `roll` are out of the menu for now (`"hidden": true`): their pages still open by address. Take the word out to bring one back. `shapes` was called keys until 22 December 2026 (`"was": "keys"` forwards the old address).
 
 **Add one:** put `<id>.js` here (and `<id>.css`, `_pieces/<id>.html` if it needs them), add a line to `pieces` in `site.json` with the next number, run `python3 _build.py`. In its setup call `chrome()`, then lay out below `barH` (or `var(--bar)` in CSS). Ignore presses on `.bar, .menu`, and on `.who, .picker` if it has the scale picker (how to add that is at the top of `scale-picker.js`). The bar says "rodi kirk" on every page but rings, which spells it out itself (`"named": true`). Set `"name"` if its name is not its file's name, as with `in-c` ("in c").
+
+**pads** (rks 012) is eight pads for finger drumming on a phone held sideways. Its sounds are the `KIT` table at the top of `pads.js`. `pads.html?ms` shows its timing: touch (finger landing to note sent), engine, phone (what the browser reports for its own output) and the time to draw a frame, in milliseconds.
 
 **Which one opens:** `opening` in `site.json`. It is rings.
 

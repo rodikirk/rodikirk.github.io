@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" class="rk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rodi kirk · pads</title>
+<meta name="description" content="Eight pads to finger drum on, made for a phone on its side: a drum kit, a double bass and a vibraphone, in sixteen scales.">
+<link rel="canonical" href="https://rodikirk.com/pads.html">
+<meta name="theme-color" content="#e8b23a">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="rk/rk.css?v=0.4.0">
+<link rel="stylesheet" href="bar.css?v=497d1e0c">
+<link rel="stylesheet" href="style.css?v=e3290bd2">
+<link rel="stylesheet" href="scale-picker.css?v=0c9ee904">
+<link rel="stylesheet" href="pads.css?v=de8ec71d">
+<link rel="stylesheet" href="phone.css?v=cef1b3d3">
+<script src="bar.js?v=db359a15" defer></script>
+<script src="p5.min.js?v=3af01ec8" defer></script>
+<script src="rk-sound/rk-sound.global.js?v=f26d35d7" defer></script>
+<script src="common.js?v=59ec8e30" defer></script>
+<script src="scales.js?v=ea30659b" defer></script>
+<script src="scale-picker.js?v=fd43e07f" defer></script>
+<script src="characters.js?v=8eb3f00d" defer></script>
+<script src="pads.js?v=85030a13" defer></script>
+<script src="theme.js?v=6ee9d39c"></script>
+<script type="module" src="rk/start.js?v=0.4.0"></script>
+</head>
+<body>
+<rk-spine cat="rks 012" name="pads"></rk-spine>
+<nav class="bar" aria-label="site">
+  <button class="fieldbtn" type="button" aria-label="Next colour"><rk-mark kind="rk"></rk-mark></button>
+  <button class="bar-pick" type="button" popovertarget="set"><rk-symbol name="menu"></rk-symbol><b>pads</b></button>
+  <div class="bar-end">
+  <a class="bar-name" href="./" aria-label="Rodi Kirk, home"><rk-name of="rodi kirk"></rk-name></a>
+  <label class="sound"><span>sound</span><rk-symbol name="sound-on"></rk-symbol><rk-symbol name="sound-off"></rk-symbol><input type="checkbox" role="switch" class="rk-switch"></label>
+  </div>
+  <rk-string quiet></rk-string>
+</nav>
+<div class="menu" id="set" popover aria-label="things to play, and the portfolio">
+  <ul>
+    <li><a href="strings.html" data-key="1">strings</a><rk-string quiet></rk-string></li>
+    <li><a href="shapes.html" data-key="5">shapes</a><rk-string quiet></rk-string></li>
+    <li><a href="rings.html" data-key="6">rings</a><rk-string quiet></rk-string></li>
+    <li><a href="ticker.html" data-key="7">ticker</a><rk-string quiet></rk-string></li>
+    <li><a href="cells.html" data-key="9">cells</a><rk-string quiet></rk-string></li>
+    <li><a href="in-c.html" data-key="10">in c</a><rk-string quiet></rk-string></li>
+    <li><a href="acid.html" data-key="11">acid</a><rk-string quiet></rk-string></li>
+    <li><a href="pads.html" data-key="12" aria-current="page">pads</a><rk-string quiet></rk-string></li>
+  </ul>
+  <div class="menu-foot"><button class="fieldbtn" type="button" aria-label="Next colour"><rk-mark kind="rk"></rk-mark></button><a class="rk-door menu-door" href="portfolio/">portfolio</a></div>
+</div>
+<h1 class="sr-only">pads</h1>
+<button class="rk-small rk-dim" type="button" id="who"></button>
+<div id="loop" role="group" aria-label="loop">
+  <button class="rk-go rk-go--line" type="button" id="pedal">loop</button>
+  <button class="rk-door" type="button" id="clear" hidden>clear</button>
+</div>
+<p id="told" class="sr-only" role="status"></p>
+</body>
+</html>
