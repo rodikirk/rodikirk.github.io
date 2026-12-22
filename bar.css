@@ -12,9 +12,10 @@ rk-spine:not([card]) { top: var(--bar); }
 .bar-pick { display: inline-flex; align-items: center; gap: var(--rk-space-3); min-width: var(--rk-hit); min-height: var(--rk-hit); padding: 0 var(--rk-space-2) 0 0; border: 0; background: none; color: inherit; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; }
 .bar-pick b { font-family: var(--rk-font-name); font-weight: 500; font-size: var(--rk-lead-size); line-height: 1.1; white-space: nowrap; }
 @media (hover: hover) { .bar-pick:hover b { text-decoration: underline; text-underline-offset: 0.22em; text-decoration-thickness: var(--rk-stroke); } }
-.bar-name { display: inline-flex; align-items: center; min-height: var(--rk-hit); width: 8rem; color: inherit; --rk-name-height: 1.5rem; }
-/* Whose piece it is, in place of the name, when it is not Rodi's: set like the piece's own name. */
-.bar-by { font-family: var(--rk-font-name); font-weight: 500; font-size: var(--rk-lead-size); line-height: 1.1; white-space: nowrap; }
+.bar-name { display: inline-flex; align-items: center; min-height: var(--rk-hit); width: calc(8rem * var(--long, 1)); color: inherit; --rk-name-height: 1.5rem; }
+/* Whose piece it is, when it is not Rodi's, cut the same way. It is longer, so it is given more room, to come out the same size; and its y hangs, so it moves down to stand on the same line. */
+.bar-by { --long: 1.162; --rk-name-height: 2rem; }
+.bar-by rk-name { margin-top: 3.7%; }
 /* The name and the sound switch, at the right. The switch is last, so it is in the same place on every page. */
 .bar-end { margin-left: auto; display: flex; align-items: center; gap: var(--rk-space-5); }
 .sound { display: inline-flex; align-items: center; gap: var(--rk-space-3); min-height: var(--rk-hit); cursor: pointer; font-family: var(--rk-font-text); font-size: var(--rk-control-size); font-weight: 600; font-stretch: 88%; letter-spacing: 0.08em; text-transform: uppercase; }
@@ -47,7 +48,7 @@ rk-spine:not([card]) { top: var(--bar); }
   .bar { padding: 0 var(--rk-space-4); gap: var(--rk-space-3); } .bar-end { gap: var(--rk-space-4); }
   .bar .fieldbtn { display: none; } .menu-foot .fieldbtn { display: block; }
   .bar-pick { gap: var(--rk-space-2); padding: 0; }
-  .bar-name { width: 6.5rem; }
+  .bar-name { width: calc(6.5rem * var(--long, 1)); }
   .sound { position: relative; justify-content: center; width: var(--rk-hit); margin-right: -10px; border-radius: var(--rk-radius); -webkit-tap-highlight-color: transparent; }
   .sound span, .sound .rk-switch { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .sound rk-symbol { width: 28px; height: 28px; } .sound rk-symbol svg { width: 28px; height: 28px; }
@@ -56,7 +57,7 @@ rk-spine:not([card]) { top: var(--bar); }
   .sound:has(:focus-visible) { outline: var(--rk-stroke-strong) solid var(--rk-ink); outline-offset: -4px; }
   .menu { left: 0; right: 0; width: auto; border-left: 0; border-right: 0; }
 }
-@media (max-width: 359px) { .bar { gap: var(--rk-space-2); padding: 0 var(--rk-space-3); } .bar-name { width: 5.5rem; } }
+@media (max-width: 359px) { .bar { gap: var(--rk-space-2); padding: 0 var(--rk-space-3); } .bar-name { width: calc(5.5rem * var(--long, 1)); } }
 
 /* Going from one widget to the next, the bar holds still and the rest changes over. */
 @view-transition { navigation: auto; }
