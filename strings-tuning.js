@@ -5,34 +5,31 @@
 const StringTuning = (() => {
   const ROOT = 38;   // D2
   // `must`: the notes that tell this scale from its neighbours. They are always on a string.
-  // The order is a loop: each scale shares as many notes as it can with the next, and the last leads back to the first. It
-  // is the shortest such loop there is. The tunings (`home`) were chosen together, so that no two put the same notes on the
-  // strings.
-  // Ethiopian scales as Timothy Johnson and Ezra Abate give them. Mbira: the steps Andrew Tracey measured on one mbira dza
-  // vadzimu; every maker's differ. Rast has true quarter tones. Tezeta and pent major are the same five
-  // notes, so they are strung differently: tezeta in open fifths, pent major close together at the top. Prism is the last scale on Toppobrillo's Quantimator, read from its 1.2
-  // firmware: seven notes, not in order but climbing in thirds, each in three octaves, up and back. Its tuning here is the
-  // start of that climb, so it is the one scale that does not stand on D.
-  const MODES = [
-    { name: "minor", scale: [0, 2, 3, 5, 7, 8, 10], must: [3, 10], home: [0, 7, 15, 22, 26, 29] },
-    { name: "mbira", low: [0, 6.84], scale: [0, 1.62, 3.43, 5.16, 6.84, 8.52, 10.3], must: [3.43, 10.3], home: [0, 6.84, 10.3, 15.43, 20.52, 25.62] },
-    { name: "rast", scale: [0, 2, 3.5, 5, 7, 9, 10.5], must: [3.5, 10.5], home: [0, 7, 15.5, 22.5, 26, 31] },
-    { name: "major", scale: [0, 2, 4, 5, 7, 9, 11], must: [4, 11], home: [0, 7, 9, 12, 16, 23] },
-    { name: "lydian", sharp: true, scale: [0, 2, 4, 6, 7, 9, 11], must: [4, 6], home: [0, 7, 11, 16, 18, 26] },
-    { name: "pent major", scale: [0, 2, 4, 7, 9], must: [4, 9], home: [0, 7, 9, 19, 26, 28] },
-    { name: "tezeta", scale: [0, 2, 4, 7, 9], must: [4, 9], home: [0, 7, 14, 21, 28, 31] },
-    { name: "mixolydian", scale: [0, 2, 4, 5, 7, 9, 10], must: [4, 10], home: [0, 7, 14, 16, 22, 24] },
-    { name: "dorian", scale: [0, 2, 3, 5, 7, 9, 10], must: [3, 9], home: [0, 7, 10, 15, 21, 26] },
-    { name: "pent minor", scale: [0, 3, 5, 7, 10], must: [3, 5], home: [0, 7, 12, 17, 22, 27] },
-    { name: "blues", scale: [0, 3, 5, 6, 7, 10], must: [3, 6, 10], home: [0, 7, 10, 18, 24, 27] },
-    { name: "iwato", low: [0, 6], scale: [0, 1, 5, 6, 10], must: [1, 6], home: [0, 6, 10, 18, 25, 29] },
-    { name: "prism", low: [3, 6], scale: [0, 1, 3, 5, 6, 8, 10], must: [1, 6], home: [3, 6, 10, 13, 17, 20] },
-    { name: "flamenco", scale: [0, 1, 4, 5, 7, 8, 10], must: [1, 4], home: [0, 7, 10, 16, 25, 31] },
-    { name: "ambassel", scale: [0, 1, 5, 7, 8], must: [1, 5], home: [0, 7, 17, 25, 29, 32] },
-    { name: "tezeta minor", low: [0, 8], scale: [0, 2, 3, 7, 8], must: [3, 8], home: [0, 8, 15, 20, 26, 31] },
-  ];
+  // The tunings (`home`) were chosen together, so that no two put the same notes on the strings. Tezeta and pent major are the
+  // same five notes, so they are strung differently: tezeta in open fifths, pent major close together at the top. Prism's
+  // tuning is the start of its climb in thirds, so it is the one that does not stand on D.
+  const { LIST, step } = typeof Scales === "undefined" ? require("./scales.js") : Scales;
+  const STRUNG = {
+    "minor": { must: [3, 10], home: [0, 7, 15, 22, 26, 29] },
+    "mbira": { low: [0, 6.84], must: [3.43, 10.3], home: [0, 6.84, 10.3, 15.43, 20.52, 25.62] },
+    "rast": { must: [3.5, 10.5], home: [0, 7, 15.5, 22.5, 26, 31] },
+    "major": { must: [4, 11], home: [0, 7, 9, 12, 16, 23] },
+    "lydian": { must: [4, 6], home: [0, 7, 11, 16, 18, 26] },
+    "pent major": { must: [4, 9], home: [0, 7, 9, 19, 26, 28] },
+    "tezeta": { must: [4, 9], home: [0, 7, 14, 21, 28, 31] },
+    "mixolydian": { must: [4, 10], home: [0, 7, 14, 16, 22, 24] },
+    "dorian": { must: [3, 9], home: [0, 7, 10, 15, 21, 26] },
+    "pent minor": { must: [3, 5], home: [0, 7, 12, 17, 22, 27] },
+    "blues": { must: [3, 6, 10], home: [0, 7, 10, 18, 24, 27] },
+    "iwato": { low: [0, 6], must: [1, 6], home: [0, 6, 10, 18, 25, 29] },
+    "prism": { low: [3, 6], must: [1, 6], home: [3, 6, 10, 13, 17, 20] },
+    "flamenco": { must: [1, 4], home: [0, 7, 10, 16, 25, 31] },
+    "ambassel": { must: [1, 5], home: [0, 7, 17, 25, 29, 32] },
+    "tezeta minor": { low: [0, 8], must: [3, 8], home: [0, 8, 15, 20, 26, 31] },
+  };
+  const MODES = LIST.map((s) => ({ ...s, ...STRUNG[s.name] }));
   const TOP = 36, GAP = 10;   // the highest a string goes, and the widest step between neighbours
-  const near = (a, b) => Math.abs(a - b) < 0.02, step = (n) => { const d = n % 12; return d > 11.98 ? 0 : d; };
+  const near = (a, b) => Math.abs(a - b) < 0.02;
   const clash = (low, high) => high - low < 1.99 || (step(high - low) > 0.3 && step(high - low) < 1.45 && high - low < 24.9);
   const clear = (notes) => notes.every((n, i) => notes.slice(0, i).every((m) => !clash(m, n))) && notes.every((n, i) => !i || n - notes[i - 1] <= GAP + 0.01);
   const has = (mode, notes) => mode.must.every((m) => notes.some((n) => near(step(n), m)));

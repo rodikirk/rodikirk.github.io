@@ -1,0 +1,16 @@
+/* scale-picker: the creature's button and the pop-up of all of them. Colour, type and parts come from rk-design. A page says
+   where they stand: it sets the pop-up's inset and max-height, and --room, how big the creature is. */
+.who { --room: 84px; min-width: 0; min-height: var(--room); padding: 0 var(--rk-space-2) 0 calc(var(--room) + var(--rk-space-2)); border: 0; background: none; color: inherit; text-align: left; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
+.picker { --col: 5.75rem; --size: 72px; position: fixed; margin: 0; box-sizing: border-box; width: max-content; overflow-y: auto; overscroll-behavior: contain; padding: var(--rk-space-4) var(--rk-space-4) var(--rk-space-3); border: var(--rk-stroke) solid var(--rk-ink); border-radius: 0; background: var(--rk-ground); color: var(--rk-ink); }
+.picker:popover-open { display: grid; grid-template-columns: repeat(8, var(--col)); align-items: start; animation: rk-rise var(--rk-t-eighth) var(--rk-ease-pluck); }
+.picker button { position: relative; display: flex; flex-direction: column; align-items: center; box-sizing: border-box; width: var(--col); padding: var(--rk-space-1) 0 var(--rk-space-3); border: 0; background: none; color: inherit; font: inherit; font-size: var(--rk-small-size); line-height: 1.15; text-align: center; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
+.picker canvas { position: static; width: var(--size); height: var(--size); margin-bottom: var(--rk-space-1); }
+.picker button::after { content: ""; position: absolute; left: 22%; right: 22%; bottom: 3px; height: var(--rk-stroke-strong); background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform var(--rk-t-sixteenth) var(--rk-ease-pluck); }
+.picker [aria-checked="true"]::after { transform: scaleX(1); }
+@media (max-width: 860px) { .picker:popover-open { grid-template-columns: repeat(4, var(--col)); } }
+@media (max-width: 720px) { .picker { --col: calc((100vw - 2 * (var(--rk-space-3) + var(--rk-space-4) + var(--rk-stroke))) / 4 - 1px); } }
+@media (orientation: landscape) and (max-height: 480px) {
+  .picker { --col: 5.4rem; --size: 52px; padding-block: var(--rk-space-2); }
+  .picker:popover-open { grid-template-columns: repeat(8, var(--col)); }
+}
+@media (prefers-reduced-motion: reduce) { .picker:popover-open { animation: none; } }
