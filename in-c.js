@@ -30,7 +30,7 @@
   // What is seen and heard of each player. `at` and `on` follow the band, at the moment the sound does.
   const seats = band.players.map((p, i) => ({ i, voice: i, at: p.at, on: p.on, held: false, level: p.on ? 1 : 0, speed: 0.5, pan: p.pan, shownPan: p.pan, grow: 1, k: -1, until: 0, struck: 0, amp: 0, sent: { gain: -1, pan: 9 }, phase: i * 1.7 }));
   let bpm = 112, playing = false, started = false, startedAt = 0, over = false;
-  let anchor = { beat: 0, t: 0 }, queue = [], clockOff = null, last = page(), tip = "drag a pattern to move it, tap it to rest it", tipUntil = Infinity;
+  let anchor = { beat: 0, t: 0 }, queue = [], clockOff = null, last = page();
   const spb = () => 60 / bpm, beatAt = (t) => anchor.beat + (t - anchor.t) / spb(), timeOf = (b) => anchor.t + (b - anchor.beat) * spb();
 
   // ---------- sound ----------
@@ -93,22 +93,19 @@
   function turn(s, at) { if (s.at !== at) { s.at = at; s.k = -1; s.until = 0; if (!calm.matches && s.level > 0.1) s.grow = 0; } label(s); }
 
   // ---------- words ----------
-  function tell(text) { $("told").textContent = text; tip = text.replace(/\.$/, "").toLowerCase().replace(/\. /g, ", "); tipUntil = page() + 5; }
+  const tell = (text) => { $("told").textContent = text; };   // for a screen reader: nothing is written on the page
   const side = (x) => { const n = Math.round(Math.abs(x) * 100); return n < 4 ? "centre" : `${n}% ${x < 0 ? "left" : "right"}`; };
   function label(s) {
     const v = V[s.voice].name, state = s.on ? "playing" : s.held ? "rested by you" : "resting";
-    s.el.classList.toggle("resting", !s.on); s.num.textContent = s.at + 1; s.name.textContent = v;
+    s.el.classList.toggle("resting", !s.on); s.name.textContent = v;
     s.button.setAttribute("aria-label", `${v}, pattern ${s.at + 1}, ${state}. Press for the next voice`);
     s.place.setAttribute("aria-label", `${v}, left to right`); s.place.setAttribute("aria-valuenow", Math.round(s.pan * 100)); s.place.setAttribute("aria-valuetext", `${side(s.pan)}, ${state}`);
   }
   const ends = () => { const on = seats.filter((s) => s.i < band.count && s.on).map((s) => s.at + 1); return on.length ? [Math.min(...on), Math.max(...on)] : null; };
   let read = "";
-  function readout(t) {
-    const e = ends(), on = seats.filter((s) => s.i < band.count && s.on).length, held = [...fingers.values()].find((f) => f.moved);
-    const now = held ? `${V[held.s.voice].name} · ${side(held.s.pan)}` : t < tipUntil ? tip : `${on} playing, ${band.count - on} resting`;
-    const where = e ? (e[0] === e[1] ? `${e[0]} of 53` : `${e[0]} to ${e[1]}`) : "", key = now + where; if (key === read) return; read = key;
-    $("now").textContent = now; $("where").textContent = where;
-    if (e) { $("map").setAttribute("aria-valuenow", e[0]); $("map").setAttribute("aria-valuetext", e[0] === e[1] ? `everyone on pattern ${e[0]} of 53` : `patterns ${e[0]} to ${e[1]} of 53`); }
+  function readout() {
+    const e = ends(), key = String(e); if (!e || key === read) return; read = key;
+    $("map").setAttribute("aria-valuenow", e[0]); $("map").setAttribute("aria-valuetext", e[0] === e[1] ? `everyone on pattern ${e[0]} of 53` : `patterns ${e[0]} to ${e[1]} of 53`);
   }
 
   // ---------- layout ----------
@@ -116,12 +113,12 @@
   function layout() {
     if (!tray) return;
     if (wide.matches !== ($("rules").parentElement === tray)) {
-      if (wide.matches) { if ($("sheet").open) $("sheet").close(); tray.append($("rules")); $("info").before($("feel")); }
-      else $("sheet").append($("feel"), $("rules"));
+      if (wide.matches) { if ($("sheet").open) $("sheet").close(); tray.append($("rules")); document.querySelector(".corner").append($("feel")); }
+      else $("sheet").querySelector(".rk-sig").before($("feel"), $("rules"));
     }
     const head = document.querySelector(".corner").getBoundingClientRect(), low = tray.getBoundingClientRect(), spine = document.querySelector("rk-spine")?.offsetWidth || 0;
     const gap = width > 720 ? 16 : 12, names = width > 720 ? 96 : 72;
-    const a = sideways.matches ? { x: low.right + 12, y: barH + 4, words: barH + 5, first: 20, b: height - 4 } : { x: spine + gap, y: head.bottom, words: head.bottom - 20, first: 6, b: low.top - 8 };   // words: the line that says what is going on
+    const a = sideways.matches ? { x: low.right + 12, y: barH + 4, first: 4, b: height - 4 } : { x: spine + gap, y: head.bottom, first: 6, b: low.top - 8 };
     const from = a.y + a.first, h = a.b - MAP - 4 - from, n = clamp(Math.floor(h / ROW), 3, SEATS);
     if (n !== band.count && !started) { band.count = n; opening(); }
     else if (n !== band.count) { band.seats(n); if (!playing) for (const e of band.advance(band.done + 0.001)) if (e.type === "in") act({ ...e, T: page() }, page()); }
@@ -133,7 +130,7 @@
     }
     map = { x: field.x, y: a.b - MAP, w: field.w };
     Object.assign($("map").style, { left: map.x + "px", top: map.y + "px", width: map.w + "px", height: MAP + "px" });
-    Object.assign($("now").style, { left: a.x + "px", top: a.words + "px" }); Object.assign($("where").style, { left: a.x + "px", top: map.y + 8 + "px" });
+   
   }
   const widthOf = (at) => { const lo = 40 + field.w * 0.03, hi = Math.min(field.w * 0.62, 640); return lo + (hi - lo) * Math.sqrt(SHAPES[at].size / BIGGEST); };
   const leftOf = (s) => field.x + (field.w - widthOf(s.at)) * (s.shownPan + 1) / 2;
@@ -182,7 +179,7 @@
       const p = band.players[s.i], drift = playing && !p.placed && !calm.matches ? 0.08 * Math.sin(t * 0.23 + s.phase) : 0, dragged = [...fingers.values()].some((f) => f.s === s);
       s.shownPan += (clamp(s.pan + drift, -1, 1) - s.shownPan) * (dragged || calm.matches ? 1 : 1 - Math.exp(-dt * 3)); mix(s);
     }
-    readout(t);
+    readout();
     const c = theme(); background(c.bg); drawingContext.lineCap = "butt"; drawingContext.lineJoin = "miter";
     for (const s of seats) if (s.i < band.count) drawPlayer(s, c, t);
     drawMap(c);
@@ -201,8 +198,8 @@
   function movePan(s, pan) { s.pan = clamp(pan, -1, 1); band.put(s.i, s.pan); if (calm.matches) s.shownPan = s.pan; label(s); }
   function seat(s) {
     const el = document.createElement("div"); el.className = "player";
-    el.innerHTML = '<button type="button" class="voice"><b></b><span class="rk-label"></span></button><div class="place" role="slider" tabindex="0" aria-valuemin="-100" aria-valuemax="100"></div>';
-    s.el = el; s.button = el.firstChild; s.place = el.lastChild; s.num = el.querySelector("b"); s.name = el.querySelector("span"); $("players").append(el);
+    el.innerHTML = '<button type="button" class="voice"><span class="rk-label"></span></button><div class="place" role="slider" tabindex="0" aria-valuemin="-100" aria-valuemax="100"></div>';
+    s.el = el; s.button = el.firstChild; s.place = el.lastChild; s.name = el.querySelector("span"); $("players").append(el);
     s.button.addEventListener("click", () => { do s.voice = (s.voice + 1) % V.length; while (seats.some((o) => o !== s && o.voice === s.voice)); if (Audio.rk && ready) Audio.rk.allNotesOff(s.i); dress(s); label(s); audition(s); });
     const at = s.place;
     at.addEventListener("pointerdown", (e) => { if (e.button) return; at.setPointerCapture(e.pointerId); fingers.set(e.pointerId, { s, x: e.clientX, y: e.clientY, pan: s.shownPan, moved: false }); s.pan = s.shownPan; });
@@ -227,7 +224,7 @@
   function mapEvents() {
     const el = $("map"), at = (e) => clamp(Math.floor((e.clientX - map.x) / map.w * P.length), 0, P.length - 1); let down = -1;
     el.addEventListener("pointerdown", (e) => { if (e.button) return; el.setPointerCapture(e.pointerId); down = hover = at(e); });
-    el.addEventListener("pointermove", (e) => { if (down >= 0 || e.pointerType === "mouse") hover = at(e); if (down >= 0) { tip = `pattern ${hover + 1}`; tipUntil = page() + 1; } });
+    el.addEventListener("pointermove", (e) => { if (down >= 0 || e.pointerType === "mouse") hover = at(e); });
     el.addEventListener("pointerup", (e) => { if (down < 0) return; down = -1; const to = at(e); go(to); if (e.pointerType !== "mouse") hover = -1; tell(`Everyone to pattern ${to + 1}.`); });
     el.addEventListener("pointercancel", () => { down = hover = -1; }); el.addEventListener("pointerleave", () => { if (down < 0) hover = -1; });
     el.addEventListener("keydown", (e) => {
@@ -245,7 +242,7 @@
   function setPlaying(on) {
     if (on && over) { opening(); nextTheme(); }
     playing = on; startedAt = page();
-    if (on) { if (!started) { started = true; tipUntil = page() + 8; } Audio.unlock(); anchor = { beat: band.done, t: startedAt + 0.06 }; }
+    if (on) { started = true; Audio.unlock(); anchor = { beat: band.done, t: startedAt + 0.06 }; }
     else { hush(); queue = queue.filter((e) => e.type !== "note"); for (const e of queue) act(e, page()); queue = []; for (const s of seats) s.until = 0; }
     const b = $("play").querySelector("rk-symbol"); b.setAttribute("name", on ? "pause" : "play"); b.setAttribute("label", on ? "pause" : "play");
   }
@@ -258,12 +255,12 @@
     const press = (id, fn) => $(id).addEventListener("click", fn);
     press("play", () => setPlaying(!playing)); press("new", shuffle);
     press("next", () => { go((at) => at + 1); tell("Everyone on to the next pattern."); });
-    press("tune", () => $("sheet").showModal()); press("info", () => $("about").showModal());
-    press("shut", () => $("sheet").close()); press("aboutshut", () => $("about").close());
-    for (const id of ["sheet", "about"]) $(id).addEventListener("click", (e) => { if (e.target === $(id)) $(id).close(); });
+    press("tune", () => $("sheet").showModal());
+    press("shut", () => $("sheet").close());
+    press("sheet", (e) => { if (e.target === $("sheet")) $("sheet").close(); });
     const tempo = (by) => { const t = page(), b = playing ? beatAt(t) : band.done; bpm = clamp(bpm + by, 60, 180); anchor = { beat: b, t }; $("bpm").value = bpm; document.documentElement.style.setProperty("--rk-bpm", bpm); if (ready) Audio.rk.master.tempo(bpm); };
     press("slower", () => tempo(-4)); press("faster", () => tempo(4)); tempo(0);
-    const slide = (id, set, words) => { const el = $(id), f = () => { const v = +el.value; set(v); el.style.setProperty("--at", (v - el.min) / (el.max - el.min) * 100 + "%"); $(id + "out").value = words(v); el.setAttribute("aria-valuetext", words(v)); }; el.addEventListener("input", f); f(); };
+    const slide = (id, set, words) => { const el = $(id), f = () => { const v = +el.value; set(v); el.style.setProperty("--at", (v - el.min) / (el.max - el.min) * 100 + "%"); el.setAttribute("aria-valuetext", words(v)); }; el.addEventListener("input", f); f(); };
     slide("stay", (v) => { for (const p of band.players) p.due = p.due * v / band.stay; band.stay = v; }, (v) => `${v} beats`);
     slide("apart", (v) => (band.apart = v), (v) => `${v} pattern${v > 1 ? "s" : ""}`);
     window.addEventListener("keydown", (e) => { if (e.key !== " " || e.repeat || e.target.closest("button, input, a, dialog")) return; e.preventDefault(); setPlaying(!playing); });

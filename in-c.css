@@ -1,11 +1,9 @@
 /* in c: layout only. Colour, type and sizes come from rk-design (rk/rk.css). */
 canvas { position: fixed; left: 0; top: 0; }
-#now, #where { position: fixed; z-index: 2; margin: 0; pointer-events: none; white-space: nowrap; font-size: var(--rk-label-size); }
 /* A player: their name (press it for the next voice), and the string they play on. The string itself is drawn on the canvas. */
 .player { position: fixed; z-index: 1; display: flex; }
 .player[hidden] { display: none; }
 .voice { flex: none; padding: 0; border: 0; background: none; color: var(--rk-ink); text-align: left; cursor: pointer; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; -webkit-tap-highlight-color: transparent; }
-.voice b { font-family: var(--rk-font-name); font-size: 1.25rem; font-weight: 500; line-height: 1.1; font-variant-numeric: tabular-nums lining-nums; }
 .voice span { letter-spacing: 0.08em; }
 .resting .voice { color: var(--rk-dim); }
 @media (hover: hover) { .voice:hover span { text-decoration: underline; text-underline-offset: 3px; } }
@@ -32,21 +30,15 @@ output { font-variant-numeric: tabular-nums; }
 .rk-sheet .group:has(.rk-slide) { width: 100%; max-width: 24rem; }
 .rk-sheet .group output { display: block; }
 .rk-sheet .rk-number output { min-width: 3.2ch; }
+.rk-sheet .rk-sig { margin: var(--rk-space-4) 0 0; }
 .sheethead { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--rk-space-2); }
 .sheethead h2 { margin: 0; }
 .sheethead .rk-go { min-height: var(--rk-hit); }
-
-/* How it works */
-#about p { margin: 0 0 var(--rk-space-4); }
-#about p:last-child { margin-bottom: 0; }
-.key { list-style: none; margin: 0 0 var(--rk-space-4); padding: 0; display: flex; flex-wrap: wrap; gap: var(--rk-space-2) var(--rk-space-5); }
-.key li { display: flex; align-items: center; gap: var(--rk-space-2); }
 
 @media (min-width: 1100px) { #tune { display: none; } }
 @media (max-width: 720px) {
   .tray { left: var(--rk-space-3); right: var(--rk-space-3); }
   .corner { right: var(--rk-space-3); }
-  .corner #info { width: var(--rk-hit); padding: 0; }
   .transport { flex: 1; }
   .tray .transport .rk-go { flex: 1 1 0; padding: 0; }
 }
@@ -54,7 +46,6 @@ output { font-variant-numeric: tabular-nums; }
 @media (orientation: landscape) and (max-height: 480px) {
   .tray { right: auto; width: 18.5rem; }
   .corner { left: calc(var(--rk-spine) + var(--rk-space-3)); right: auto; }
-  .corner #info { width: var(--rk-hit); padding: 0; }
   .transport { flex: 1; }
   .tray .transport .rk-go { flex: 1 1 0; padding: 0; }
 }

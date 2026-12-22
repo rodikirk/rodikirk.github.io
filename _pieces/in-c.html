@@ -1,7 +1,5 @@
-<p id="now" class="rk-figure rk-dim" aria-hidden="true"></p>
 <div id="players" role="group" aria-label="players" aria-describedby="playershelp"></div>
 <p id="playershelp" class="sr-only">Left and right move a player between the speakers. Enter rests a player or brings them back. Space plays and pauses.</p>
-<p id="where" class="rk-figure rk-dim" aria-hidden="true"></p>
 <div id="map" role="slider" tabindex="0" aria-label="pattern everyone is on" aria-valuemin="1" aria-valuemax="53" aria-valuenow="1"></div>
 <p id="told" class="sr-only" role="status"></p>
 <div class="corner">
@@ -11,7 +9,6 @@
         <button type="button" id="slower"><rk-symbol name="minus" label="slower"></rk-symbol></button><output id="bpm" aria-live="polite">112</output><button type="button" id="faster"><rk-symbol name="add" label="faster"></rk-symbol></button>
       </div></div>
   </div>
-  <button class="rk-go rk-go--line" type="button" id="info" aria-haspopup="dialog"><rk-symbol name="info" label="how it works"></rk-symbol></button>
 </div>
 <div class="tray">
   <div class="transport" role="group" aria-label="transport">
@@ -21,23 +18,11 @@
     <button class="rk-go rk-go--line" type="button" id="tune" aria-haspopup="dialog"><rk-symbol name="tune" label="settings"></rk-symbol></button>
   </div>
   <div class="panel" id="rules">
-    <label class="group"><span class="rk-label rk-dim">stay <output id="stayout"></output></span><input type="range" class="rk-slide" id="stay" min="4" max="64" step="4" value="16" aria-label="about how many beats a player stays on a pattern"></label>
-    <label class="group"><span class="rk-label rk-dim">spread <output id="apartout"></output></span><input type="range" class="rk-slide" id="apart" min="1" max="10" value="3" aria-label="how many patterns apart the players may be"></label>
+    <label class="group"><span class="rk-label rk-dim">stay</span><input type="range" class="rk-slide" id="stay" min="4" max="64" step="4" value="16" aria-label="about how many beats a player stays on a pattern"></label>
+    <label class="group"><span class="rk-label rk-dim">spread</span><input type="range" class="rk-slide" id="apart" min="1" max="10" value="3" aria-label="how many patterns apart the players may be"></label>
   </div>
 </div>
 <dialog class="rk-sheet" id="sheet" aria-label="settings">
   <div class="sheethead"><h2 class="rk-heading">settings</h2><button class="rk-go rk-go--line" type="button" id="shut"><rk-symbol name="close" label="close"></rk-symbol></button></div>
-</dialog>
-<dialog class="rk-sheet" id="about" aria-labelledby="about-title">
-  <div class="sheethead"><h2 class="rk-heading" id="about-title">how it works</h2><button class="rk-go rk-go--line" type="button" id="aboutshut"><rk-symbol name="close" label="close"></rk-symbol></button></div>
-  <p class="rk-lead">Everyone plays the same 53 short patterns in the same order. Each player repeats one for as long as they like, then moves on. Nobody gets far ahead, so the patterns overlap in ways nobody wrote.</p>
-  <p>Each string is a player, bent into the pattern they are playing. Left on the screen is left in your headphones. Players rest and come back somewhere else.</p>
-  <p>Drag a pattern to move it left or right. Tap it to rest it or bring it back. Press a player's name for another voice. The long string underneath is the whole piece: tap it to send everyone there.</p>
-  <ul class="key">
-    <li><svg viewBox="0 0 36 24" width="36" height="24" aria-hidden="true"><path d="M0 12h6V17h10V7h12v5h8" fill="none" stroke="var(--rk-ink)" stroke-width="1.25"/><path d="M6 17h9M16 7h11" stroke="var(--rk-ink)" stroke-width="5"/></svg>playing</li>
-    <li><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M2 12h20" stroke="var(--rk-spot)" stroke-width="8"/></svg>sounding</li>
-    <li><svg viewBox="0 0 36 24" width="36" height="24" aria-hidden="true"><path d="M0 12h36" stroke="var(--rk-dim)" stroke-width="1"/><circle cx="18" cy="12" r="5" fill="var(--rk-ground)" stroke="var(--rk-dim)" stroke-width="1.5"/></svg>resting</li>
-    <li><svg viewBox="0 0 36 24" width="36" height="24" aria-hidden="true"><path d="M0 12h36" stroke="var(--rk-dim)" stroke-width="1" stroke-dasharray="3 4"/><circle cx="18" cy="12" r="5" fill="var(--rk-ground)" stroke="var(--rk-dim)" stroke-width="1.5"/></svg>rested by you</li>
-  </ul>
   <p class="rk-small rk-dim rk-sig" data-cat="rks 010">After <em>In C</em> by Terry Riley, and <a href="https://github.com/tomwaters/get_in_the_sea">get in the sea</a> by Tom Waters</p>
 </dialog>
