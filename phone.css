@@ -1,0 +1,33 @@
+/* phone: what every widget does on a phone, upright or on its side. Loaded last, so it has the last word. Colour, type and
+   parts come from rk-design. The conventions are the iPhone's: what you open slides up from the bottom edge and can be swiped
+   away, a setting has its name on the left and its control on the right, and anything you can press answers the finger. */
+html { overscroll-behavior: none; }
+body { -webkit-touch-callout: none; }
+button, a, label, [role="radio"] { -webkit-tap-highlight-color: transparent; }
+
+@media (max-width: 720px), (max-height: 480px) {
+  /* Symbols that stand alone need no box. The symbol, not its button, lines up with the margin. */
+  .corner #info, .sheethead .rk-go:has(> rk-symbol[label]) { width: var(--rk-hit); min-width: var(--rk-hit); min-height: var(--rk-hit); padding: 0; border-color: transparent; }
+  .sheethead .rk-go:has(> rk-symbol[label]) { margin-right: -10px; }
+  .corner #info:active, .sheethead .rk-go:active { background: var(--rk-wash); }
+
+  /* Sheets: the short line at the top says it can be pulled down (bar.js does the pulling). */
+  .rk-sheet { max-width: none; padding: 0 var(--rk-space-4) var(--rk-space-5); overscroll-behavior: contain; }
+  .rk-sheet .sheethead { position: sticky; top: 0; z-index: 1; margin: 0; padding: var(--rk-space-4) 0 var(--rk-space-2); background: var(--rk-ground); touch-action: none; }
+  .rk-sheet .sheethead::before { content: ""; position: absolute; top: var(--rk-space-2); left: 50%; width: 36px; height: var(--rk-stroke-strong); margin-left: -18px; background: var(--rk-dim); }
+}
+@media (max-width: 720px) {
+  .rk-sheet .panel { gap: 0; } .rk-sheet .panel + .panel { margin-top: 0; }
+  .rk-sheet .panel > .group { justify-content: space-between; min-height: calc(var(--rk-hit) + var(--rk-space-3)); border-bottom: var(--rk-stroke) solid var(--rk-line); }
+  .rk-sheet .panel > .group .rk-go { min-height: var(--rk-hit); }
+  .rk-sheet .group:has(.rk-slide) { max-width: none; }
+  .rk-sheet .group > .rk-slide { flex: 1; }
+}
+
+/* The scales: a strip along the bottom, so what you are choosing for stays in sight. It goes on to the right. */
+@media (max-width: 720px), (max-height: 480px) {
+  .picker { --col: 5.15rem; --size: 68px; inset: auto 0 0 0; width: auto; max-width: none; max-height: none; padding: var(--rk-space-4) var(--rk-space-3) var(--rk-space-2); border-width: var(--rk-stroke-strong) 0 0; overflow: auto hidden; touch-action: pan-x; scrollbar-width: none; }
+  .picker:popover-open { grid-template: repeat(2, auto) / none; grid-auto-flow: column; grid-auto-columns: var(--col); }
+  .picker::-webkit-scrollbar { display: none; }
+}
+@media (max-height: 480px) { .picker { --size: 60px; } .picker:popover-open { grid-template-rows: auto; } }

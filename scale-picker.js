@@ -156,7 +156,7 @@ const ScalePicker = (() => {
       for (const b of panel.children) { const on = b.dataset.name === name; b.setAttribute("aria-checked", on); b.tabIndex = on ? 0 : -1; }
     }
     function pick(name) { set(name); choose(scale); }
-    function turn(by) { const had = panel.contains(document.activeElement); pick(all[(all.indexOf(scale) + by + all.length) % all.length].name); if (had) chosen().focus(); }
+    function turn(by) { const had = panel.contains(document.activeElement); pick(all[(all.indexOf(scale) + by + all.length) % all.length].name); if (had) chosen().focus(); if (isOpen()) chosen().scrollIntoView({ block: "nearest", inline: "nearest" }); }
     // The small ones sit still. Each is drawn in the corner of the page's canvas and copied from there; the next frame paints
     // over it before anyone sees. Their canvases are made here, the first time, and not with the page: when p5 starts it goes
     // through every canvas there is, and in Safari that stops it dead if there are others than its own.
@@ -170,7 +170,9 @@ const ScalePicker = (() => {
     }
     panel.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) pick(b.dataset.name); });
     panel.addEventListener("beforetoggle", (e) => { if (e.newState === "open") portraits(); });
-    panel.addEventListener("toggle", (e) => { if (e.newState === "open") chosen().scrollIntoView({ block: "nearest" }); });
+    panel.addEventListener("toggle", (e) => { if (e.newState === "open") chosen().scrollIntoView({ block: "nearest", inline: "center" }); });
+    // Older iPhones do not close a pop-up when you tap beside it.
+    window.addEventListener("pointerdown", (e) => { if (isOpen() && !e.target.closest(".picker, .who")) setTimeout(() => isOpen() && panel.hidePopover()); });
     panel.addEventListener("keydown", (e) => {
       const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!by || e.metaKey || e.ctrlKey || e.altKey) return;
       e.preventDefault(); e.stopPropagation(); turn(by);

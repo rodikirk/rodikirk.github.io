@@ -9,10 +9,8 @@ canvas { position: fixed; left: 0; top: 0; }
   .tray { left: var(--rk-space-4); right: var(--rk-space-4); gap: var(--rk-space-2); }
   .tray .who { --room: 84px; padding: 0 0 0 calc(var(--room) + var(--rk-space-1)); }
   .tray .rk-go { padding: 0 var(--rk-space-3); }
-  .picker { --foot: calc(84px + var(--rk-space-5)); left: var(--rk-space-3); }
 }
 @media (orientation: landscape) and (max-height: 480px) {
   .tray { bottom: var(--rk-space-1); }
   .tray .who { --room: 84px; }
-  .picker { --foot: calc(84px + var(--rk-space-2)); }
 }

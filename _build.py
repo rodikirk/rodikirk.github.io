@@ -73,7 +73,7 @@ def bar(piece=None, up="", portfolio=False):
         what = '<b>portfolio</b>'
     # A widget that spells the name itself does not need it said twice.
     name = "" if piece and piece.get("named") else f'\n  <a class="bar-name" href="{up or "./"}" aria-label="Rodi Kirk, home"><rk-name of="rodi kirk"></rk-name></a>'
-    sound = "" if portfolio else '\n  <label class="sound"><span>sound</span><input type="checkbox" role="switch" class="rk-switch"></label>'
+    sound = "" if portfolio else '\n  <label class="sound"><span>sound</span><rk-symbol name="sound-on"></rk-symbol><rk-symbol name="sound-off"></rk-symbol><input type="checkbox" role="switch" class="rk-switch"></label>'
     rows = "\n".join(
         f'    <li><a href="{up}{p["id"]}.html" data-key="{int(p["cat"].split()[1])}"{" aria-current=\"page\"" if p is piece else ""}>{p["name"]}</a><rk-string quiet></rk-string></li>'
         for p in MENU)
@@ -99,7 +99,7 @@ def spine(cat="rk 001", name="rodi kirk"):
 
 # ---------- the widgets ----------
 def piece_head(p):
-    parts = [css("rk/rk.css"), css("bar.css"), css("style.css")] + [css(s) for s in p.get("styles", [])]
+    parts = [css("rk/rk.css"), css("bar.css"), css("style.css")] + [css(s) for s in p.get("styles", [])] + [css("phone.css")]
     parts += [js("bar.js")] + ([js("p5.min.js")] if p.get("p5") else []) + [js("rk-sound/rk-sound.global.js"), js("common.js")]
     parts += [js(s) for s in p.get("scripts", [])] + [js(p["id"] + ".js")]
     return "\n".join(parts)

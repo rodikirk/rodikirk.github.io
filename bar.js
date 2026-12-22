@@ -35,4 +35,30 @@
     if (e.metaKey || e.ctrlKey || e.altKey || (e.target.closest && e.target.closest("input, textarea, dialog"))) return;
     const to = links.find((a) => a.dataset.key === e.key); if (to) location.href = to.href;
   });
+
+  // Touch: a sheet or the strip of scales follows the finger down, and goes if you pull it far enough or flick it. A sheet is
+  // pulled by its head, so what is in it can still scroll.
+  let pull = null;
+  const small = matchMedia("(max-width: 720px), (max-height: 480px)");
+  addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse" || !small.matches || !e.target.closest) return;
+    const sheet = e.target.closest(".sheethead") ? e.target.closest("dialog") : e.target.closest(".picker");
+    pull = sheet && { sheet, id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, by: 0, on: false };
+  }, true);
+  addEventListener("pointermove", (e) => {
+    if (!pull || e.pointerId !== pull.id) return;
+    const dy = e.clientY - pull.y;
+    if (!pull.on && dy > 8 && dy > Math.abs(e.clientX - pull.x)) pull.on = true;
+    if (pull.on) { pull.by = Math.max(0, dy); pull.sheet.style.transform = `translateY(${pull.by}px)`; }
+  }, true);
+  const letGo = (e) => {
+    if (!pull || e.pointerId !== pull.id) return;
+    const { sheet, on, by, t } = pull; pull = null; sheet.style.transform = ""; if (!on) return;
+    const eat = (c) => { c.stopPropagation(); c.preventDefault(); };   // the click that ends a pull chooses nothing
+    addEventListener("click", eat, { capture: true, once: true }); setTimeout(() => removeEventListener("click", eat, true), 60);
+    if (e.type === "pointerup" && (by > 80 || (by > 24 && by / (e.timeStamp - t) > 0.5))) { if (sheet.close) sheet.close(); else sheet.hidePopover(); }
+  };
+  for (const type of ["pointerup", "pointercancel"]) addEventListener(type, letGo, true);
+  // Older iPhones do not close a pop-up when you tap beside it.
+  addEventListener("pointerdown", (e) => { if (menu.matches(":popover-open") && e.target.closest && !e.target.closest(".bar, .menu")) setTimeout(() => menu.matches(":popover-open") && menu.hidePopover()); }, true);
 })();

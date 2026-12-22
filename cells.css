@@ -41,7 +41,7 @@ canvas { position: fixed; left: 0; top: 0; }
 @media (min-width: 1100px) { #tune { display: none; } }
 @media (max-width: 720px) {
   .tray { left: var(--rk-space-3); right: var(--rk-space-3); }
-  .who, .picker { left: var(--rk-space-3); }
+  .who { left: var(--rk-space-3); }
   .corner { right: var(--rk-space-3); top: calc(var(--bar) + var(--rk-space-2)); }
   .corner #info { width: var(--rk-hit); padding: 0; }
   .transport { flex: 1; }
@@ -51,7 +51,6 @@ canvas { position: fixed; left: 0; top: 0; }
 @media (orientation: landscape) and (max-height: 480px) {
   .tray { right: auto; width: 18.5rem; }
   .who { --room: 72px; left: calc(var(--rk-spine) + var(--rk-space-3) + var(--rk-hit) + var(--rk-space-3)); }
-  .picker { inset: auto auto var(--rk-space-2) calc(var(--rk-spine) + var(--rk-space-3)); max-height: calc(100dvh - var(--bar) - 72px - var(--rk-space-3)); }
   .corner { left: calc(var(--rk-spine) + var(--rk-space-3)); right: auto; }
   .corner #info { width: var(--rk-hit); padding: 0; }
   .transport { flex: 1; }
