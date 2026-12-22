@@ -20,7 +20,7 @@
   #loop { left: auto; right: var(--rk-space-3); top: calc(var(--bar) + var(--rk-space-1)); bottom: auto; width: auto; height: var(--rk-hit); flex-direction: row-reverse; align-items: center; gap: var(--rk-space-4); }
   #pedal { min-width: 5.5rem; min-height: var(--rk-hit); }
 }
-/* The layout being tried: a tap goes to the next. For the preview. */
+/* The layout: a tap goes to the next. */
 #lay { position: fixed; z-index: 4; left: calc(var(--rk-spine) + var(--rk-space-3)); bottom: calc(var(--rk-space-3) + 7rem + env(safe-area-inset-bottom)); width: calc(var(--rail) - var(--rk-space-3)); justify-content: center; }
 @media (max-width: 720px), (max-height: 480px) { #lay { left: var(--rk-space-3); } }
 @media (max-height: 480px) { #lay { bottom: calc(var(--rk-space-2) + 2 * var(--rk-hit) + var(--rk-space-1) + env(safe-area-inset-bottom)); } }

@@ -1,12 +1,11 @@
-// pads: eight pads to finger drum on, four along the top and four along the bottom, made for a phone on its side.
+// pads: a drum kit and two tones to finger drum on, in four layouts (LAYS), made for a phone. The button with the layout's
+// name goes to the next one. The page remembers the last, and pads.html?pads=thumbs opens on that one.
 //
-// The left hand has the kick and snare under one finger and the tom and clap under the next. The right hand has the hats
-// under one finger and the tones under the next: a double bass below, a vibraphone above. A tone pad is four notes side by
-// side. The bass has the first four of the creature's scale and the vibraphone goes on from there, so every scale is
-// heard whole. What each sound looks like is in characters.js, which shapes uses too.
+// A tone pad is four notes side by side. The double bass has the first four of the creature's scale and the vibraphone goes
+// on from there, so every scale is heard whole. What each sound looks like is in characters.js, which shapes uses too.
 //
-// Held upright, the pads lie on their side, so the phone has to be turned to read them. That works with the phone's
-// rotation locked as well. Until the first hit they swing over now and then, to show which way.
+// Hold the phone the other way from the layout and the pads lie on their side, so it has to be turned to read them. That
+// works with the phone's rotation locked as well. Until the first hit they swing over now and then, to show which way.
 //
 // To answer fast, a press goes to the sound engine before anything else happens, and nothing else on the page hears it.
 // pads.html?ms shows where the time goes.
@@ -72,11 +71,11 @@ const LAYS = {
   thumbs: { lines: [0, 0.25], sag: [0, 0], track: 1, rows: [[[BASS, 0.5], [VIBES, 1]]], fans: [[KICK, SNARE, CLAP], [HAT, OPEN, LOW]] },
   // One hand, phone flat and upright: Yamaha's order, from the thumb up.
   upright: { tall: true, lines: [0, 0.11, 0.22, 0.42, 0.61, 0.74, 1], sag: [0, 0, 0, 0.02, 0.025, 0.025, 0], track: 2, rows: [[[VIBES, 1]], [[BASS, 1]], [[HAT, 0.34], [OPEN, 0.66], [HAT, 1]], [[SNARE, 1]], [[LOW, 0.5], [CLAP, 1]], [[KICK, 1]]] },
-  // Four by two, as it was.
+  // Four by two. The left hand has kick and snare, then tom and clap; the right has the hats, then the tones.
   grid: { lines: [0, 0.5, 1], sag: [0, 0, 0], track: 1, rows: [[[CLAP, 0.25], [SNARE, 0.5], [OPEN, 0.75], [VIBES, 1]], [[LOW, 0.25], [KICK, 0.5], [HAT, 0.75], [BASS, 1]]] },
 };
-const asked = new URLSearchParams(location.search).get("pads");
-let lay = Object.hasOwn(LAYS, asked) ? asked : "fingers";
+const kept = () => { try { return localStorage.getItem("rk-pads"); } catch (e) { return null; } };
+let lay = [new URLSearchParams(location.search).get("pads"), kept(), "fingers"].find((n) => Object.hasOwn(LAYS, n));
 let plates = [], strings = [], first = [], track = 0;   // the pads, the lines between them, each sound's first pad, the height the loop runs along
 
 const BITS = 16, between = (a, b, f) => Array.from({ length: BITS + 1 }, (_, n) => f(a + ((b - a) * n) / BITS));
@@ -149,7 +148,15 @@ function under(x, y) {
 }
 const at = (i, zone) => { const p = plates[i]; return KIT[p.k].tone ? { x: p.box[0] + ((p.box[2] - p.box[0]) * (zone + 0.5)) / NOTES, y: p.y, r: p.r } : { x: p.x, y: p.y, r: p.r }; };
 const onScreen = ({ x, y }) => (laid ? [midX - (y - H / 2), midY + x - W / 2] : [midX + x - W / 2, midY + y - H / 2]);
-function relay(name) { clearTimeout(climb); clearLoop(); held.clear(); lay = name; touched = false; since = 0; $("lay").textContent = lay; history.replaceState(null, "", "?pads=" + lay); layout(); }
+// To another layout. A loop goes on, each hit moving to its sound's new place.
+function relay(name) {
+  const sounds = loop.events ? loop.events.map((e) => plates[e.i].k) : [];
+  clearTimeout(climb); held.clear(); cues = []; lay = name; touched = false; since = 0; layout(); named();
+  sounds.forEach((k, n) => { loop.events[n].i = first[k]; });
+  try { localStorage.setItem("rk-pads", lay); } catch (e) {}
+  const q = new URLSearchParams(location.search); if (q.has("pads")) { q.set("pads", lay); history.replaceState(null, "", "?" + q); }
+}
+function named() { $("lay").textContent = lay; $("lay").setAttribute("aria-label", lay + ", next layout"); }
 
 function setup() {
   pixelDensity(Math.min(2, window.devicePixelRatio || 1));   // a third pixel is not seen in something that moves, and it costs time a finger could be waiting for
@@ -161,7 +168,7 @@ function setup() {
     clearTimeout(climb); let n = 0; const next = () => { const k = n < NOTES ? BASS : VIBES; ring(k, n % NOTES, 0.6); show(first[k], n % NOTES, 0.6); if (++n < 2 * NOTES) climb = setTimeout(next, 130); };
     if (loop.state === "off") next();
   } });
-  layout(); hands(); told(); $("lay").textContent = lay; $("lay").addEventListener("click", () => { const all = Object.keys(LAYS); relay(all[(all.indexOf(lay) + 1) % all.length]); });
+  layout(); hands(); told(); named(); $("lay").addEventListener("click", () => { const all = Object.keys(LAYS); relay(all[(all.indexOf(lay) + 1) % all.length]); });
 }
 let canvas;
 function windowResized() { resizeCanvas(windowWidth, windowHeight); layout(); }
