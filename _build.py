@@ -73,6 +73,9 @@ def bar(piece=None, up="", portfolio=False):
         what = '<b>portfolio</b>'
     # A widget that spells the name itself does not need it said twice.
     name = "" if piece and piece.get("named") else f'\n  <a class="bar-name" href="{up or "./"}" aria-label="Rodi Kirk, home"><rk-name of="rodi kirk"></rk-name></a>'
+    # Somebody else's piece says whose it is instead.
+    if piece and piece.get("by"):
+        name = f'\n  <span class="bar-by"><span class="sr-only">by </span>{piece["by"]}</span>'
     sound = "" if portfolio else '\n  <label class="sound"><span>sound</span><rk-symbol name="sound-on"></rk-symbol><rk-symbol name="sound-off"></rk-symbol><input type="checkbox" role="switch" class="rk-switch"></label>'
     rows = "\n".join(
         f'    <li><a href="{up}{p["id"]}.html" data-key="{int(p["cat"].split()[1])}"{" aria-current=\"page\"" if p is piece else ""}>{p["name"]}</a><rk-string quiet></rk-string></li>'

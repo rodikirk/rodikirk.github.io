@@ -13,6 +13,8 @@ rk-spine:not([card]) { top: var(--bar); }
 .bar-pick b { font-family: var(--rk-font-name); font-weight: 500; font-size: var(--rk-lead-size); line-height: 1.1; white-space: nowrap; }
 @media (hover: hover) { .bar-pick:hover b { text-decoration: underline; text-underline-offset: 0.22em; text-decoration-thickness: var(--rk-stroke); } }
 .bar-name { display: inline-flex; align-items: center; min-height: var(--rk-hit); width: 8rem; color: inherit; --rk-name-height: 1.5rem; }
+/* Whose piece it is, in place of the name, when it is not Rodi's: set like the piece's own name. */
+.bar-by { font-family: var(--rk-font-name); font-weight: 500; font-size: var(--rk-lead-size); line-height: 1.1; white-space: nowrap; }
 /* The name and the sound switch, at the right. The switch is last, so it is in the same place on every page. */
 .bar-end { margin-left: auto; display: flex; align-items: center; gap: var(--rk-space-5); }
 .sound { display: inline-flex; align-items: center; gap: var(--rk-space-3); min-height: var(--rk-hit); cursor: pointer; font-family: var(--rk-font-text); font-size: var(--rk-control-size); font-weight: 600; font-stretch: 88%; letter-spacing: 0.08em; text-transform: uppercase; }
