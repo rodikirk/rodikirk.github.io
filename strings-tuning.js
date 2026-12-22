@@ -10,8 +10,8 @@ const StringTuning = (() => {
   // is the shortest such loop there is. The tunings (`home`) were chosen together, so that no two put the same notes on the
   // strings.
   // Ethiopian scales as Timothy Johnson and Ezra Abate give them. Mbira: the steps Andrew Tracey measured on one mbira dza
-  // vadzimu; every maker's differ. Rast has true quarter tones. Tezeta and pentatonic major are the same five
-  // notes, so they are strung differently: tezeta in open fifths, pentatonic major close together at the top. Prism is the last scale on Toppobrillo's Quantimator, read from its 1.2
+  // vadzimu; every maker's differ. Rast has true quarter tones. Tezeta and pent maj are the same five
+  // notes, so they are strung differently: tezeta in open fifths, pent maj close together at the top. Prism is the last scale on Toppobrillo's Quantimator, read from its 1.2
   // firmware: seven notes, not in order but climbing in thirds, each in three octaves, up and back. Its tuning here is the
   // start of that climb, so it is the one scale that does not stand on D.
   const MODES = [
@@ -20,11 +20,11 @@ const StringTuning = (() => {
     { name: "rast", kin: "africa", scale: [0, 2, 3.5, 5, 7, 9, 10.5], must: [3.5, 10.5], home: [0, 7, 15.5, 22.5, 26, 31] },
     { name: "major", kin: "europe", scale: [0, 2, 4, 5, 7, 9, 11], must: [4, 11], home: [0, 7, 9, 12, 16, 23] },
     { name: "lydian", kin: "europe", sharp: true, scale: [0, 2, 4, 6, 7, 9, 11], must: [4, 6], home: [0, 7, 11, 16, 18, 26] },
-    { name: "pentatonic major", kin: "asia", scale: [0, 2, 4, 7, 9], must: [4, 9], home: [0, 7, 9, 19, 26, 28] },
+    { name: "pent maj", kin: "asia", scale: [0, 2, 4, 7, 9], must: [4, 9], home: [0, 7, 9, 19, 26, 28] },
     { name: "tezeta", kin: "africa", scale: [0, 2, 4, 7, 9], must: [4, 9], home: [0, 7, 14, 21, 28, 31] },
     { name: "mixolydian", kin: "europe", scale: [0, 2, 4, 5, 7, 9, 10], must: [4, 10], home: [0, 7, 14, 16, 22, 24] },
     { name: "dorian", kin: "europe", scale: [0, 2, 3, 5, 7, 9, 10], must: [3, 9], home: [0, 7, 10, 15, 21, 26] },
-    { name: "pentatonic minor", kin: "africa", scale: [0, 3, 5, 7, 10], must: [3, 5], home: [0, 7, 12, 17, 22, 27] },
+    { name: "pent min", kin: "africa", scale: [0, 3, 5, 7, 10], must: [3, 5], home: [0, 7, 12, 17, 22, 27] },
     { name: "blues", kin: "americas", scale: [0, 3, 5, 6, 7, 10], must: [3, 6, 10], home: [0, 7, 10, 18, 24, 27] },
     { name: "iwato", kin: "asia", low: [0, 6], scale: [0, 1, 5, 6, 10], must: [1, 6], home: [0, 6, 10, 18, 25, 29] },
     { name: "prism", kin: "modular", low: [3, 6], scale: [0, 1, 3, 5, 6, 8, 10], must: [1, 6], home: [3, 6, 10, 13, 17, 20] },
