@@ -7,8 +7,8 @@
   const stops = [...links, menu.querySelector(".menu-door")];   // everywhere the arrow keys go: the widgets, then the portfolio
   const ring = (s, at, how) => s.pluck && s.pluck(at, how);
   const NOTES = [74, 72, 69, 67, 65, 62, 60, 57, 55, 53, 50];   // D minor pentatonic, top string highest
-  function sing(i, vel) { const A = window.siteAudio; if (A && A.on) A.pluck(440 * Math.pow(2, (NOTES[i % NOTES.length] - 69) / 12), vel, 0.45, 0.2, undefined, 0.45 - (0.9 * i) / Math.max(1, rows.length - 1)); }   // low to the left
-  function strum(i, at) { ring(rows[i].querySelector("rk-string"), at, 0.6); sing(i, 0.18); }
+  function sing(i, vel) { const A = window.siteAudio; if (A && A.on) A.pluck(440 * Math.pow(2, (NOTES[i % NOTES.length] - 69) / 12), vel, 0.35, 0.2, undefined, 0.45 - (0.9 * i) / Math.max(1, rows.length - 1)); }   // low to the left
+  function strum(i, at) { ring(rows[i].querySelector("rk-string"), at, 0.6); sing(i, 0.01); }
   rows.forEach((row, i) => {
     row.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") { const b = row.getBoundingClientRect(); strum(i, Math.min(0.95, Math.max(0.05, (e.clientX - b.left) / b.width))); } });
     links[i].addEventListener("focus", () => { if (links[i].matches(":focus-visible")) strum(i, 0.3); });

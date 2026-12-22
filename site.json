@@ -6,7 +6,7 @@
     { "id": "record", "cat": "rks 002", "hidden": true, "p5": true, "description": "A record whose groove is a sentence. Spin it to scratch the loop." },
     { "id": "bounce", "cat": "rks 003", "hidden": true, "p5": true, "description": "A drum machine you throw: every wall the ball hits plays a sound, in time." },
     { "id": "orbits", "cat": "rks 004", "off": true },
-    { "id": "keys", "cat": "rks 005", "p5": true, "description": "Every key is a sound and a shape." },
+    { "id": "keys", "cat": "rks 005", "p5": true, "description": "Every key is a sound and a shape: drums on the outside for both hands, notes from low to high in the middle." },
     { "id": "rings", "cat": "rks 006", "named": true, "p5": true, "description": "Four rings that spell a name. Flick one and its ball plays the letters." },
     { "id": "ticker", "cat": "rks 007", "scripts": ["ticker-rates.js"], "styles": ["ticker.css"], "description": "Play the New Zealand dollar: a year of exchange rates as a string, stepped through as an arpeggio." },
     { "id": "roll", "cat": "rks 008", "hidden": true, "p5": true, "scripts": ["roll-music.js", "roll-sounds.js"], "styles": ["roll.css"], "description": "Two hands play a piece that never ends, on a piano roll made of strings." },
