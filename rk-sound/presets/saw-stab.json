@@ -1,0 +1,40 @@
+{
+ "format": "rk-sound-1",
+ "id": "saw-stab",
+ "name": "Saw stab",
+ "category": "stab",
+ "type": "synth",
+ "about": "Three detuned saws and a filter that snaps shut in a fifth of a second (an exponential sweep). For chord stabs.",
+ "gain": -10.12,
+ "voices": 9,
+ "synth": {
+  "saw": 1,
+  "uni": 3,
+  "det": 13,
+  "spread": 0.85,
+  "filter": "ladder",
+  "cut": 260,
+  "res": 0.28,
+  "fenv": 4.6,
+  "fa": 0.001,
+  "fd": 0.22,
+  "fs": 0,
+  "key": 0.5,
+  "comp": 0.4,
+  "drive": 0.3,
+  "velCut": 0.8,
+  "a": 0.002,
+  "d": 0.32,
+  "s": 0,
+  "r": 0.14,
+  "drift": 0.35,
+  "vel": 0.6,
+  "level": 0.5
+ },
+ "fx": {
+  "chorus": 1,
+  "delay": 0.22,
+  "reverb": 0.12,
+  "drive": 0.45
+ }
+}

@@ -1,0 +1,39 @@
+{
+ "format": "rk-sound-1",
+ "id": "juno-pad",
+ "name": "Juno-style pad",
+ "category": "pad",
+ "type": "synth",
+ "about": "Saw and a slowly moving pulse with a sub, a filter that opens over a second, and the first chorus for width.",
+ "gain": -16.54,
+ "synth": {
+  "saw": 0.7,
+  "pulse": 0.7,
+  "pw": 0.5,
+  "lfoPw": 0.32,
+  "lfoRate": 0.45,
+  "sub": 0.25,
+  "filter": "ladder",
+  "cut": 750,
+  "res": 0.18,
+  "comp": 1,
+  "fenv": 1.4,
+  "fa": 0.9,
+  "fd": 2.0,
+  "fs": 0.65,
+  "fr": 1.4,
+  "key": 0.5,
+  "drive": 0.1,
+  "a": 0.45,
+  "d": 1.2,
+  "s": 0.85,
+  "r": 1.6,
+  "drift": 0.5,
+  "vel": 0.4,
+  "level": 0.5
+ },
+ "fx": {
+  "chorus": 1,
+  "reverb": 0.3
+ }
+}

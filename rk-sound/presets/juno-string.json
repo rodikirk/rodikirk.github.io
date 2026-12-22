@@ -1,0 +1,36 @@
+{
+ "format": "rk-sound-1",
+ "id": "juno-string",
+ "name": "Juno-style string",
+ "category": "pad",
+ "type": "synth",
+ "about": "One saw per voice, a soft attack, delayed vibrato and the second chorus: the string-machine sound.",
+ "gain": -16.08,
+ "synth": {
+  "saw": 1,
+  "filter": "ladder",
+  "cut": 2600,
+  "res": 0.06,
+  "comp": 1,
+  "fenv": 0.5,
+  "fa": 0.3,
+  "fd": 1.5,
+  "fs": 0.8,
+  "fr": 0.8,
+  "key": 0.5,
+  "a": 0.14,
+  "d": 0.8,
+  "s": 0.9,
+  "r": 0.7,
+  "lfoPitch": 6,
+  "lfoRate": 5.4,
+  "lfoDelay": 0.45,
+  "drift": 0.45,
+  "vel": 0.4,
+  "level": 0.5
+ },
+ "fx": {
+  "chorus": 2,
+  "reverb": 0.22
+ }
+}

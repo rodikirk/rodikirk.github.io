@@ -1,0 +1,77 @@
+{
+ "format": "rk-sound-1",
+ "id": "drawbar-organ",
+ "name": "Drawbar organ",
+ "category": "keys",
+ "type": "additive",
+ "about": "Nine drawbars as sine partials, a percussion partial that dies away, key click, and a slow wobble with the second chorus.",
+ "gain": -21.08,
+ "voices": 12,
+ "additive": {
+  "partials": [
+   [
+    0.5,
+    0.8
+   ],
+   [
+    1.5,
+    0.7
+   ],
+   [
+    1,
+    1.0
+   ],
+   [
+    2,
+    0.5
+   ],
+   [
+    3,
+    0.25
+   ],
+   [
+    4,
+    0.2
+   ],
+   [
+    5,
+    0.1
+   ],
+   [
+    6,
+    0.08
+   ],
+   [
+    8,
+    0.12
+   ],
+   [
+    2,
+    0.45,
+    1,
+    0
+   ]
+  ],
+  "s": 1,
+  "decay": 0.35,
+  "keyDecay": 0,
+  "a": 0.003,
+  "r": 0.04,
+  "damp": true,
+  "strike": 0.12,
+  "strikeHz": 3000,
+  "strikeDecay": 0.008,
+  "vibRate": 6.6,
+  "vibDepth": 5,
+  "trem": 0.1,
+  "velBright": 0,
+  "vel": 0.15,
+  "spread": 0,
+  "level": 0.5
+ },
+ "fx": {
+  "chorus": 2,
+  "drive": 0.25,
+  "room": 0.15
+ }
+}

@@ -1,0 +1,57 @@
+{
+ "format": "rk-sound-1",
+ "id": "bell",
+ "name": "Bell",
+ "category": "keys",
+ "type": "additive",
+ "about": "A struck metal bar: partials at 1, 2.76, 5.4 and 8.9 times the note, with a low hum under it. Rings out.",
+ "gain": -9.28,
+ "additive": {
+  "partials": [
+   [
+    1,
+    1,
+    1
+   ],
+   [
+    2.756,
+    0.42,
+    0.45
+   ],
+   [
+    5.404,
+    0.2,
+    0.24
+   ],
+   [
+    8.933,
+    0.08,
+    0.13
+   ],
+   [
+    0.5,
+    0.18,
+    1.3
+   ],
+   [
+    2.0,
+    0.25,
+    0.6
+   ]
+  ],
+  "decay": 3.2,
+  "keyDecay": 0.35,
+  "a": 0.001,
+  "strike": 0.12,
+  "strikeHz": 4500,
+  "strikeDecay": 0.01,
+  "velBright": 0.6,
+  "spread": 0.35,
+  "vel": 0.8,
+  "level": 0.5
+ },
+ "fx": {
+  "reverb": 0.35,
+  "delay": 0.1
+ }
+}

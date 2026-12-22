@@ -1,0 +1,32 @@
+{
+ "format": "rk-sound-1",
+ "id": "west-pluck",
+ "name": "West Pluck",
+ "category": "keys",
+ "type": "west",
+ "about": "A sine folded over on itself and struck through a low-pass gate: woody, hollow, brighter the harder it is hit.",
+ "gain": -1.67,
+ "voices": 8,
+ "west": {
+  "fold": 0.3,
+  "foldEnv": 0.35,
+  "foldVel": 0.35,
+  "sym": 0.15,
+  "body": 0.3,
+  "fm": 0,
+  "fmRatio": 2,
+  "attack": 0.002,
+  "decay": 0.8,
+  "hold": 0,
+  "lpg": 1,
+  "tone": 60,
+  "res": 0.15,
+  "drift": 0.2,
+  "vel": 0.8,
+  "level": 0.5
+ },
+ "fx": {
+  "delay": 0.15,
+  "room": 0.12
+ }
+}
