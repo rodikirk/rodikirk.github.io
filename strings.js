@@ -43,7 +43,7 @@ function strumAll() {
   for (let i = COUNT - 1; i >= 0; i--) setTimeout(() => mine === strumming && pluck(strings[i], 0.3, 26, 1, 0.62), (COUNT - 1 - i) * 75);
 }
 const who = document.getElementById("who"), picker = document.getElementById("picker");
-const KIN = { europe: "europe", africa: "africa", east: "egypt, iran, india", islands: "java, japan, okinawa", modular: "modular" };
+const KIN = { europe: "europe", africa: "africa", asia: "asia", americas: "america", modular: "modular" };
 function choose(m) { tune(m, m.home); strumAll(); }
 function turn(by) { const all = T.MODES; choose(all[(all.indexOf(mode) + by + all.length) % all.length]); if (picker.contains(document.activeElement)) picker.querySelector('[aria-checked="true"]').focus(); }
 function controls() {
@@ -68,8 +68,8 @@ function controls() {
 // ---------- the creature: a picture of the scale ----------
 // The octave goes once round it, from D at the top, clockwise. It has one limb for each note of the scale, at that note's
 // place, so five notes make a simple creature and seven a busy one, and a wide gap in the scale is a gap you can see.
-//   where it is from   what it is made of: Europe is one soft body, Africa is spokes with beads on, Egypt to India is
-//                      strings one inside the other, the islands are folded paper, and prism is a spread of colours
+//   where it is from   what it is made of: Europe is one soft body, Africa is spokes with beads on, Asia is
+//                      folded paper, America is strings one inside the other, and prism is a spread of colours
 //   how dark it is     its eyelid: lydian is wide awake, iwato half asleep
 //   the string you hit the limb for that note shakes for as long as it rings, and the eye looks at the string
 let being = { limbs: [], look: 0 };
@@ -122,13 +122,13 @@ function drawBeing(being, x, y, room) {
     }
     noStroke(); fill(body); circle(0, 0, R * 1.02);
   }
-  if (kin === "islands") {
+  if (kin === "asia") {
     const n = live.length, tip = (i) => { const l = live[(i + n) % n], far = reachOf(l) * R; return [Math.cos(l.at) * far, Math.sin(l.at) * far]; };
     const fold = (i) => { const a = live[i].at, b = live[(i + 1) % n].at + (i === n - 1 ? Math.PI * 2 : 0), m = (a + b) / 2, far = R * (0.62 - 0.08 * Math.min(4, b - a)); return [Math.cos(m) * far, Math.sin(m) * far]; };
     noStroke();
     for (let i = 0; i < n; i++) { const [ax, ay] = tip(i), [bx, by] = fold(i), [cx, cy] = fold((i + n - 1) % n); fill(body); stroke(body); strokeWeight(1); triangle(0, 0, ax, ay, bx, by); fill(fieldColour(being.colour + 2)); stroke(fieldColour(being.colour + 2)); triangle(0, 0, ax, ay, cx, cy); }
   }
-  if (kin === "east") { noFill(); for (let j = 0; j < 3; j++) { stroke(j === 1 ? ink : body); strokeWeight(R * (0.06 - j * 0.012)); soft(1 - j * 0.23, 0.05 * all * Math.cos(t / 22 + j)); } }
+  if (kin === "americas") { noFill(); for (let j = 0; j < 3; j++) { stroke(j === 1 ? ink : body); strokeWeight(R * (0.06 - j * 0.012)); soft(1 - j * 0.23, 0.05 * all * Math.cos(t / 22 + j)); } }
   if (kin === "modular") {
     noStroke();
     live.forEach((l, i) => { const far = reachOf(l) * R, a = l.at + 0.1 * l.e * l.w, tri = (w, r, n) => { fill(fieldColour(n)); triangle(Math.cos(a) * r, Math.sin(a) * r, Math.cos(a - w) * R * 0.46, Math.sin(a - w) * R * 0.46, Math.cos(a + w) * R * 0.46, Math.sin(a + w) * R * 0.46); }; tri(0.36, far, being.colour + i); });
@@ -138,7 +138,7 @@ function drawBeing(being, x, y, room) {
   const E = R * 0.62, top = being.look ? constrain((being.look - y) / (height * 0.5), -1, 0) : -0.3, lid = constrain(being.lid - 0.25 * all, 0, 1);
   noStroke(); fill(ink); circle(0, 0, E);
   fill(theme().bg); circle(E * 0.05, top * E * 0.12 + lid * E * 0.16, E * 0.44);
-  if (lid > 0.02) { const h = Math.acos(constrain(1 - 2 * lid, -1, 1)); fill(kin === "east" ? theme().bg : body); arc(0, 0, E * 1.06, E * 1.06, -HALF_PI - h, -HALF_PI + h, CHORD); if (kin === "east") { noFill(); stroke(ink); strokeWeight(R * 0.035); circle(0, 0, E); } }
+  if (lid > 0.02) { const h = Math.acos(constrain(1 - 2 * lid, -1, 1)); fill(kin === "americas" ? theme().bg : body); arc(0, 0, E * 1.06, E * 1.06, -HALF_PI - h, -HALF_PI + h, CHORD); if (kin === "americas") { noFill(); stroke(ink); strokeWeight(R * 0.035); circle(0, 0, E); } }
   pop();
 }
 

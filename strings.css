@@ -5,7 +5,7 @@ canvas { position: fixed; left: 0; top: 0; }
 /* The creature is drawn on the canvas, in the room kept for it at the left of its button. Its name stands beside it. */
 .who { --room: 132px; min-height: var(--room); padding: 0 var(--rk-space-4) 0 calc(var(--room) + var(--rk-space-3)); border: 0; background: none; color: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
 /* The picker stands on top of the tray: every scale, small, in groups by where it is from. As many groups stand side by side as fit. */
-.picker { --col: 5.75rem; --foot: calc(132px + var(--rk-space-5)); position: fixed; inset: auto auto var(--foot) calc(var(--rk-spine) + var(--rk-space-3)); margin: 0; box-sizing: border-box; width: max-content; max-width: min(calc(100vw - var(--rk-spine) - var(--rk-space-5)), calc(10 * var(--col) + 3 * var(--rk-space-4) + 2 * var(--rk-stroke) + 1rem)); max-height: calc(100dvh - var(--foot) - var(--bar) - var(--rk-space-2)); overflow-y: auto; overscroll-behavior: contain; padding: var(--rk-space-4) var(--rk-space-4) var(--rk-space-3); border: var(--rk-stroke) solid var(--rk-ink); border-radius: 0; background: var(--rk-ground); color: var(--rk-ink); }
+.picker { --col: 5.75rem; --foot: calc(132px + var(--rk-space-5)); position: fixed; inset: auto auto var(--foot) calc(var(--rk-spine) + var(--rk-space-3)); margin: 0; box-sizing: border-box; width: max-content; max-width: min(calc(100vw - var(--rk-spine) - var(--rk-space-5)), calc(12 * var(--col) + 3 * var(--rk-space-4) + 2 * var(--rk-stroke) + 1rem)); max-height: calc(100dvh - var(--foot) - var(--bar) - var(--rk-space-2)); overflow-y: auto; overscroll-behavior: contain; padding: var(--rk-space-4) var(--rk-space-4) var(--rk-space-3); border: var(--rk-stroke) solid var(--rk-ink); border-radius: 0; background: var(--rk-ground); color: var(--rk-ink); }
 .picker:popover-open { display: flex; flex-wrap: wrap; gap: var(--rk-space-3) var(--rk-space-4); animation: rk-rise var(--rk-t-eighth) var(--rk-ease-pluck); }
 .kinds { display: flex; flex-wrap: wrap; margin-top: var(--rk-space-1); }
 .kinds button { position: relative; display: flex; flex-direction: column; align-items: center; box-sizing: border-box; width: var(--col); padding: var(--rk-space-1) 0 var(--rk-space-3); border: 0; background: none; color: inherit; font: inherit; font-size: var(--rk-small-size); line-height: 1.15; text-align: center; cursor: pointer; touch-action: manipulation; }
@@ -17,6 +17,7 @@ canvas { position: fixed; left: 0; top: 0; }
   .tray { left: var(--rk-space-4); right: var(--rk-space-4); gap: var(--rk-space-2); }
   .who { --room: 84px; min-width: 0; padding: 0 0 0 calc(var(--room) + var(--rk-space-1)); }
   .tray .rk-go { padding: 0 var(--rk-space-3); }
+  .picker:popover-open { column-gap: 0; }
   .picker { --foot: calc(84px + var(--rk-space-5)); left: var(--rk-space-3); right: var(--rk-space-3); width: auto; max-width: none; --col: calc((100vw - 2 * (var(--rk-space-3) + var(--rk-space-4) + var(--rk-stroke))) / 4 - 1px); }
 }
 @media (orientation: landscape) and (max-height: 480px) {
