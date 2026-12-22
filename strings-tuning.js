@@ -5,7 +5,6 @@
 const StringTuning = (() => {
   const ROOT = 38;   // D2
   // `must`: the notes that tell this scale from its neighbours. They are always on a string.
-  // `kin`: the part of the world it is from, which is what the character in strings.js is made of.
   // The order is a loop: each scale shares as many notes as it can with the next, and the last leads back to the first. It
   // is the shortest such loop there is. The tunings (`home`) were chosen together, so that no two put the same notes on the
   // strings.
@@ -15,22 +14,22 @@ const StringTuning = (() => {
   // firmware: seven notes, not in order but climbing in thirds, each in three octaves, up and back. Its tuning here is the
   // start of that climb, so it is the one scale that does not stand on D.
   const MODES = [
-    { name: "minor", kin: "europe", scale: [0, 2, 3, 5, 7, 8, 10], must: [3, 10], home: [0, 7, 15, 22, 26, 29] },
-    { name: "mbira", kin: "africa", low: [0, 6.84], scale: [0, 1.62, 3.43, 5.16, 6.84, 8.52, 10.3], must: [3.43, 10.3], home: [0, 6.84, 10.3, 15.43, 20.52, 25.62] },
-    { name: "rast", kin: "africa", scale: [0, 2, 3.5, 5, 7, 9, 10.5], must: [3.5, 10.5], home: [0, 7, 15.5, 22.5, 26, 31] },
-    { name: "major", kin: "europe", scale: [0, 2, 4, 5, 7, 9, 11], must: [4, 11], home: [0, 7, 9, 12, 16, 23] },
-    { name: "lydian", kin: "europe", sharp: true, scale: [0, 2, 4, 6, 7, 9, 11], must: [4, 6], home: [0, 7, 11, 16, 18, 26] },
-    { name: "pent major", kin: "asia", scale: [0, 2, 4, 7, 9], must: [4, 9], home: [0, 7, 9, 19, 26, 28] },
-    { name: "tezeta", kin: "africa", scale: [0, 2, 4, 7, 9], must: [4, 9], home: [0, 7, 14, 21, 28, 31] },
-    { name: "mixolydian", kin: "europe", scale: [0, 2, 4, 5, 7, 9, 10], must: [4, 10], home: [0, 7, 14, 16, 22, 24] },
-    { name: "dorian", kin: "europe", scale: [0, 2, 3, 5, 7, 9, 10], must: [3, 9], home: [0, 7, 10, 15, 21, 26] },
-    { name: "pent minor", kin: "africa", scale: [0, 3, 5, 7, 10], must: [3, 5], home: [0, 7, 12, 17, 22, 27] },
-    { name: "blues", kin: "americas", scale: [0, 3, 5, 6, 7, 10], must: [3, 6, 10], home: [0, 7, 10, 18, 24, 27] },
-    { name: "iwato", kin: "asia", low: [0, 6], scale: [0, 1, 5, 6, 10], must: [1, 6], home: [0, 6, 10, 18, 25, 29] },
-    { name: "prism", kin: "modular", low: [3, 6], scale: [0, 1, 3, 5, 6, 8, 10], must: [1, 6], home: [3, 6, 10, 13, 17, 20] },
-    { name: "flamenco", kin: "europe", scale: [0, 1, 4, 5, 7, 8, 10], must: [1, 4], home: [0, 7, 10, 16, 25, 31] },
-    { name: "ambassel", kin: "africa", scale: [0, 1, 5, 7, 8], must: [1, 5], home: [0, 7, 17, 25, 29, 32] },
-    { name: "tezeta minor", kin: "africa", low: [0, 8], scale: [0, 2, 3, 7, 8], must: [3, 8], home: [0, 8, 15, 20, 26, 31] },
+    { name: "minor", scale: [0, 2, 3, 5, 7, 8, 10], must: [3, 10], home: [0, 7, 15, 22, 26, 29] },
+    { name: "mbira", low: [0, 6.84], scale: [0, 1.62, 3.43, 5.16, 6.84, 8.52, 10.3], must: [3.43, 10.3], home: [0, 6.84, 10.3, 15.43, 20.52, 25.62] },
+    { name: "rast", scale: [0, 2, 3.5, 5, 7, 9, 10.5], must: [3.5, 10.5], home: [0, 7, 15.5, 22.5, 26, 31] },
+    { name: "major", scale: [0, 2, 4, 5, 7, 9, 11], must: [4, 11], home: [0, 7, 9, 12, 16, 23] },
+    { name: "lydian", sharp: true, scale: [0, 2, 4, 6, 7, 9, 11], must: [4, 6], home: [0, 7, 11, 16, 18, 26] },
+    { name: "pent major", scale: [0, 2, 4, 7, 9], must: [4, 9], home: [0, 7, 9, 19, 26, 28] },
+    { name: "tezeta", scale: [0, 2, 4, 7, 9], must: [4, 9], home: [0, 7, 14, 21, 28, 31] },
+    { name: "mixolydian", scale: [0, 2, 4, 5, 7, 9, 10], must: [4, 10], home: [0, 7, 14, 16, 22, 24] },
+    { name: "dorian", scale: [0, 2, 3, 5, 7, 9, 10], must: [3, 9], home: [0, 7, 10, 15, 21, 26] },
+    { name: "pent minor", scale: [0, 3, 5, 7, 10], must: [3, 5], home: [0, 7, 12, 17, 22, 27] },
+    { name: "blues", scale: [0, 3, 5, 6, 7, 10], must: [3, 6, 10], home: [0, 7, 10, 18, 24, 27] },
+    { name: "iwato", low: [0, 6], scale: [0, 1, 5, 6, 10], must: [1, 6], home: [0, 6, 10, 18, 25, 29] },
+    { name: "prism", low: [3, 6], scale: [0, 1, 3, 5, 6, 8, 10], must: [1, 6], home: [3, 6, 10, 13, 17, 20] },
+    { name: "flamenco", scale: [0, 1, 4, 5, 7, 8, 10], must: [1, 4], home: [0, 7, 10, 16, 25, 31] },
+    { name: "ambassel", scale: [0, 1, 5, 7, 8], must: [1, 5], home: [0, 7, 17, 25, 29, 32] },
+    { name: "tezeta minor", low: [0, 8], scale: [0, 2, 3, 7, 8], must: [3, 8], home: [0, 8, 15, 20, 26, 31] },
   ];
   const TOP = 36, GAP = 10;   // the highest a string goes, and the widest step between neighbours
   const near = (a, b) => Math.abs(a - b) < 0.02, step = (n) => { const d = n % 12; return d > 11.98 ? 0 : d; };
