@@ -21,6 +21,8 @@ site = json.loads(read("site.json"))
 content = json.loads(read("content.json"))
 RK = json.loads(read("rk", "VERSION.json"))["version"]
 SHOWN = [p for p in site["pieces"] if not p.get("off")]
+for p in SHOWN:
+    p.setdefault("name", p["id"])
 HOME = next((p for p in SHOWN if p["id"] == site["opening"]), None) or sys.exit(f"site.json opens with {site['opening']}, which is not a widget on the site.")
 
 
@@ -65,14 +67,14 @@ META = '<meta charset="utf-8">\n<meta name="viewport" content="width=device-widt
 def bar(piece=None, up="", portfolio=False):
     """The bar along the top of every page, and the menu that drops from it."""
     if piece:
-        what = f'<b>{piece["id"]}</b>'
+        what = f'<b>{piece["name"]}</b>'
     else:
         what = '<b>play</b>'
     # A widget that spells the name itself does not need it said twice.
     name = "" if piece and piece.get("named") else f'\n  <a class="bar-name" href="{up or "./"}" aria-label="Rodi Kirk, home"><rk-name of="rodi kirk"></rk-name></a>'
     sound = "" if portfolio else '\n  <label class="sound"><span>sound</span><input type="checkbox" role="switch" class="rk-switch"></label>'
     rows = "\n".join(
-        f'    <li><a href="{up}{p["id"]}.html" data-key="{int(p["cat"].split()[1])}"{" aria-current=\"page\"" if p is piece else ""}>{p["id"]}</a><rk-string quiet></rk-string></li>'
+        f'    <li><a href="{up}{p["id"]}.html" data-key="{int(p["cat"].split()[1])}"{" aria-current=\"page\"" if p is piece else ""}>{p["name"]}</a><rk-string quiet></rk-string></li>'
         for p in SHOWN)
     field = '<button class="fieldbtn" type="button" aria-label="Next colour"><rk-mark kind="rk"></rk-mark></button>'
     return f"""<nav class="bar" aria-label="site">
@@ -103,7 +105,7 @@ def piece_head(p):
 
 def piece_body(p):
     own = P("_pieces", p["id"] + ".html")
-    return f'{spine(p["cat"], p["id"])}\n{bar(p)}\n' + (read(own) if os.path.exists(own) else "")
+    return f'{spine(p["cat"], p["name"])}\n{bar(p)}\n' + (read(own) if os.path.exists(own) else "")
 
 
 # The colour has to be set before the page paints, so these do not wait.
@@ -117,7 +119,7 @@ for p in SHOWN:
 <html lang="en" class="rk">
 <head>
 {META}
-<title>rodi kirk · {p["id"]}</title>
+<title>rodi kirk · {p["name"]}</title>
 <meta name="description" content="{E(p["description"])}">
 <link rel="canonical" href="https://rodikirk.com/{p["id"]}.html">
 {icons()}
