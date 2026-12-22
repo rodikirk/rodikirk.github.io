@@ -14,14 +14,14 @@
 <link rel="stylesheet" href="bar.css?v=913e544d">
 <link rel="stylesheet" href="style.css?v=e3290bd2">
 <link rel="stylesheet" href="scale-picker.css?v=07c2d698">
-<link rel="stylesheet" href="cells.css?v=afc18477">
+<link rel="stylesheet" href="cells.css?v=32b96b5a">
 <script src="bar.js?v=842c4ea8" defer></script>
 <script src="p5.min.js?v=3af01ec8" defer></script>
 <script src="rk-sound/rk-sound.global.js?v=f26d35d7" defer></script>
 <script src="common.js?v=59ec8e30" defer></script>
 <script src="scales.js?v=f857d52d" defer></script>
 <script src="scale-picker.js?v=acebfcd8" defer></script>
-<script src="cells.js?v=accf6575" defer></script>
+<script src="cells.js?v=dcd59f45" defer></script>
 <script src="theme.js?v=6ee9d39c"></script>
 <script type="module" src="rk/start.js?v=0.4.0"></script>
 </head>
@@ -52,6 +52,7 @@
 <div id="board" tabindex="0" role="application" aria-label="Board of cells" aria-describedby="boardhelp"></div>
 <p id="boardhelp" class="sr-only">Arrow keys move. Enter adds or removes a cell. Space plays and pauses.</p>
 <p id="say" class="sr-only" role="status"></p>
+<button class="rk-heading" type="button" id="who"></button>
 <div class="corner">
   <div class="panel" id="feel">
     <div class="group"><span class="rk-label rk-dim">voice</span><button class="rk-go rk-go--line" type="button" id="voice">string</button></div>
@@ -90,7 +91,7 @@
 <dialog class="rk-sheet" id="about" aria-labelledby="about-title">
   <div class="sheethead"><h2 class="rk-heading" id="about-title">how it works</h2><button class="rk-go rk-go--line" type="button" id="aboutshut"><rk-symbol name="close" label="close"></rk-symbol></button></div>
   <p class="rk-lead">Every bead is a living cell. With two or three neighbours it lives on. With fewer it fades, with more it is crowded out. Where three gather round an empty place, a new one is born.</p>
-  <p>Each birth is a note. A generation is played from left to right, then gives way to the next, so the pattern writes its own tune. Further right and further up are higher. The edges meet: what leaves on one side comes back on the other.</p>
+  <p>Each birth is a note. A generation is played from left to right, then gives way to the next, so the pattern writes its own tune. Further right and further up are higher. The creature in the corner is the scale: tap it to choose another. The edges meet: what leaves on one side comes back on the other.</p>
   <p>Two rhythms of different lengths, say five steps and eight, turn underneath. Notes that land on their accents are louder, with a bigger bead. The board decides which lengths come next, so the accents keep moving.</p>
   <ul class="key">
     <li><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="var(--rk-ink)"/></svg>living</li>

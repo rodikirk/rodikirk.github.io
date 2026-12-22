@@ -6,7 +6,7 @@
 // each, sweeping left to right. When the last has sounded the next generation is worked out and played.
 // So the length of every phrase is the number of births, and the pattern writes the tune.
 //
-// Pitch: right is higher, up is higher (steps of D minor pentatonic). The first note of each generation
+// Pitch: right is higher, up is higher, in steps of the scale you choose (scales.js). The first note of each generation
 // also gets a bass note, chosen from the cell's column over its row, as zellen's second voice is.
 // The board wraps round at every edge, so a glider never leaves.
 //
@@ -60,17 +60,22 @@ function sound() {
 }
 function setLevel(rk) { rk.strip(VOICE).gain(VOICES[voice].level); }
 let clockOff = null;   // audio clock minus page clock, smoothed, so notes land on the grid and not on the frame
-const pitchAt = (k) => { const n = (k % C) + (R - 1 - Math.floor(k / C)); return 38 + 12 * Math.floor(n / SCALE.length) + SCALE[n % SCALE.length]; };
+// The creature in the corner is the scale. A step right is the next note of it. A step up is too, but in a scale of seven it
+// is the one after, a third: so neighbours still sound well together, and the board still spans four octaves.
+const LOW = 38;   // D2
+let picker, scale = Scales.named("pent minor").scale;
+const pitchAt = (k) => { const n = (k % C) + (R - 1 - Math.floor(k / C)) * (scale.length > 6 ? 2 : 1); return LOW + 12 * Math.floor(n / scale.length) + scale[n % scale.length]; };
 // far: softer and deeper in the plate, for dying cells and for beads taken away.
-function noteAt(k, vel, T, far = mode === "dying") {
+function noteAt(k, vel, T, far = mode === "dying") { play(pitchAt(k), C > 1 ? ((k % C) / (C - 1) - 0.5) * 0.9 : 0, vel, T, far); }
+function play(at, pan, vel, T, far) {
   const rk = sound(); if (!rk) return;
-  const v = VOICES[voice], at = pitchAt(k), pitch = at + (at > 82 ? 0 : v.up || 0), low = constrain((66 - pitch) / 24, 0, 1), between = ([a, b]) => a + (b - a) * low;
-  rk.note({ strip: VOICE, instrument: v.id, pitch, velocity: far ? vel * 0.8 : vel, duration: between(v.hold), decay: v.ring && between(v.ring), send: far ? 0.2 : 0, pan: C > 1 ? ((k % C) / (C - 1) - 0.5) * 0.9 : 0, when: T === undefined ? undefined : T + clockOff });
+  const v = VOICES[voice], pitch = at + (at > 82 ? 0 : v.up || 0), low = constrain((66 - pitch) / 24, 0, 1), between = ([a, b]) => a + (b - a) * low;
+  rk.note({ strip: VOICE, instrument: v.id, pitch, velocity: far ? vel * 0.8 : vel, duration: between(v.hold), decay: v.ring && between(v.ring), send: far ? 0.2 : 0, pan, when: T === undefined ? undefined : T + clockOff });
 }
 function bassAt(k, T, vel = 0.7) {
   const rk = sound(); if (!rk) return;
-  const deg = Math.floor(((k % C) + 1) / (Math.floor(k / C) + 1)) % SCALE.length;
-  rk.note({ strip: BASS, instrument: "upright-bass", pitch: 38 + SCALE[deg], velocity: vel, duration: 3, when: T + clockOff });
+  const deg = Math.floor(((k % C) + 1) / (Math.floor(k / C) + 1)) % scale.length;
+  rk.note({ strip: BASS, instrument: "upright-bass", pitch: LOW + scale[deg], velocity: vel, duration: 3, when: T + clockOff });
 }
 
 // ---------- the board ----------
@@ -193,7 +198,7 @@ function settle(t) {
   }
 }
 let head = null;   // the bead that is sounding: the one spot-coloured thing on the board
-function strike(k, amp) { head = { k, t: now(), amp }; pluckString(Math.floor(k / C), ((k % C) + 0.5) / C, 0.25 + amp); }
+function strike(k, amp) { head = { k, t: now(), amp }; picker.answer(pitchAt(k) - LOW, box.y + (Math.floor(k / C) + 0.5) * ch); pluckString(Math.floor(k / C), ((k % C) + 0.5) / C, 0.25 + amp); }
 
 // ---------- the strings ----------
 let strings = [], owed = 0;
@@ -225,8 +230,8 @@ function layout() {
     if (wide.matches) { if ($("sheet").open) $("sheet").close(); tray.append($("pattern")); $("info").before($("feel")); }
     else $("sheet").append($("feel"), $("pattern"));
   }
-  const low = tray.getBoundingClientRect(), corner = document.querySelector(".corner").getBoundingClientRect(), spine = document.querySelector("rk-spine")?.offsetWidth || 0;
-  const a = sideways.matches ? { x: low.right + 16, y: barH + 6, r: width, b: height - 6 } : { x: spine, y: corner.bottom + 4, r: width, b: low.top - 8 };
+  const low = tray.getBoundingClientRect(), corner = document.querySelector(".corner").getBoundingClientRect(), who = $("who").getBoundingClientRect(), spine = document.querySelector("rk-spine")?.offsetWidth || 0;
+  const a = sideways.matches ? { x: low.right + 16, y: barH + 6, r: width, b: height - 6 } : { x: spine, y: Math.max(corner.bottom, who.bottom) + 4, r: width, b: low.top - 8 };
   const w = a.r - a.x, h = a.b - a.y;
   const wantC = constrain(Math.floor(w / CELL), 5, 16), wantR = constrain(Math.floor(h / CELL), 4, h > w ? 12 : 8);
   // Small changes in height (a browser bar sliding away) keep the board as it is.
@@ -267,6 +272,7 @@ function draw() {
   run(t); settle(t); moveStrings(dt);
   const f = theme(), rest = color(f.line), ink = color(f.fg), unit = Math.min(cw, ch);
   background(f.bg);
+  picker.draw();
   // the strings, each brighter while it rings
   noFill();
   for (let y = 0; y < R; y++) {
@@ -306,7 +312,7 @@ function setCell(k, alive) {
 function boardEvents() {
   const el = $("board");
   el.addEventListener("pointerdown", (e) => {
-    if (e.button) return;
+    if (e.button || picker.open) return;   // a tap outside the pop-up only closes it
     keyed = false; const k = cellAt(e.clientX, e.clientY); if (k < 0) return;
     el.setPointerCapture(e.pointerId);
     const add = !lives(cellsNow[k]); fingers.set(e.pointerId, { add, x: e.clientX, y: e.clientY }); setCell(k, add); hover = -1;
@@ -341,6 +347,11 @@ function setPlaying(on) {
 function fresh() { remember(); generation = 0; show(cast(C, R)); nextTheme(); }
 function controls() {
   boardEvents();
+  picker = ScalePicker.mount({ button: $("who"), start: "pent minor", choose: (s) => {
+    scale = s.scale; say(`Scale: ${s.name}.`);
+    // Playing, the next note is already in it. Paused, you hear it climb once.
+    if (!playing) [...scale, 12].forEach((n, i) => { play(LOW + 24 + n, (i / scale.length - 0.5) * 0.6, 0.55, clockOff === null ? undefined : now() + 0.05 + i * 0.12, false); setTimeout(() => picker.answer(n, height / 2), 50 + i * 120); });
+  } });
   const press = (id, fn) => $(id).addEventListener("click", fn);
   const toggle = () => { if (!playing && !phrase(cellsNow).list.length && settled(cellsNow)) fresh(); setPlaying(!playing); };
   press("play", toggle);
