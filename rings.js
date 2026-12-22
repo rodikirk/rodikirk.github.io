@@ -36,7 +36,8 @@ function sound() {
     rk.master.delay({ sync: 0.75, feedback: 0.34, tone: 2400, pingpong: 0.5, level: 1 });
     rk.master.reverb({ size: 0.8, decay: 1.3, damp: 5000, level: 1 });
     rk.master.tape({ drive: 0.2, wow: 0.08, flutter: 0.04 });
-    for (let i = 1; i <= 4; i++) rk.strip(i).sends({ room: 0.22, reverb: 0.14, delay: 0.18 });
+    // The outer ring is the lowest and sits closest; each ring in is a little further back in the room.
+    for (let i = 1; i <= 4; i++) rk.strip(i).gain(0.85).sends({ room: 0.22, reverb: 0.06 + 0.05 * i, delay: 0.1 + 0.03 * i });
   }
   return rk;
 }
@@ -75,7 +76,7 @@ function bump(g, ang, amp) {
 function ringPluck(g, ang, vel, when, tune = 0) {
   const rk = sound(); if (!rk) return;
   const side = Math.cos(ang) < 0 ? 0 : 1; // left half plays the left note
-  rk.note({ strip: g.i + 1, instrument: "w-pluck", pitch: g.notes[side], velocity: Math.sqrt(constrain(vel, 0, 1)), bright: 0.6, tune, pan: side ? 0.35 : -0.35, when });
+  rk.note({ strip: g.i + 1, instrument: "nylon", pitch: g.notes[side], velocity: Math.sqrt(constrain(vel, 0, 1)), tune, pan: side ? 0.35 : -0.35, when });
 }
 // --- rates and phases ---
 const lockSpeed = (P) => PI / (P * PULSE);   // rad/s: one letter every P sixteenths

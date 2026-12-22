@@ -1,0 +1,54 @@
+{
+ "format": "rk-sound-1",
+ "id": "music-box",
+ "name": "Music box",
+ "category": "keys",
+ "type": "additive",
+ "about": "A steel comb plucked by pins: a clear note with a glassy overtone far above it and a tiny click. Best high up.",
+ "gain": -8.17,
+ "voices": 16,
+ "restrike": true,
+ "additive": {
+  "partials": [
+   [
+    1,
+    1,
+    1
+   ],
+   [
+    2,
+    0.1,
+    0.6
+   ],
+   [
+    6.27,
+    0.3,
+    0.3
+   ],
+   [
+    17.55,
+    0.1,
+    0.12
+   ],
+   [
+    0.5,
+    0.05,
+    0.9
+   ]
+  ],
+  "decay": 2.4,
+  "keyDecay": 0.3,
+  "a": 0.0008,
+  "strike": 2,
+  "strikeHz": 6000,
+  "strikeDecay": 0.006,
+  "velBright": 0.6,
+  "spread": 0.45,
+  "vel": 0.7,
+  "level": 0.5
+ },
+ "fx": {
+  "reverb": 0.32,
+  "delay": 0.06
+ }
+}

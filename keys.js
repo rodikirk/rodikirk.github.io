@@ -22,10 +22,10 @@ function playKey(k, vel = 0.8) {
   const info = keyInfo(k); if (!info) return false;
   const { r, c } = info;
   if (r === 0) { // bells: pentatonic run, with every third key a two-note chord
-    Audio.bell(scaleFreq(c + 5), vel, 1.6, 0.45);
-    if (c % 3 === 2) Audio.bell(scaleFreq(c + 7), vel * 0.6, 1.6, 0.45);
+    Audio.bell(scaleFreq(c + 5), vel, 1.6, 0.3, undefined, c / 9 - 0.5);
+    if (c % 3 === 2) Audio.bell(scaleFreq(c + 7), vel * 0.6, 1.6, 0.3, undefined, c / 9 - 0.5);
   } else if (r === 1) { // bass plucks
-    Audio.pluck(scaleFreq(c - 5, 146.83), vel, c / 9, 0.2);
+    Audio.pluck(scaleFreq(c - 5, 146.83), vel, 0.3 + (c / 9) * 0.35, 0.15, undefined, (c / 8 - 0.5) * 0.7);
   } else { // drums
     [() => Audio.kick(vel), () => Audio.clap(vel), () => Audio.hat(vel * 0.7),
      () => Audio.hat(vel * 0.7, true), () => tom(110, vel), () => tom(165, vel), () => tom(220, vel)][c]();

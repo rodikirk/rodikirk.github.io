@@ -1,0 +1,27 @@
+{
+ "format": "rk-sound-1",
+ "id": "nylon",
+ "name": "Nylon string",
+ "category": "keys",
+ "type": "pluck",
+ "about": "A nylon guitar string, modelled live: plucked a quarter of the way along, brighter the harder it is plucked.",
+ "gain": -0.13,
+ "voices": 12,
+ "restrike": true,
+ "pluck": {
+  "decay": 3.0,
+  "bright": 0.48,
+  "pick": 0.25,
+  "damp": 0.3,
+  "keyDecay": 0.3,
+  "velBright": 0.7,
+  "vel": 0.8,
+  "level": 0.6,
+  "keyBright": 0.75,
+  "noise": 0.12
+ },
+ "fx": {
+  "room": 0.22,
+  "reverb": 0.1
+ }
+}

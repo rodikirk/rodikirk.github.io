@@ -1,0 +1,50 @@
+{
+ "format": "rk-sound-1",
+ "id": "kalimba",
+ "name": "Kalimba",
+ "category": "keys",
+ "type": "additive",
+ "about": "A thumb piano: a metal tongue whose overtones are far from the note and die at once, over the knock of a wooden box.",
+ "gain": -6.46,
+ "voices": 12,
+ "restrike": true,
+ "additive": {
+  "partials": [
+   [
+    1,
+    1,
+    1
+   ],
+   [
+    2,
+    0.06,
+    0.5
+   ],
+   [
+    6.27,
+    0.35,
+    0.2
+   ],
+   [
+    17.55,
+    0.16,
+    0.07
+   ]
+  ],
+  "decay": 1.7,
+  "keyDecay": 0.4,
+  "a": 0.001,
+  "strike": 2.5,
+  "strikeHz": 900,
+  "strikeDecay": 0.025,
+  "velBright": 0.75,
+  "spread": 0.2,
+  "vel": 0.8,
+  "level": 0.5
+ },
+ "fx": {
+  "room": 0.25,
+  "reverb": 0.14,
+  "delay": 0.08
+ }
+}

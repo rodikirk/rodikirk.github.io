@@ -12,14 +12,38 @@ function scaleFreq(step, base = 146.83) { // D3
 }
 
 // ---------- audio ----------
-// Sound is rk-sound (rk-sound/, built from ~/dev/rk-sound). rkWidgetAudio gives this site's voices on it:
-// bell, pluck, kick, hat, clap, tom, and the turntable deck. Browsers only start sound from a gesture, and
+// Sound is rk-sound (rk-sound/, built from ~/dev/rk-sound). rkWidgetAudio starts it and gives the turntable deck; the
+// voices every page can play are below: bell, pluck, kick, hat, clap, tom. Browsers only start sound from a gesture, and
 // on phones only the finger lifting counts; the engine keeps notes asked for in that gap and replays them,
 // with their rhythm, the moment sound starts.
 // A page may add engine options (more strips, decks) to RK_SOUND_OPTIONS before the first tap.
 const RK_SOUND_OPTIONS = { baseUrl: "rk-sound/" };
 const Audio = rkWidgetAudio(RK_SOUND_OPTIONS);
 Audio.onchange = () => soundSwitch.update();
+
+// The shared voices are rk-sound's presets: a nylon string, a vibraphone, and drums with the grit of an early sampler.
+// Strings and bars play on strip 0, close and nearly dry. The drums take strip 1 the first time one is hit, so a page
+// that plays them must leave that strip alone. `wet` is how much goes to the echo; `pan` is -1 (left) to 1.
+{
+  const start = Audio.unlock, KIT = "boom-bap-kit", key = (hz) => 69 + 12 * Math.log2(hz / 440), hard = (vel) => Math.sqrt(Math.min(1, Math.max(0, vel)));
+  let kit = false;
+  Audio.unlock = function () {
+    const first = !this.rk, ctx = start.call(this);
+    if (first && this.rk) { this.rk.loadPresets(["nylon", "vibes"]); this.rk.strip(0).sends({ room: 0.2, reverb: 0.12 }); }
+    return ctx;
+  };
+  Audio.pluck = function (freq, vel = 0.7, bright = 0.5, wet = 0.3, when, pan = 0) { if (this.rk) this.rk.note({ strip: 0, instrument: "nylon", pitch: key(freq), velocity: hard(vel), bright, send: wet * 0.35, pan, when }); };
+  Audio.bell = function (freq, vel = 0.6, dur = 1.2, wet = 0.35, when, pan = 0) { if (this.rk) this.rk.note({ strip: 0, instrument: "vibes", pitch: key(freq), velocity: hard(vel), duration: dur, send: wet * 0.35, pan, when }); };
+  const hit = (pitch, vel, when, tune = 0, pan = 0) => {
+    const rk = Audio.rk; if (!rk) return;
+    if (!kit) { kit = true; rk.loadPreset(KIT); rk.strip(1).use(KIT); }
+    rk.note({ strip: 1, instrument: KIT, pitch, velocity: hard(vel), tune, pan, when });
+  };
+  Audio.kick = (vel = 0.9, when) => hit(36, vel, when);
+  Audio.clap = (vel = 0.6, when) => hit(39, vel, when);
+  Audio.hat = (vel = 0.4, open = false, when) => hit(open ? 46 : 42, vel, when, 0, 0.2);
+  Audio.tom = (freq, vel = 0.8, when) => hit(45, vel, when, 12 * Math.log2(freq / 110), Math.log2(freq / 156) * 0.6);
+}
 window.siteAudio = Audio;   // for bar.js, which also runs on pages without sound
 
 // Start audio from any gesture the browser accepts: mouse press, finger lift, key press.

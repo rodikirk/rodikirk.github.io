@@ -1,0 +1,27 @@
+{
+ "format": "rk-sound-1",
+ "id": "harp",
+ "name": "Harp",
+ "category": "keys",
+ "type": "pluck",
+ "about": "A long string plucked near its middle and left to ring: hollow, round and slow to die.",
+ "gain": -2.62,
+ "voices": 10,
+ "restrike": true,
+ "pluck": {
+  "decay": 5.5,
+  "bright": 0.4,
+  "pick": 0.45,
+  "damp": 0,
+  "keyDecay": 0.35,
+  "velBright": 0.5,
+  "vel": 0.8,
+  "level": 0.6,
+  "keyBright": 0.8,
+  "noise": 0.12
+ },
+ "fx": {
+  "reverb": 0.32,
+  "room": 0.1
+ }
+}

@@ -1,0 +1,53 @@
+{
+ "format": "rk-sound-1",
+ "id": "vibes",
+ "name": "Vibes",
+ "category": "keys",
+ "type": "additive",
+ "about": "A vibraphone: metal bars tuned so the overtones sit two octaves and three octaves and a third up, soft mallets, and the slow pulse of the motor.",
+ "gain": -9.13,
+ "voices": 12,
+ "restrike": true,
+ "additive": {
+  "partials": [
+   [
+    1,
+    1,
+    1
+   ],
+   [
+    4,
+    0.34,
+    0.32
+   ],
+   [
+    10,
+    0.1,
+    0.1
+   ],
+   [
+    2,
+    0.03,
+    0.6
+   ]
+  ],
+  "decay": 7,
+  "keyDecay": 0.4,
+  "a": 0.001,
+  "strike": 1.5,
+  "strikeHz": 2000,
+  "strikeDecay": 0.012,
+  "velBright": 0.75,
+  "spread": 0.5,
+  "vibRate": 5.2,
+  "trem": 0.3,
+  "vel": 0.8,
+  "level": 0.5,
+  "damp": true,
+  "r": 1.2
+ },
+ "fx": {
+  "reverb": 0.3,
+  "room": 0.1
+ }
+}

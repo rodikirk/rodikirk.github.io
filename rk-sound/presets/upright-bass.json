@@ -1,0 +1,28 @@
+{
+ "format": "rk-sound-1",
+ "id": "upright-bass",
+ "name": "Upright bass",
+ "category": "bass",
+ "type": "pluck",
+ "about": "A double bass string pulled with a finger: a dark, woody thud that blooms and dies in a couple of seconds.",
+ "gain": -1.87,
+ "voices": 4,
+ "restrike": true,
+ "pluck": {
+  "decay": 2.4,
+  "bright": 0.08,
+  "pick": 0.22,
+  "damp": 0.25,
+  "keyDecay": 0.4,
+  "velBright": 0.5,
+  "vel": 0.7,
+  "level": 0.8,
+  "keyBright": 0.3,
+  "noise": 0.08
+ },
+ "fx": {
+  "room": 0.25,
+  "drive": 0.12,
+  "lift": 1
+ }
+}

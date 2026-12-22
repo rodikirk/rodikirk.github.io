@@ -21,55 +21,53 @@ const wide = matchMedia("(min-width: 1100px)");
 const now = () => performance.now() / 1000;
 const $ = (id) => document.getElementById(id);
 
-// ---------- sound: rk-sound voices, tuned from its presets and trimmed to the same loudness ----------
+// ---------- sound: rk-sound's presets, struck and plucked ----------
 RK_SOUND_OPTIONS.strips = 3;   // strip 0 is the site's own
 const VOICE = 1, BASS = 2;
-// Notes are left to ring. `voices` is as many as the engine has of each kind, less a spare or two for a note that is
-// fading to make room: the oldest goes first, and at the opening tempo it is over 40 dB down by then. The engine has
-// only 16 plucked strings; giving low notes their own share of them was tried, and cut them sooner.
-// `hold` is how long the key is down and `ring` the decay, both in seconds, as [high notes, low notes].
+// Notes are left to ring. `voices` is how many can overlap: the engine has 16 plucked strings and 24 of the struck kind,
+// shared with the bass and the menu's strings. `hold` is how long the key is down and `ring` the decay, in seconds, as [high notes, low notes].
+// `up` lifts a small instrument to where it speaks, in semitones: low down, a phone would play none of it.
+// Cells already near the top stay where they are, so nothing gets piercing.
 const VOICES = [
-  { name: "string", voices: 15, hold: [8, 8], chorus: 0, type: "pluck", gain: 1.9, pluck: { decay: 2.6, bright: 0.6, pick: 0.2, damp: 0, keyDecay: 0.5, velBright: 0.4, vel: 0.8, level: 0.6 } },
-  { name: "wood", voices: 16, hold: [0.2, 0.2], ring: [0.9, 1.8], chorus: 0, type: "west", gain: -1.7, west: { fold: 0.26, foldEnv: 0.35, foldVel: 0.4, sym: 0.15, body: 0.35, fm: 0, fmRatio: 2, attack: 0.002, decay: 0.9, hold: 0, lpg: 1, tone: 60, res: 0.12, drift: 0.2, vel: 0.8, level: 0.5 } },
-  { name: "bell", voices: 22, hold: [0.3, 0.3], chorus: 0, type: "additive", gain: -8, additive: { partials: [[1, 1, 1], [2.756, 0.42, 0.45], [5.404, 0.2, 0.24], [8.933, 0.08, 0.13], [0.5, 0.18, 1.3], [2, 0.25, 0.6]], decay: 1.6, keyDecay: 0.35, a: 0.001, strike: 0.12, strikeHz: 4500, strikeDecay: 0.01, velBright: 0.6, spread: 0.35, vel: 0.8, level: 0.5 } },
-  { name: "keys", voices: 24, hold: [0.5, 1.8], chorus: 1, type: "synth", gain: -11.3, synth: { sine: 1, saw: 0, fmRatio: 1, fmAmt: 0.5, fmEnv: 2.2, fmVel: 0.6, fa: 0.001, fd: 0.5, fs: 0.16, fr: 0.3, filter: "svf", cut: 3800, res: 0.05, key: 0.6, fenv: 1, velCut: 1.2, a: 0.002, d: 2.8, s: 0.12, r: 0.6, uni: 2, det: 2.5, spread: 0.35, lfoAmp: 0.22, lfoRate: 4.6, drift: 0.15, vel: 0.75, level: 0.5 } },
-  { name: "organ", voices: 22, hold: [0.14, 0.3], chorus: 2, type: "additive", gain: -16.1, additive: { partials: [[0.5, 0.8], [1.5, 0.7], [1, 1], [2, 0.5], [3, 0.25], [4, 0.2], [5, 0.1], [6, 0.08], [8, 0.12], [2, 0.45, 1, 0]], s: 1, decay: 0.35, keyDecay: 0, a: 0.003, r: 0.08, damp: true, strike: 0.12, strikeHz: 3000, strikeDecay: 0.008, vibRate: 6.6, vibDepth: 5, trem: 0.1, velBright: 0, vel: 0.5, spread: 0, level: 0.5 } },
+  { name: "string", id: "harp", voices: 12, hold: [8, 8], ring: [2.4, 4], level: 1 },
+  { name: "wood", id: "kalimba", voices: 20, up: 12, hold: [2, 2], level: 1 },
+  { name: "bell", id: "music-box", voices: 22, up: 12, hold: [3, 3], level: 1 },
+  { name: "keys", id: "felt-keys", voices: 20, hold: [0.9, 1.8], level: 1 },
+  { name: "vibes", id: "vibes", voices: 20, hold: [1, 1.8], level: 1 },
 ];
-// More saw and drive than a hi-fi bass, so it still speaks on a phone. It dies away by itself, like a string.
-const BASSLINE = { id: "c-bass", type: "synth", gain: -6, voices: 12, synth: { tri: 0.8, saw: 0.7, filter: "ladder", cut: 620, res: 0.15, fenv: 2, fa: 0.001, fd: 0.4, fs: 0.2, key: 0.3, velCut: 0.8, drive: 0.5, a: 0.004, d: 2.4, s: 0, r: 0.6, vel: 0.6, drift: 0.15, level: 0.5 } };
 let voice = 0, swing = 54;   // swing: where the second of each pair of sixteenths falls. 50 is straight, 67 a triplet
 let ready = false;
 function sound() {
   const rk = Audio.rk; if (!rk) return null;
   if (!ready) {
     ready = true;
-    for (const { name, hold, ring, chorus, ...v } of VOICES) rk.loadInstrument({ id: "c-" + name, ...v });
-    rk.loadInstrument(BASSLINE);
+    for (const v of VOICES) rk.loadPreset(v.id).then((p) => rk.loadInstrument({ ...p, voices: v.voices }));
+    rk.loadPreset("upright-bass");
     // A dotted-eighth tape echo that bounces and darkens, into a long plate with its lows kept clear, all through warm tape.
     rk.master.tempo(bpm);
     rk.master.delay({ sync: 0.75, feedback: 0.42, tone: 2200, pingpong: 0.7, level: 1 });
     rk.master.reverb({ size: 1.1, decay: 2.8, damp: 4800, predelay: 0.02, lowcut: 200, level: 1 });
     rk.master.tape({ drive: 0.4, wow: 0.1, flutter: 0.05 });
     rk.strip(VOICE).sends({ room: 0.08, reverb: 0.26, delay: 0.26 });
-    rk.strip(BASS).sends({ room: 0.04, reverb: 0.05 });
+    rk.strip(BASS).use("upright-bass").sends({ room: 0.12, reverb: 0.05 });
     rk.param("strip.aux.target", 1, VOICE);   // a note's own send goes to the plate
-    setChorus(rk);
+    setLevel(rk);
   }
   return rk;
 }
-function setChorus(rk) { rk.strip(VOICE).chorus(VOICES[voice].chorus); }
+function setLevel(rk) { rk.strip(VOICE).gain(VOICES[voice].level); }
 let clockOff = null;   // audio clock minus page clock, smoothed, so notes land on the grid and not on the frame
 const pitchAt = (k) => { const n = (k % C) + (R - 1 - Math.floor(k / C)); return 38 + 12 * Math.floor(n / SCALE.length) + SCALE[n % SCALE.length]; };
 // far: softer and deeper in the plate, for dying cells and for beads taken away.
 function noteAt(k, vel, T, far = mode === "dying") {
   const rk = sound(); if (!rk) return;
-  const v = VOICES[voice], pitch = pitchAt(k), low = constrain((66 - pitch) / 24, 0, 1), between = ([a, b]) => a + (b - a) * low;
-  rk.note({ strip: VOICE, instrument: "c-" + v.name, pitch, velocity: far ? vel * 0.8 : vel, duration: between(v.hold), decay: v.ring && between(v.ring), send: far ? 0.2 : 0, pan: C > 1 ? ((k % C) / (C - 1) - 0.5) * 0.9 : 0, when: T === undefined ? undefined : T + clockOff });
+  const v = VOICES[voice], at = pitchAt(k), pitch = at + (at > 82 ? 0 : v.up || 0), low = constrain((66 - pitch) / 24, 0, 1), between = ([a, b]) => a + (b - a) * low;
+  rk.note({ strip: VOICE, instrument: v.id, pitch, velocity: far ? vel * 0.8 : vel, duration: between(v.hold), decay: v.ring && between(v.ring), send: far ? 0.2 : 0, pan: C > 1 ? ((k % C) / (C - 1) - 0.5) * 0.9 : 0, when: T === undefined ? undefined : T + clockOff });
 }
 function bassAt(k, T) {
   const rk = sound(); if (!rk) return;
   const deg = Math.floor(((k % C) + 1) / (Math.floor(k / C) + 1)) % SCALE.length;
-  rk.note({ strip: BASS, instrument: "c-bass", pitch: 38 + SCALE[deg], velocity: 0.7, duration: 3, when: T + clockOff });
+  rk.note({ strip: BASS, instrument: "upright-bass", pitch: 38 + SCALE[deg], velocity: 0.7, duration: 3, when: T + clockOff });
 }
 
 // ---------- the board ----------
@@ -333,7 +331,7 @@ function controls() {
   const named = () => { $("voice").textContent = VOICES[voice].name; $("voice").setAttribute("aria-label", `voice: ${VOICES[voice].name}. Press for the next`); };
   press("voice", () => {
     voice = (voice + 1) % VOICES.length; named();
-    const rk = sound(); if (rk) setChorus(rk);
+    const rk = sound(); if (rk) setLevel(rk);
     if (!playing && clockOff !== null) [0.3, 0.45, 0.6].forEach((at, i) => noteAt(Math.floor(R / 2) * C + Math.floor(C * at), 0.6, now() + 0.05 + i * 0.11, false));
   });
   named();

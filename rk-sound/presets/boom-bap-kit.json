@@ -1,0 +1,198 @@
+{
+ "format": "rk-sound-1",
+ "id": "boom-bap-kit",
+ "name": "Boom bap kit",
+ "category": "kit",
+ "type": "kit",
+ "about": "Synth drums with the grit of an early sampler: 26 kHz, 12 bits, a little drive and a small room.",
+ "gain": -6.2,
+ "voices": 16,
+ "fx": {
+  "grit": {
+   "rate": 26040,
+   "bits": 12
+  },
+  "drive": 0.3,
+  "sendTo": "room"
+ },
+ "pads": [
+  {
+   "note": 36,
+   "name": "Kick",
+   "send": 0.02,
+   "drum": {
+    "tone": 1,
+    "f0": 165,
+    "f1": 47,
+    "sweep": 0.085,
+    "tdecay": 0.42,
+    "click": 0.18,
+    "drive": 0.55,
+    "noise": 0.1,
+    "nmode": "lp",
+    "nfreq": 900,
+    "ndecay": 0.03,
+    "level": 0.9
+   }
+  },
+  {
+   "note": 37,
+   "name": "Rim",
+   "send": 0.2,
+   "drum": {
+    "tone": 0.7,
+    "wave": "tri",
+    "f0": 820,
+    "f1": 800,
+    "sweep": 0.005,
+    "tdecay": 0.045,
+    "tone2": 0.4,
+    "ratio2": 1.47,
+    "noise": 0.5,
+    "nmode": "bp",
+    "nfreq": 2800,
+    "nq": 1.2,
+    "ndecay": 0.02,
+    "click": 0.3,
+    "drive": 0.3,
+    "level": 0.513
+   }
+  },
+  {
+   "note": 38,
+   "name": "Snare",
+   "send": 0.25,
+   "drum": {
+    "tone": 0.45,
+    "f0": 260,
+    "f1": 185,
+    "sweep": 0.02,
+    "tdecay": 0.13,
+    "tone2": 0.25,
+    "ratio2": 1.62,
+    "noise": 0.9,
+    "nmode": "bp",
+    "nfreq": 3000,
+    "nq": 0.9,
+    "ndecay": 0.22,
+    "click": 0.2,
+    "drive": 0.45,
+    "level": 0.721
+   }
+  },
+  {
+   "note": 39,
+   "name": "Clap",
+   "send": 0.35,
+   "drum": {
+    "tone": 0,
+    "noise": 1,
+    "nmode": "bp",
+    "nfreq": 1250,
+    "nq": 0.9,
+    "bursts": 3,
+    "burstGap": 0.011,
+    "burstDecay": 0.022,
+    "tailLevel": 0.75,
+    "ndecay": 0.19,
+    "drive": 0.2,
+    "level": 1.197
+   }
+  },
+  {
+   "note": 42,
+   "name": "Closed hat",
+   "choke": 1,
+   "send": 0.08,
+   "drum": {
+    "tone": 0,
+    "noise": 0.7,
+    "nmode": "hp",
+    "nfreq": 7500,
+    "nq": 0.8,
+    "ndecay": 0.16,
+    "metal": 0.35,
+    "metalHz": 540,
+    "level": 0.901
+   }
+  },
+  {
+   "note": 46,
+   "name": "Open hat",
+   "choke": 1,
+   "send": 0.1,
+   "drum": {
+    "tone": 0,
+    "noise": 0.7,
+    "nmode": "hp",
+    "nfreq": 7500,
+    "nq": 0.8,
+    "ndecay": 0.38,
+    "metal": 0.35,
+    "metalHz": 540,
+    "level": 0.762
+   }
+  },
+  {
+   "note": 45,
+   "name": "Low tom",
+   "send": 0.2,
+   "drum": {
+    "tone": 1,
+    "f0": 150,
+    "f1": 95,
+    "sweep": 0.07,
+    "tdecay": 0.35,
+    "click": 0.1,
+    "drive": 0.3,
+    "level": 0.669
+   }
+  },
+  {
+   "note": 48,
+   "name": "High tom",
+   "send": 0.2,
+   "drum": {
+    "tone": 1,
+    "f0": 230,
+    "f1": 150,
+    "sweep": 0.06,
+    "tdecay": 0.3,
+    "click": 0.1,
+    "drive": 0.3,
+    "level": 0.621
+   }
+  },
+  {
+   "note": 49,
+   "name": "Crash",
+   "send": 0.2,
+   "drum": {
+    "tone": 0,
+    "noise": 0.6,
+    "nmode": "hp",
+    "nfreq": 5000,
+    "nq": 0.6,
+    "ndecay": 1.2,
+    "metal": 0.5,
+    "metalHz": 420,
+    "level": 1.067
+   }
+  },
+  {
+   "note": 70,
+   "name": "Shaker",
+   "send": 0.1,
+   "drum": {
+    "tone": 0,
+    "noise": 0.5,
+    "nmode": "bp",
+    "nfreq": 6000,
+    "nq": 0.8,
+    "ndecay": 0.07,
+    "attack": 0.012,
+    "level": 2.482
+   }
+  }
+ ]
+}
