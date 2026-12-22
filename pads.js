@@ -75,7 +75,7 @@ const LAYS = {
   grid: { lines: [0, 0.5, 1], sag: [0, 0, 0], track: 1, rows: [[[CLAP, 0.25], [SNARE, 0.5], [OPEN, 0.75], [VIBES, 1]], [[LOW, 0.25], [KICK, 0.5], [HAT, 0.75], [BASS, 1]]] },
 };
 const kept = () => { try { return localStorage.getItem("rk-pads"); } catch (e) { return null; } };
-let lay = [new URLSearchParams(location.search).get("pads"), kept(), "fingers"].find((n) => Object.hasOwn(LAYS, n));
+let lay = [new URLSearchParams(location.search).get("pads"), kept(), "upright"].find((n) => Object.hasOwn(LAYS, n));
 let plates = [], strings = [], first = [], track = 0;   // the pads, the lines between them, each sound's first pad, the height the loop runs along
 
 const BITS = 16, between = (a, b, f) => Array.from({ length: BITS + 1 }, (_, n) => f(a + ((b - a) * n) / BITS));
