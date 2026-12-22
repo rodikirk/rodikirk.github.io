@@ -30,7 +30,7 @@ assets/thumbs/        square thumbnails for the portfolio
 
 ## The widgets
 
-Each has a catalogue number, `rkw 001` and up, given in the order they were started and never reused. The same numbers are in rk-design's catalogue. The number shows on the spine and at the foot of the menu, not beside the names in it. It is also the widget's key: 7 opens rkw 007 (not on keys, where every key plays). `orbits` is rkw 004 and is off the site (`"off": true`); its code is in the git history before 49e2c01.
+Each has a catalogue number, `rks 001` and up, given in the order they were started and never reused. The same numbers are in rk-design's catalogue. The number shows on the spine and at the foot of the menu, not beside the names in it. It is also the widget's key: 7 opens rks 007 (not on keys, where every key plays). `orbits` is rks 004 and is off the site (`"off": true`); its code is in the git history before 49e2c01.
 
 **Add one:** put `<id>.js` here (and `<id>.css`, `_pieces/<id>.html` if it needs them), add a line to `pieces` in `site.json` with the next number, run `python3 _build.py`. In its setup call `chrome()`, then lay out below `barH` (or `var(--bar)` in CSS). Ignore presses on `.bar, .menu`. Set `"named": true` if the widget spells out "rodi kirk" itself; otherwise the bar says it.
 

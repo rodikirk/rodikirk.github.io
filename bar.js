@@ -29,7 +29,7 @@
   menu.addEventListener("keydown", (e) => { if (e.key !== "Escape") e.stopPropagation(); });
   bar.addEventListener("keydown", (e) => { if (e.key !== "Escape" && (menu.matches(":popover-open") || ["Enter", " ", "ArrowDown"].includes(e.key))) e.stopPropagation(); });
 
-  // A widget's catalogue number is its key: 7 opens rkw 007. Not on keys, where every key plays.
+  // A widget's catalogue number is its key: 7 opens rks 007. Not on keys, where every key plays.
   if (!links.find((a) => a.hasAttribute("aria-current") && a.getAttribute("href").endsWith("keys.html"))) addEventListener("keydown", (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || (e.target.closest && e.target.closest("input, textarea, dialog"))) return;
     const to = links.find((a) => a.dataset.key === e.key); if (to) location.href = to.href;
