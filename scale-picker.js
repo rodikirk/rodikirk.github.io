@@ -206,7 +206,7 @@ const ScalePicker = (() => {
         limb.hit = millis(); being.side = -being.side; being.look = y;
       },
       draw() {
-        const at = button.getBoundingClientRect(), room = parseFloat(getComputedStyle(button).getPropertyValue("--room"));
+        const at = button.getBoundingClientRect(), room = parseFloat(getComputedStyle(button).minHeight);   // --room, in pixels
         if (!at.width) return;   // put away
         if (!own) { drawBeing(drawingContext, being, at.left + room / 2, at.top + at.height / 2, room); return; }
         const S = room * 1.2; own.style.width = own.style.height = S + "px";   // a little over, for a limb flung out

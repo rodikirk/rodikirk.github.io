@@ -4,8 +4,8 @@
 canvas { position: fixed; left: 0; top: 0; }
 #lanes span { position: fixed; z-index: 2; pointer-events: none; }
 /* The scale's creature, with its name beside it, and under the name the note sounding and what a button just did. */
-body:has(#now:not(:empty), #say:not(:empty)) .who { padding-bottom: 1.5rem; }
-.readout { position: fixed; z-index: 5; left: calc(var(--rk-spine) + var(--rk-space-3) + 64px + var(--rk-space-2)); top: calc(var(--bar) + var(--rk-space-1) + 35px); height: 1.5rem; display: flex; align-items: center; pointer-events: none; white-space: nowrap; }
+body:has(#now:not(:empty), #say:not(:empty)) .who { padding-bottom: 1.2rem; }
+.readout { position: fixed; z-index: 5; left: calc(var(--rk-spine) + var(--rk-space-3) + var(--rk-hit) + var(--rk-space-1)); top: calc(var(--bar) + var(--rk-space-1) + 21px); height: 1.2rem; display: flex; align-items: center; pointer-events: none; white-space: nowrap; }
 #now { min-width: 3rem; }
 
 .tray { position: fixed; z-index: 4; white-space: nowrap; left: calc(var(--rk-spine) + var(--rk-space-3)); right: var(--rk-space-4); bottom: var(--rk-space-3); display: flex; align-items: flex-end; justify-content: space-between; gap: var(--rk-space-5); }
@@ -23,6 +23,7 @@ body:has(#now:not(:empty), #say:not(:empty)) .who { padding-bottom: 1.5rem; }
 .rk-slide { --rk-spot: var(--rk-ink); }  /* the spot colour belongs to the bead that is sounding */
 .panel .rk-switch { --rk-spot: var(--rk-ink); }
 output { font-variant-numeric: tabular-nums; }
+.picker { --head: calc(var(--bar) + 5rem); }  /* clear of the controls across from the creature */
 
 /* Settings: what does not fit beside the transport. A label, then its control. */
 .rk-sheet { touch-action: pan-y; padding-top: var(--rk-space-3); }
@@ -69,7 +70,7 @@ output { font-variant-numeric: tabular-nums; }
   .tray { left: var(--rk-space-3); right: var(--rk-space-3); }
   .tray #filter .rk-slide { margin-top: calc(-1 * var(--rk-space-2)); }
   .corner { right: var(--rk-space-3); top: calc(var(--bar) + var(--rk-space-1)); }
-  .readout { left: calc(var(--rk-space-3) + 64px + var(--rk-space-2)); }
+  .readout { left: calc(var(--rk-space-3) + var(--rk-hit) + var(--rk-space-1)); }
   .corner #info { width: var(--rk-hit); padding: 0; }
   .tray .transport .rk-go { flex: 1; padding: 0; min-width: var(--rk-hit); }
   .tray .transport .rk-go:has(> rk-symbol) { flex: 0 0 var(--rk-hit); }
@@ -82,8 +83,8 @@ output { font-variant-numeric: tabular-nums; }
   .corner { right: var(--rk-space-3); top: calc(var(--bar) + var(--rk-space-1)); }
   .corner #info { width: var(--rk-hit); padding: 0; }
   /* The creature comes after the transport: acid.js says where that ends. */
-  .who { --room: 46px; left: var(--after); font-size: var(--rk-lead-size); }
-  .readout { left: calc(var(--after) + 46px + var(--rk-space-2)); top: calc(var(--bar) + var(--rk-space-1) + 23px); }
+  .who { left: var(--after); }
+  .readout { left: calc(var(--after) + var(--rk-hit) + var(--rk-space-1)); }
   /* Odds: the slides sit beside the chain, so both are in view. */
   #oddsheet[open] { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; gap: 0 var(--rk-space-5); }
   #oddsheet .sheethead { grid-column: 1 / -1; margin-bottom: 0; }

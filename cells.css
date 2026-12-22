@@ -14,6 +14,7 @@ canvas { position: fixed; left: 0; top: 0; }
 #voice { width: 6.5rem; padding: 0; }
 .swing { width: 9rem; --rk-spot: var(--rk-ink); }  /* the spot colour belongs to the bead that is sounding */
 .swing output { font-variant-numeric: tabular-nums; }
+.picker { --head: calc(var(--bar) + 5rem); }  /* clear of the controls across from the creature */
 
 /* The sheet holds the same panel when there is no room for it beside the transport: a label, then its control. */
 .rk-sheet { touch-action: pan-y; padding-top: var(--rk-space-3); }
@@ -45,7 +46,7 @@ canvas { position: fixed; left: 0; top: 0; }
 /* A phone on its side: controls down the left, the board beside them. */
 @media (orientation: landscape) and (max-height: 480px) {
   .tray { right: auto; width: 18.5rem; }
-  .who { --room: 72px; left: calc(var(--rk-spine) + var(--rk-space-3) + var(--rk-hit) + var(--rk-space-3)); }
+  .who { left: calc(var(--rk-spine) + var(--rk-space-3) + var(--rk-hit) + var(--rk-space-3)); }
   .corner { left: calc(var(--rk-spine) + var(--rk-space-3)); right: auto; }
   .corner #info { width: var(--rk-hit); padding: 0; }
   .transport { flex: 1; }
