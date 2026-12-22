@@ -1,0 +1,24 @@
+{
+ "format": "rk-sound-1",
+ "id": "pluck",
+ "name": "Pluck",
+ "category": "keys",
+ "type": "pluck",
+ "about": "A plucked string, modelled live: a burst of noise ringing in a tuned delay line.",
+ "gain": 1.87,
+ "voices": 8,
+ "pluck": {
+  "decay": 2.6,
+  "bright": 0.6,
+  "pick": 0.2,
+  "damp": 0.35,
+  "keyDecay": 0.5,
+  "velBright": 0.4,
+  "vel": 0.8,
+  "level": 0.6
+ },
+ "fx": {
+  "delay": 0.18,
+  "reverb": 0.12
+ }
+}

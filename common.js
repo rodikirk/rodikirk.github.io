@@ -61,6 +61,7 @@ const SET = [
   { id: "keys", label: "keys", href: "keys.html" },
   { id: "bounce", label: "bounce", href: "bounce.html" },
   { id: "ticker", label: "ticker", href: "ticker.html" },
+  { id: "roll", label: "roll", href: "roll.html" },
   { id: "more", label: "more sketches", href: "sketches.html" },
 ];
 function chrome(name, { hint = "tap anywhere for sound" } = {}) {
