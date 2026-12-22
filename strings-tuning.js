@@ -5,38 +5,32 @@
 const StringTuning = (() => {
   const ROOT = 38;   // D2
   // `must`: the notes that tell this scale from its neighbours. They are always on a string.
-  // `kin`: where it is from, which is what the character in strings.js is made of. The order is the order you meet them in.
-  // Ethiopian scales as Timothy Johnson and Ezra Abate give them. There is no one ethio jazz scale: this is tezeta minor
-  // with the seventh a jazz player would add. Pelog and slendro differ from one gamelan to the next; these are the
-  // nine- and five-equal-step versions. Rast and bayati have true quarter tones.
+  // `kin`: which part of the trip it belongs to, which is also what the character in strings.js is made of; `place`: where.
+  // The order is the order you meet them in, from Europe south and then east. The tunings (`home`) were chosen together,
+  // so that no two scales put the same notes on the strings.
+  // Ethiopian scales as Timothy Johnson and Ezra Abate give them. Mbira: the steps Andrew Tracey measured on one mbira dza
+  // vadzimu; every maker's differ. Rast and chahargah have true quarter tones. Slendro differs from one gamelan to the
+  // next; this is the five-equal-step version. Prism is the last scale on Toppobrillo's Quantimator, read from its 1.2
+  // firmware: seven notes, not in order but climbing in thirds, each in three octaves, up and back. Its tuning here is the
+  // start of that climb, so it is the one scale that does not stand on D.
   const MODES = [
-    { name: "minor", kin: "modes", scale: [0, 2, 3, 5, 7, 8, 10], must: [3, 10], home: [0, 7, 15, 22, 26, 29] },
-    { name: "ethio jazz", kin: "ethiopia", scale: [0, 2, 3, 7, 8, 10], must: [3, 8, 10], home: [0, 7, 15, 22, 26, 32] },
-    { name: "hijaz", kin: "maqam", scale: [0, 1, 4, 5, 7, 8, 10], must: [1, 4], home: [0, 7, 16, 22, 25, 31] },
-    { name: "hirajoshi", kin: "islands", scale: [0, 2, 3, 7, 8], must: [3, 8], home: [0, 7, 15, 24, 26, 32] },
-    { name: "lydian", kin: "modes", sharp: true, scale: [0, 2, 4, 6, 7, 9, 11], must: [4, 6], home: [0, 7, 16, 18, 23, 26] },
-    { name: "tezeta", kin: "ethiopia", scale: [0, 2, 4, 7, 9], must: [4, 9], home: [0, 7, 14, 16, 21, 26] },
-    { name: "rast", kin: "maqam", scale: [0, 2, 3.5, 5, 7, 9, 10.5], must: [3.5, 10.5], home: [0, 7, 15.5, 22.5, 26, 31] },
-    { name: "slendro", kin: "islands", low: [0, 7.2], scale: [0, 2.4, 4.8, 7.2, 9.6], must: [4.8, 9.6], home: [0, 7.2, 14.4, 16.8, 21.6, 26.4] },
-    { name: "dorian", kin: "modes", scale: [0, 2, 3, 5, 7, 9, 10], must: [3, 9], home: [0, 7, 15, 21, 26, 31] },
-    { name: "tezeta minor", kin: "ethiopia", low: [0, 8], scale: [0, 2, 3, 7, 8], must: [3, 8], home: [0, 8, 15, 19, 26, 31] },
-    { name: "double harmonic", kin: "maqam", scale: [0, 1, 4, 5, 7, 8, 11], must: [1, 4, 11], home: [0, 7, 16, 23, 25, 32] },
-    { name: "insen", kin: "islands", scale: [0, 1, 5, 7, 10], must: [1, 10], home: [0, 7, 17, 22, 25, 31] },
-    { name: "major", kin: "modes", scale: [0, 2, 4, 5, 7, 9, 11], must: [4, 11], home: [0, 7, 14, 16, 21, 23] },
-    { name: "bati major", kin: "ethiopia", scale: [0, 4, 5, 7, 11], must: [4, 5, 11], home: [0, 7, 17, 23, 28, 31] },
-    { name: "hungarian minor", kin: "maqam", sharp: true, scale: [0, 2, 3, 6, 7, 8, 11], must: [3, 6, 11], home: [0, 7, 15, 18, 23, 26] },
-    { name: "pelog", kin: "islands", low: [0, 8], scale: [0, 1.33, 2.67, 6.67, 8], must: [1.33, 6.67], home: [0, 8, 14.67, 18.67, 25.33, 30.67] },
-    { name: "phrygian", kin: "modes", scale: [0, 1, 3, 5, 7, 8, 10], must: [3, 1], home: [0, 7, 15, 22, 25, 29] },
-    { name: "ambassel", kin: "ethiopia", scale: [0, 1, 5, 7, 8], must: [1, 5, 8], home: [0, 7, 17, 25, 29, 32] },
-    { name: "bayati", kin: "maqam", scale: [0, 1.5, 3, 5, 7, 8, 10], must: [1.5, 5], home: [0, 7, 13.5, 17, 22, 27] },
-    { name: "iwato", kin: "islands", low: [0, 6], scale: [0, 1, 5, 6, 10], must: [1, 6], home: [0, 6, 10, 17, 22, 25] },
-    { name: "mixolydian", kin: "modes", scale: [0, 2, 4, 5, 7, 9, 10], must: [4, 10], home: [0, 7, 16, 22, 26, 31] },
-    { name: "anchihoye", kin: "ethiopia", low: [0, 9], scale: [0, 1, 5, 6, 9], must: [1, 5, 6], home: [0, 9, 18, 25, 29, 33] },
-    { name: "ukrainian dorian", kin: "maqam", sharp: true, scale: [0, 2, 3, 6, 7, 9, 10], must: [3, 6], home: [0, 7, 15, 18, 22, 26] },
-    { name: "todi", kin: "maqam", sharp: true, low: [0, 8], scale: [0, 1, 3, 6, 7, 8, 11], must: [1, 3, 6], home: [0, 8, 15, 18, 23, 25] },
-    { name: "pentatonic", kin: "modes", scale: [0, 3, 5, 7, 10], must: [3, 5], home: [0, 7, 15, 17, 22, 27] },
-    { name: "marwa", kin: "maqam", sharp: true, low: [0, 9], scale: [0, 1, 4, 6, 9, 11], must: [1, 4, 6], home: [0, 9, 16, 18, 23, 25] },
-    { name: "whole tone", kin: "modes", sharp: true, low: [0, 8], scale: [0, 2, 4, 6, 8, 10], must: [4, 6, 8], home: [0, 8, 14, 18, 22, 28] },
+    { name: "minor", kin: "europe", scale: [0, 2, 3, 5, 7, 8, 10], must: [3, 10], home: [0, 7, 15, 22, 26, 29] },
+    { name: "lydian", kin: "europe", sharp: true, scale: [0, 2, 4, 6, 7, 9, 11], must: [4, 6], home: [0, 7, 11, 16, 18, 26] },
+    { name: "dorian", kin: "europe", scale: [0, 2, 3, 5, 7, 9, 10], must: [3, 9], home: [0, 7, 10, 15, 21, 26] },
+    { name: "major", kin: "europe", scale: [0, 2, 4, 5, 7, 9, 11], must: [4, 11], home: [0, 7, 9, 12, 16, 23] },
+    { name: "mixolydian", kin: "europe", scale: [0, 2, 4, 5, 7, 9, 10], must: [4, 10], home: [0, 7, 14, 16, 22, 24] },
+    { name: "pentatonic minor", kin: "africa", place: "mali", scale: [0, 3, 5, 7, 10], must: [3, 5], home: [0, 7, 12, 17, 22, 27] },
+    { name: "tezeta", kin: "africa", place: "ethiopia", scale: [0, 2, 4, 7, 9], must: [4, 9], home: [0, 7, 14, 21, 28, 31] },
+    { name: "tezeta minor", kin: "africa", place: "ethiopia", low: [0, 8], scale: [0, 2, 3, 7, 8], must: [3, 8], home: [0, 8, 15, 20, 26, 31] },
+    { name: "ambassel", kin: "africa", place: "ethiopia", scale: [0, 1, 5, 7, 8], must: [1, 8], home: [0, 7, 17, 25, 29, 32] },
+    { name: "mbira", kin: "africa", place: "zimbabwe", low: [0, 6.84], scale: [0, 1.62, 3.43, 5.16, 6.84, 8.52, 10.3], must: [3.43, 10.3], home: [0, 6.84, 10.3, 15.43, 20.52, 25.62] },
+    { name: "rast", kin: "east", place: "egypt", scale: [0, 2, 3.5, 5, 7, 9, 10.5], must: [3.5, 10.5], home: [0, 7, 15.5, 22.5, 26, 31] },
+    { name: "chahargah", kin: "east", place: "iran", scale: [0, 1.5, 4, 5, 7, 8.5, 11], must: [1.5, 4, 8.5], home: [0, 7, 13.5, 20.5, 24, 28] },
+    { name: "marwa", kin: "east", place: "india", sharp: true, low: [0, 9], scale: [0, 1, 4, 6, 9, 11], must: [1, 4, 6], home: [0, 9, 16, 21, 25, 30] },
+    { name: "slendro", kin: "islands", place: "java", low: [0, 7.2], scale: [0, 2.4, 4.8, 7.2, 9.6], must: [4.8, 9.6], home: [0, 7.2, 9.6, 14.4, 21.6, 28.8] },
+    { name: "iwato", kin: "islands", place: "japan", low: [0, 6], scale: [0, 1, 5, 6, 10], must: [1, 6], home: [0, 6, 10, 18, 25, 29] },
+    { name: "ryukyu", kin: "islands", place: "okinawa", scale: [0, 4, 5, 7, 11], must: [4, 5, 11], home: [0, 7, 11, 17, 19, 28] },
+    { name: "prism", kin: "modular", place: "quantimator", low: [3, 6], scale: [0, 1, 3, 5, 6, 8, 10], must: [1, 6], home: [3, 6, 10, 13, 17, 20] },
   ];
   const TOP = 36, GAP = 10;   // the highest a string goes, and the widest step between neighbours
   const near = (a, b) => Math.abs(a - b) < 0.02, step = (n) => { const d = n % 12; return d > 11.98 ? 0 : d; };

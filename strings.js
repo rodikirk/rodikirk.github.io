@@ -43,14 +43,13 @@ function strumAll() {
   for (let i = COUNT - 1; i >= 0; i--) setTimeout(() => mine === strumming && pluck(strings[i], 0.3, 26, 1, 0.62), (COUNT - 1 - i) * 75);
 }
 const who = document.getElementById("who"), picker = document.getElementById("picker");
-const KIN = { modes: "modes", ethiopia: "ethiopia", islands: "japan and java", maqam: "maqam, raga and kin" };
-const ORDER = Object.keys(KIN).flatMap((k) => T.MODES.filter((m) => m.kin === k));   // as they stand in the picker
+const KIN = { europe: "europe", africa: "africa", east: "egypt, iran, india", islands: "java, japan, okinawa", modular: "modular" };
 function choose(m) { tune(m, m.home); strumAll(); }
-function turn(by) { choose(ORDER[(ORDER.indexOf(mode) + by + ORDER.length) % ORDER.length]); if (picker.contains(document.activeElement)) picker.querySelector('[aria-checked="true"]').focus(); }
+function turn(by) { const all = T.MODES; choose(all[(all.indexOf(mode) + by + all.length) % all.length]); if (picker.contains(document.activeElement)) picker.querySelector('[aria-checked="true"]').focus(); }
 function controls() {
   // The picker is a native popover, opened by the creature: a tap outside or Escape closes it. It stays open while you try
   // one scale after another.
-  picker.innerHTML = Object.entries(KIN).map(([k, name]) => `<div class="kin" role="group" aria-label="${name}"><span class="rk-label rk-dim">${name}</span><div class="kinds">${T.MODES.filter((m) => m.kin === k).map((m) => `<button type="button" role="radio" data-name="${m.name}"><canvas aria-hidden="true"></canvas>${m.name}</button>`).join("")}</div></div>`).join("");
+  picker.innerHTML = Object.entries(KIN).map(([k, name]) => `<div class="kin" role="group" aria-label="${name}"><span class="rk-label rk-dim">${name}</span><div class="kinds">${T.MODES.filter((m) => m.kin === k).map((m) => `<button type="button" role="radio" data-name="${m.name}"><canvas aria-hidden="true"></canvas><span>${m.name}</span>${m.place ? `<span class="rk-dim">${m.place}</span>` : ""}</button>`).join("")}</div></div>`).join("");
   picker.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) choose(T.MODES.find((m) => m.name === b.dataset.name)); });
   picker.addEventListener("beforetoggle", (e) => { if (e.newState === "open") portraits(); });
   picker.addEventListener("toggle", (e) => { if (e.newState === "open") picker.querySelector('[aria-checked="true"]').scrollIntoView({ block: "nearest" }); });
@@ -69,8 +68,8 @@ function controls() {
 // ---------- the creature: a picture of the scale ----------
 // The octave goes once round it, from D at the top, clockwise. It has one limb for each note of the scale, at that note's
 // place, so five notes make a simple creature and seven a busy one, and a wide gap in the scale is a gap you can see.
-//   where it is from   what it is made of: the church modes are one soft body, Ethiopia is spokes with beads on, Japan and
-//                      Java are folded paper, and the maqams and ragas are strings, one inside the other
+//   where it is from   what it is made of: Europe is one soft body, Africa is spokes with beads on, Egypt to India is
+//                      strings one inside the other, the islands are folded paper, and prism is a spread of colours
 //   how dark it is     its eyelid: lydian is wide awake, iwato half asleep
 //   the string you hit the limb for that note shakes for as long as it rings, and the eye looks at the string
 let being = { limbs: [], look: 0 };
@@ -114,8 +113,8 @@ function drawBeing(being, x, y, room) {
     for (const l of live) { const d = Math.abs(((a - l.at + Math.PI * 5) % (Math.PI * 2)) - Math.PI); far = Math.max(far, 0.5 + (reachOf(l) - 0.5) * Math.exp(-((d / 0.2) ** 2))); }
     far *= k * (1 + shake * Math.sin(i * 0.36 + k * 9)); vertex(Math.cos(a) * far * R, Math.sin(a) * far * R);
   } endShape(CLOSE); };
-  if (kin === "modes") { fill(body); stroke(body); strokeWeight(R * 0.08); soft(0.96, 0); }
-  if (kin === "ethiopia") {
+  if (kin === "europe") { fill(body); stroke(body); strokeWeight(R * 0.08); soft(0.96, 0); }
+  if (kin === "africa") {
     for (const l of live) {
       const a = l.at + 0.16 * l.e * l.w, far = l.r * R * 0.94, bx = Math.cos(a) * far, by = Math.sin(a) * far;
       noFill(); stroke(body); strokeWeight(R * 0.1); bezier(0, 0, Math.cos(l.at) * far * 0.5, Math.sin(l.at) * far * 0.5, Math.cos(l.at) * far * 0.7, Math.sin(l.at) * far * 0.7, bx, by);
@@ -129,12 +128,17 @@ function drawBeing(being, x, y, room) {
     noStroke();
     for (let i = 0; i < n; i++) { const [ax, ay] = tip(i), [bx, by] = fold(i), [cx, cy] = fold((i + n - 1) % n); fill(body); stroke(body); strokeWeight(1); triangle(0, 0, ax, ay, bx, by); fill(fieldColour(being.colour + 2)); stroke(fieldColour(being.colour + 2)); triangle(0, 0, ax, ay, cx, cy); }
   }
-  if (kin === "maqam") { noFill(); for (let j = 0; j < 3; j++) { stroke(j === 1 ? ink : body); strokeWeight(R * (0.06 - j * 0.012)); soft(1 - j * 0.23, 0.05 * all * Math.cos(t / 22 + j)); } }
+  if (kin === "east") { noFill(); for (let j = 0; j < 3; j++) { stroke(j === 1 ? ink : body); strokeWeight(R * (0.06 - j * 0.012)); soft(1 - j * 0.23, 0.05 * all * Math.cos(t / 22 + j)); } }
+  if (kin === "modular") {
+    noStroke();
+    live.forEach((l, i) => { const far = reachOf(l) * R, a = l.at + 0.1 * l.e * l.w, tri = (w, r, n) => { fill(fieldColour(n)); triangle(Math.cos(a) * r, Math.sin(a) * r, Math.cos(a - w) * R * 0.46, Math.sin(a - w) * R * 0.46, Math.cos(a + w) * R * 0.46, Math.sin(a + w) * R * 0.46); }; tri(0.36, far, being.colour + i); });
+    fill(body); circle(0, 0, R * 0.96);
+  }
   // The eye: it looks up at the string, and its lid comes down as the scale gets darker.
   const E = R * 0.62, top = being.look ? constrain((being.look - y) / (height * 0.5), -1, 0) : -0.3, lid = constrain(being.lid - 0.25 * all, 0, 1);
   noStroke(); fill(ink); circle(0, 0, E);
   fill(theme().bg); circle(E * 0.05, top * E * 0.12 + lid * E * 0.16, E * 0.44);
-  if (lid > 0.02) { const h = Math.acos(constrain(1 - 2 * lid, -1, 1)); fill(kin === "maqam" ? theme().bg : body); arc(0, 0, E * 1.06, E * 1.06, -HALF_PI - h, -HALF_PI + h, CHORD); if (kin === "maqam") { noFill(); stroke(ink); strokeWeight(R * 0.035); circle(0, 0, E); } }
+  if (lid > 0.02) { const h = Math.acos(constrain(1 - 2 * lid, -1, 1)); fill(kin === "east" ? theme().bg : body); arc(0, 0, E * 1.06, E * 1.06, -HALF_PI - h, -HALF_PI + h, CHORD); if (kin === "east") { noFill(); stroke(ink); strokeWeight(R * 0.035); circle(0, 0, E); } }
   pop();
 }
 
