@@ -1,58 +1,47 @@
 // in-c-sounds: ten voices and the room they share. No clock or drawing.
 //
-// One band, not ten machines: struck bars, plucked strings and soft sustained sounds, spread over four octaves so
-// eight can play at once and each still be heard. `octave` is where a voice sits; the pattern itself is never changed.
-// Struck and plucked notes are left to ring. Sustained ones are held for at least `hold` seconds, so quick patterns
-// melt into a chord. `cut` takes the scratch off a pick. `level` brings them all to the same loudness; test/levels.mjs measures it.
-// `voices` is how many notes of a sound can overlap. rk-sound shares 24 between all the struck (additive) sounds and 16 between
-// the plucked ones, and a note that finds none free is lost, so those add up to a little less. test/notes.mjs checks.
+// Everything here is struck or plucked, softly: felt, fingers, a wool mallet. You hear each note begin, then a dark round
+// tone that dies away. No pads, no slow starts. `octave` is where a voice sits; the pattern itself is never changed.
+// `ring` is how long a note is held, in seconds; its own decay is heard inside that. `cut` rounds off the top.
+// The sends set how far back a voice stands: felt, nylon, bass and marimba close and nearly dry; bell, harp and vibes further off.
+// `level` brings them all to the same loudness (test/levels.mjs). test/space.mjs checks attack, softness and place.
+// `voices` is how many notes of a sound can overlap. rk-sound shares 40 between the synth sounds (kalimba, vibes,
+// harp), 24 between the additive ones (felt, marimba) and 16 between the rest of a kind, and a note that finds none free is lost, so those add up to a little less. test/notes.mjs checks.
 const InCSounds = (() => {
-  const v = (name, octave, level, hold, sends, { cut, ...body }) => ({ name, octave, level, hold, sends, cut, patch: { format: "rk-sound-1", id: "in-c-" + name, name, category: "keys", ...body } });
-  const RING = 0;   // hold: let it ring
+  const v = (name, octave, level, ring, sends, { cut, ...body }) => ({ name, octave, level, ring, sends, cut, patch: { format: "rk-sound-1", id: "in-c-" + name, name, category: "keys", ...body } });
   const VOICES = [
-    // A big wooden bar over a tube. Low notes last longest.
-    v("marimba", -1, 0.53, RING, { reverb: 0.2, room: 0.12, delay: 0.05 }, { type: "additive", gain: -4, voices: 10, additive: { partials: [[1, 1, 1], [3.98, 0.2, 0.22], [9.9, 0.05, 0.07], [2, 0.05, 0.5]], decay: 1.7, keyDecay: 0.55, a: 0.002, strike: 0.16, strikeHz: 900, strikeDecay: 0.014, velBright: 0.8, spread: 0.12, vel: 0.75, level: 0.5 } }),
-    // A nylon string.
-    v("nylon", 0, 1.09, RING, { reverb: 0.24, delay: 0.16 }, { type: "pluck", gain: 1, voices: 7, cut: 4800, pluck: { decay: 2.6, bright: 0.3, pick: 0.22, damp: 0, keyDecay: 0.5, velBright: 0.5, vel: 0.75, level: 0.6 } }),
-    // An electric piano: one pair of sines for the body, one for the tine.
-    v("keys", -1, 0.82, 0.45, { reverb: 0.2, delay: 0.08 }, { type: "fm", gain: -13, voices: 7, fm: { ratio1: 1, ratio2: 1, m21: 1.1, decay1: 4.5, decay2: 1.4, ratio3: 1, ratio4: 14, m43: 0.45, out3: 0.45, decay3: 3.5, decay4: 0.25, attack: 0.003, release: 0.4, detune: 4, drift: 0.2, velMod: 0.8, keyScale: 0.5, vel: 0.65, level: 0.5 }, fx: { chorus: 1 } }),
-    // A metal bar over a tube, with the motor turning slowly.
-    v("vibes", 0, 0.86, RING, { reverb: 0.3, delay: 0.1 }, { type: "additive", gain: -8, voices: 12, additive: { partials: [[1, 1, 1], [4, 0.16, 0.35], [10.1, 0.03, 0.08]], decay: 3.4, keyDecay: 0.4, a: 0.002, strike: 0.05, strikeHz: 1800, strikeDecay: 0.01, velBright: 0.8, vibRate: 4.2, trem: 0.28, spread: 0.2, vel: 0.75, level: 0.5 } }),
-    // Two sines a hair apart that swell in and beat slowly.
-    v("glass", 0, 0.69, 0.9, { reverb: 0.4, delay: 0.06 }, { type: "synth", gain: -12, voices: 14, synth: { saw: 0, sine: 1, tri: 0.14, filter: "off", uni: 2, det: 6, spread: 0.45, a: 0.09, d: 2.5, s: 0.65, r: 1.2, drift: 0.35, vel: 0.5, level: 0.4 }, fx: { chorus: 1 } }),
-    // A struck bell with a long clear tail; the metal in it is gone in half a second.
-    v("bell", 1, 0.88, RING, { reverb: 0.4, delay: 0.2 }, { type: "fm", gain: -12, voices: 9, fm: { ratio1: 1, ratio2: 3.5, m21: 0.7, decay1: 3.6, decay2: 1, ratio3: 4, ratio4: 11, m43: 0.4, out3: 0.12, decay3: 1.2, decay4: 0.2, attack: 0.002, release: 1.8, detune: 5, drift: 0.12, velMod: 0.8, keyScale: 0.6, vel: 0.7, level: 0.5 } }),
-    // A few seconds of soft voices (see REEL), played as a drift of small overlapping pieces.
-    v("cloud", -1, 1.13, 0.8, { reverb: 0.35 }, { type: "grain", voices: 8, grain: { reel: 0, position: 0.2, speed: 0.11, size: 0.28, density: 13, jitter: 0.12, densityJitter: 0.5, root: 60, spread: 0.5, detune: 7, over: 0.12, sub: 0, attack: 0.16, release: 1.1, cutoff: 3200, vel: 0.5, level: 0.6 } }),
-    // Hollow wood: a folded sine through a gate that closes like a hand on the bar.
-    v("wood", 0, 0.84, RING, { reverb: 0.22, room: 0.1, delay: 0.2 }, { type: "west", gain: -1.7, voices: 12, west: { fold: 0.16, foldEnv: 0.25, foldVel: 0.3, sym: 0.12, body: 0.45, fm: 0, fmRatio: 2, attack: 0.003, decay: 0.9, hold: 0, lpg: 1, tone: 60, res: 0.08, drift: 0.2, vel: 0.8, level: 0.5 } }),
-    // Small bright strings.
-    v("harp", 1, 2.16, RING, { reverb: 0.34, delay: 0.16 }, { type: "pluck", gain: 1, voices: 7, cut: 6000, pluck: { decay: 3, bright: 0.18, pick: 0.38, damp: 0, keyDecay: 0.45, velBright: 0.5, vel: 0.75, level: 0.6 } }),
-    // Bowed strings a long way back.
-    v("strings", -1, 1.15, 0.7, { reverb: 0.4 }, { type: "synth", gain: -16, voices: 10, synth: { saw: 1, filter: "ladder", cut: 750, res: 0.04, comp: 1, fenv: 0.8, fa: 0.35, fd: 1.5, fs: 0.7, fr: 0.9, key: 0.55, a: 0.13, d: 0.8, s: 0.9, r: 0.8, uni: 2, det: 7, spread: 0.4, lfoPitch: 5, lfoRate: 5, lfoDelay: 0.5, drift: 0.5, vel: 0.5, level: 0.5 }, fx: { chorus: 2 } }),
+    // A piano with felt on the strings: the thump of the hammer, then the note. The high partials go first.
+    v("felt", -1, 0.93, 1.6, { room: 0.22, reverb: 0.08 }, { type: "additive", gain: -13, voices: 11, cut: 3600.0, additive: { partials: [[1, 1, 1], [1.0012, 0.45, 0.8], [2.0016, 0.42, 0.55], [3.0054, 0.16, 0.36], [4.0128, 0.08, 0.26], [5.0249, 0.03, 0.2]], decay: 3, keyDecay: 0.4, a: 0.003, r: 0.35, damp: true, strike: 0.34, strikeHz: 600, strikeDecay: 0.03, velBright: 0.85, spread: 0.1, vel: 0.7, level: 0.5 } }),
+    // A nylon string under a fingertip.
+    v("nylon", 0, 1.10, 4, { room: 0.2, reverb: 0.11 }, { type: "pluck", gain: 1, voices: 8, cut: 3600.0, pluck: { decay: 3.2, bright: 0.2, pick: 0.25, damp: 0, keyDecay: 0.4, velBright: 0.6, vel: 0.7, level: 0.6 } }),
+    // A big wooden bar and a wool mallet.
+    v("marimba", -1, 0.62, 3, { room: 0.22, reverb: 0.11 }, { type: "additive", gain: -4, voices: 11, cut: 3600.0, additive: { partials: [[1, 1, 1], [3.98, 0.16, 0.16], [2, 0.04, 0.4]], decay: 1.3, keyDecay: 0.5, a: 0.002, strike: 0.3, strikeHz: 520, strikeDecay: 0.022, velBright: 0.8, spread: 0.08, vel: 0.7, level: 0.5 } }),
+    // A struck tine over a tone bar, played gently.
+    v("tine", 0, 0.96, 1.4, { reverb: 0.17, delay: 0.05 }, { type: "fm", gain: -13, voices: 8, cut: 4200.0, fm: { ratio1: 1, ratio2: 1, m21: 0.9, decay1: 4, decay2: 0.6, ratio3: 1, ratio4: 14, m43: 0.5, out3: 0.4, decay3: 3, decay4: 0.12, attack: 0.002, release: 0.4, detune: 2, drift: 0.12, velMod: 0.8, keyScale: 0.55, vel: 0.7, level: 0.5 } }),
+    // A metal tongue on a wooden box. The overtone is only there for the first moment.
+    v("kalimba", 0, 1.36, 1.6, { room: 0.22, reverb: 0.2, delay: 0.06 }, { type: "synth", gain: -11, voices: 11, cut: 5000.0, synth: { saw: 0, sine: 1, fmRatio: 6, fmAmt: 0, fmEnv: 0.8, fmVel: 0.6, fa: 0.001, fd: 0.07, fs: 0, fr: 0.05, filter: "off", a: 0.002, d: 1.3, s: 0, r: 0.3, drift: 0.12, vel: 0.7, level: 0.5 } }),
+    // A steel tongue and a soft mallet: almost a pure tone, with a rounded knock.
+    v("drum", -1, 0.94, 3, { room: 0.25, reverb: 0.2 }, { type: "west", gain: -4.5, voices: 14, cut: 3400.0, west: { fold: 0.02, foldEnv: 0.14, foldVel: 0.15, sym: 0, body: 0.7, fm: 0, fmRatio: 2, attack: 0.002, decay: 2.8, hold: 0, lpg: 1, tone: 60, res: 0.15, drift: 0.1, vel: 0.7, level: 0.5 } }),
+    // A metal bar over a tube, a soft mallet, and the motor turning slowly.
+    v("vibes", 0, 1.37, 2.4, { reverb: 0.34, delay: 0.06 }, { type: "synth", gain: -11, voices: 11, cut: 4500.0, synth: { saw: 0, sine: 1, fmRatio: 4, fmAmt: 0, fmEnv: 0.5, fmVel: 0.6, fa: 0.001, fd: 0.16, fs: 0, fr: 0.1, filter: "off", a: 0.002, d: 2.4, s: 0, r: 0.5, lfoAmp: 0.18, lfoRate: 4.4, drift: 0.1, vel: 0.7, level: 0.5 } }),
+    // A harp string pulled with the soft of a thumb: a rounded wave whose filter closes in a tenth of a second.
+    v("harp", 1, 1.48, 2, { reverb: 0.36, delay: 0.08 }, { type: "synth", gain: -11, voices: 11, cut: 5900.0, synth: { saw: 0, tri: 1, sine: 0.3, filter: "svf", cut: 800, res: 0.02, fenv: 2.6, fa: 0.001, fd: 0.1, fs: 0, fr: 0.1, key: 0.8, velCut: 0.8, a: 0.002, d: 1.5, s: 0, r: 0.4, drift: 0.12, vel: 0.7, level: 0.5 } }),
+    // A small bell, touched rather than hit.
+    v("bell", 1, 1.24, 2.2, { reverb: 0.45, delay: 0.1 }, { type: "fm", gain: -13, voices: 7, cut: 5900.0, fm: { ratio1: 1, ratio2: 3.5, m21: 0.5, decay1: 2.6, decay2: 0.3, ratio3: 1, ratio4: 7, m43: 0.3, out3: 0.25, decay3: 2.2, decay4: 0.1, attack: 0.002, release: 1, detune: 3, drift: 0.1, velMod: 0.8, keyScale: 0.6, vel: 0.7, level: 0.5 } }),
+    // A double bass string pulled with a finger.
+    v("bass", -1, 0.78, 3, { room: 0.2, reverb: 0.06 }, { type: "pluck", gain: 0, voices: 5, cut: 2100.0, pluck: { decay: 2.6, bright: 0.08, pick: 0.22, damp: 0, keyDecay: 0.4, velBright: 0.5, vel: 0.7, level: 0.8 } }),
   ];
-  // What cloud is made of: four seconds of a soft choir on C4. Each overtone sits a hair off true and swells in its own time.
-  const REEL = () => {
-    const rate = 24000, n = rate * 4, channels = [new Float32Array(n), new Float32Array(n)];
-    channels.forEach((c, side) => { for (let h = 1; h <= 9; h++) {
-      const level = 0.3 / Math.pow(h, 1.25) * (h % 2 ? 1 : 0.75), w = 2 * Math.PI * 261.6256 * h * (1 + (side ? 1 : -1) * 0.0007 * ((h * 5) % 3 - 1)) / rate, slow = 2 * Math.PI * (1 + (h * 3) % 4) / n;
-      for (let i = 0; i < n; i++) c[i] += level * (0.65 + 0.35 * Math.sin(slow * i + h * 1.7 + side)) * Math.sin(w * i + h * 2.1);
-    } });
-    return { channels, sampleRate: rate };
-  };
-  // One room for everyone: a dotted-eighth tape echo that darkens, a long plate with its lows kept clear, a faint blur
-  // behind it all, and warm tape over the top.
+  // One room for everyone. The reverb waits a moment and stays behind, so the start of each note and the place it comes from are clear.
   function room(rk, bpm) {
-    rk.master.tempo(bpm).delay({ sync: 0.75, feedback: 0.42, tone: 2200, pingpong: 0.7, level: 1 }).reverb({ size: 1.3, decay: 3.4, damp: 6200, predelay: 0.02, lowcut: 200, level: 1 });
-    rk.master.tape({ drive: 0.4, wow: 0.08, flutter: 0.04 }).compressor({ threshold: -16, ratio: 2, attack: 0.03, release: 0.25, makeup: 0 });
-    rk.master.insert("haze", undefined, 0).setAll({ mix: 0.12, time: 0.7, size: 1.8, diffusion: 0.75, feedback: 0.7, mod: 0.3, damp: 3600, low: 240 });
-    return Promise.all([rk.reel(0).load(REEL()), ...VOICES.map((v) => rk.loadInstrument(v.patch))]);
+    rk.master.tempo(bpm).delay({ sync: 0.75, feedback: 0.32, tone: 1800, pingpong: 0.3, level: 1 }).reverb({ size: 1.2, decay: 2.6, damp: 4200, predelay: 0.035, lowcut: 220, level: 1.35 }).room({ size: 1, level: 1 });
+    rk.master.tape({ drive: 0.2, wow: 0.05, flutter: 0.02 }).compressor({ threshold: -14, ratio: 2, attack: 0.04, release: 0.25, makeup: 0 });
+    return Promise.all(VOICES.map((v) => rk.loadInstrument(v.patch)));
   }
   const dress = (rk, strip, voice) => rk.strip(strip).use(voice.patch.id).filter(voice.cut ? "lp" : "off", voice.cut).sends({ delay: 0, reverb: 0, room: 0, ...voice.sends });
   // How one note is played: the first of a pattern leans, the beat a little, and nobody is a machine about it.
   function touch(voice, { pitch, k, beat, length }, spb, rand = Math.random) {
     const written = length * spb, soft = length < 0.4 && beat % 0.5 ? 0.09 : 0;
-    return { pitch: pitch + 12 * voice.octave, velocity: 0.5 + (k === 0 ? 0.13 : 0) + (beat % 1 === 0 ? 0.08 : 0) - soft + rand() * 0.12, duration: voice.hold ? Math.max(voice.hold, written * 0.97) : Math.max(6, written), late: rand() * 0.012 };
+    return { pitch: pitch + 12 * voice.octave, velocity: 0.48 + (k === 0 ? 0.13 : 0) + (beat % 1 === 0 ? 0.08 : 0) - soft + rand() * 0.12, duration: Math.max(voice.ring, written), late: rand() * 0.012 };
   }
   return { VOICES, room, dress, touch };
 })();

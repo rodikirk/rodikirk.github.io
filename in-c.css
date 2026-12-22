@@ -50,13 +50,11 @@ output { font-variant-numeric: tabular-nums; }
   .transport { flex: 1; }
   .tray .transport .rk-go { flex: 1 1 0; padding: 0; }
 }
-/* A phone on its side: name and controls down the left, the players beside them. */
+/* A phone on its side: controls down the left, the players beside them. */
 @media (orientation: landscape) and (max-height: 480px) {
   .tray { right: auto; width: 18.5rem; }
-  .corner { left: 18.5rem; right: auto; }
+  .corner { left: calc(var(--rk-spine) + var(--rk-space-3)); right: auto; }
   .corner #info { width: var(--rk-hit); padding: 0; }
   .transport { flex: 1; }
   .tray .transport .rk-go { flex: 1 1 0; padding: 0; }
 }
-/* The narrowest phones: keep the info button clear of the name. */
-@media (max-width: 340px) { .corner { right: var(--rk-space-1); } }

@@ -84,7 +84,7 @@
     if (e.type === "note") {
       if (!e.heard && s.at !== e.pattern) turn(s, e.pattern);
       s.k = e.k; s.until = e.T + e.length * spb(); if (e.pitch === null) return;
-      s.struck = t; s.amp = calm.matches ? 0 : 1; if (s.level > 0.15) bio.next();
+      s.struck = t; s.amp = calm.matches ? 0 : 1;
     }
     if (e.type === "move") turn(s, e.pattern);
     if (e.type === "in") { s.on = true; s.speed = 1 / (e.fade * spb()); if (s.level < 0.05) s.shownPan = e.pan; s.pan = e.pan; turn(s, e.pattern); label(s); }
@@ -112,17 +112,17 @@
   }
 
   // ---------- layout ----------
-  let bio, tray, rowH = 60, top = 0, field = { x: 0, w: 1, end: 1 }, map = { x: 0, y: 0, w: 1 };
+  let tray, rowH = 60, top = 0, field = { x: 0, w: 1, end: 1 }, map = { x: 0, y: 0, w: 1 };
   function layout() {
-    if (!bio) return;
+    if (!tray) return;
     if (wide.matches !== ($("rules").parentElement === tray)) {
       if (wide.matches) { if ($("sheet").open) $("sheet").close(); tray.append($("rules")); $("info").before($("feel")); }
       else $("sheet").append($("feel"), $("rules"));
     }
-    const head = bio.el.getBoundingClientRect(), low = tray.getBoundingClientRect(), spine = document.querySelector("rk-spine")?.offsetWidth || 0;
+    const head = document.querySelector(".corner").getBoundingClientRect(), low = tray.getBoundingClientRect(), spine = document.querySelector("rk-spine")?.offsetWidth || 0;
     const gap = width > 720 ? 16 : 12, names = width > 720 ? 96 : 72;
-    const a = sideways.matches ? { x: Math.max(head.right, low.right, $("info").getBoundingClientRect().right) + 12, y: barH + 4, b: height - 4 } : { x: spine + gap, y: head.bottom, b: low.top - 8 };
-    const from = a.y + 20, h = a.b - MAP - 4 - from, n = clamp(Math.floor(h / ROW), 3, SEATS);
+    const a = sideways.matches ? { x: low.right + 12, y: barH + 4, words: barH + 5, first: 20, b: height - 4 } : { x: spine + gap, y: head.bottom, words: head.bottom - 20, first: 6, b: low.top - 8 };   // words: the line that says what is going on
+    const from = a.y + a.first, h = a.b - MAP - 4 - from, n = clamp(Math.floor(h / ROW), 3, SEATS);
     if (n !== band.count && !started) { band.count = n; opening(); }
     else if (n !== band.count) { band.seats(n); if (!playing) for (const e of band.advance(band.done + 0.001)) if (e.type === "in") act({ ...e, T: page() }, page()); }
     rowH = Math.min(h / n, 104); top = from + (h - rowH * n) / 2;
@@ -133,7 +133,7 @@
     }
     map = { x: field.x, y: a.b - MAP, w: field.w };
     Object.assign($("map").style, { left: map.x + "px", top: map.y + "px", width: map.w + "px", height: MAP + "px" });
-    Object.assign($("now").style, { left: a.x + "px", top: a.y + 1 + "px" }); Object.assign($("where").style, { left: a.x + "px", top: map.y + 8 + "px" });
+    Object.assign($("now").style, { left: a.x + "px", top: a.words + "px" }); Object.assign($("where").style, { left: a.x + "px", top: map.y + 8 + "px" });
   }
   const widthOf = (at) => { const lo = 40 + field.w * 0.03, hi = Math.min(field.w * 0.62, 640); return lo + (hi - lo) * Math.sqrt(SHAPES[at].size / BIGGEST); };
   const leftOf = (s) => field.x + (field.w - widthOf(s.at)) * (s.shownPan + 1) / 2;
@@ -272,8 +272,8 @@
   // ---------- p5 ----------
   window.setup = () => {
     const c = createCanvas(windowWidth, windowHeight); c.elt.setAttribute("aria-hidden", "true"); tray = document.querySelector(".tray");
-    chrome(); bio = bioHeader(); seats.forEach(seat); controls(); mapEvents(); layout();
-    new ResizeObserver(layout).observe(bio.el); new ResizeObserver(layout).observe(tray); if (document.fonts) document.fonts.ready.then(layout);
+    chrome(); seats.forEach(seat); controls(); mapEvents(); layout();
+    new ResizeObserver(layout).observe(tray); if (document.fonts) document.fonts.ready.then(layout);
     last = page();
     seats.forEach((s, n) => setTimeout(() => { if (!started && !calm.matches) { s.struck = page(); s.amp = 1; } }, 600 + n * 80));   // on arrival the strings are strummed once, in silence
   };

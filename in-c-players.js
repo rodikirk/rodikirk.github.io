@@ -5,6 +5,7 @@
 // Added here: players rest and come back in, each time in another place between left and right.
 const InCPlayers = (() => {
   const FADE_IN = 4, FADE_OUT = 6;                 // beats
+  const SIDE = 0.9;                                // how far out the outermost players sit
   function create(patterns, { count = 8, stay = 16, apart = 3, rand = Math.random } = {}) {
     const LAST = patterns.length - 1, between = (a, b) => a + rand() * (b - a);
     const me = { players: [], stay, apart, done: 0, ended: false, LAST };
@@ -14,11 +15,14 @@ const InCPlayers = (() => {
     const low = () => Math.min(...playing().map((p) => p.at));
     const emit = (beat, type, p, more) => out.push({ beat, type, who: p ? p.i : -1, ...more });
 
-    // The emptiest of a few places, so patterns are spread across the field.
-    function place(p) {
-      if (p.placed) return; let best = 0, far = -1;
-      for (let i = 0; i < 8; i++) { const x = between(-0.9, 0.9), d = Math.min(2, ...playing().filter((o) => o !== p).map((o) => Math.abs(o.pan - x))); if (d > far) { far = d; best = x; } }
-      p.pan = best;
+    // As many places as players, evenly from left to right. A player takes the free one furthest from everybody else.
+    function place(p, others = playing().filter((o) => o !== p)) {
+      if (p.placed) return; let best = [], far = -1; const n = me.count;
+      for (let i = 0; i < n; i++) {
+        const x = SIDE * (n > 1 ? 2 * i / (n - 1) - 1 : 0), d = Math.min(2, ...others.map((o) => Math.abs(o.pan - x)));
+        if (d > far + 0.001) { far = d; best = [x]; } else if (d > far - 0.001) best.push(x);
+      }
+      p.pan = best[Math.floor(rand() * best.length)];
     }
     function turnTo(p, at, beat) { p.at = at; p.k = 0; p.since = beat; p.due = me.stay * between(0.6, 1.4); }
     function enter(p, beat, fade = FADE_IN) {
@@ -75,7 +79,7 @@ const InCPlayers = (() => {
     me.rest = (i) => { const p = me.players[i]; leave(p, me.done, 1); p.held = true; };
     me.call = (i) => { me.ended = false; enter(me.players[i], me.done, 1); };
     me.put = (i, pan) => { const p = me.players[i]; p.pan = pan; p.placed = true; };
-    me.scatter = () => { for (const p of seated()) p.placed = false; for (const p of seated()) place(p); };
+    me.scatter = () => { const done = [], all = seated().map((p) => [p.on ? 0 : 1, rand(), p]).sort((a, b) => a[0] - b[0] || a[1] - b[1]); for (const [, , p] of all) { p.placed = false; place(p, done); done.push(p); } };
     me.seats = (n) => { me.count = n; for (const p of me.players) if (p.i >= n && p.on) { p.on = false; p.next = Infinity; } if (!playing().length) for (const p of seated().slice(0, Math.ceil(n * 0.6))) enter(p, me.done); };
     // The start: more than half of them, over the first few patterns, one after another.
     me.begin = () => {

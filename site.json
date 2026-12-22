@@ -11,7 +11,7 @@
     { "id": "ticker", "cat": "rks 007", "scripts": ["ticker-rates.js"], "styles": ["ticker.css"], "description": "Play the New Zealand dollar: a year of exchange rates as a string, stepped through as an arpeggio." },
     { "id": "roll", "cat": "rks 008", "p5": true, "scripts": ["roll-music.js", "roll-sounds.js"], "styles": ["roll.css"], "description": "Two hands play a piece that never ends, on a piano roll made of strings." },
     { "id": "cells", "cat": "rks 009", "named": true, "p5": true, "styles": ["cells.css"], "description": "The Game of Life as a sequencer: beads on strings are born, live and die, and every birth plays a note." },
-    { "id": "in-c", "name": "in c", "cat": "rks 010", "named": true, "p5": true, "scripts": ["in-c-patterns.js", "in-c-players.js", "in-c-sounds.js"], "styles": ["in-c.css"], "description": "Terry Riley's In C on strings: eight players work through 53 patterns, each in their own time, voice and place between left and right." },
+    { "id": "in-c", "name": "in c", "cat": "rks 010", "p5": true, "scripts": ["in-c-patterns.js", "in-c-players.js", "in-c-sounds.js"], "styles": ["in-c.css"], "description": "Terry Riley's In C on strings: eight players work through 53 patterns, each in their own time, voice and place between left and right." },
     { "id": "acid", "cat": "rks 011", "p5": true, "scripts": ["acid-line.js", "acid-sound.js"], "styles": ["acid.css"], "description": "Acid basslines that write themselves: a string bent into sixteen steps, and the odds that decide what comes next." }
   ],
   "portfolio": {
