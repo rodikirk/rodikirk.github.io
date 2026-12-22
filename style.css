@@ -2,28 +2,4 @@
 html, body { margin: 0; height: 100%; overflow: hidden; }
 body { touch-action: none; user-select: none; -webkit-user-select: none; }
 canvas { display: block; }
-/* Bio header (keys, bounce): ghost text inked one letter per hit */
-header.bio { position: fixed; left: calc(var(--rk-spine) + var(--rk-space-5)); top: calc(var(--bar) + var(--rk-space-3)); z-index: 4; user-select: text; -webkit-user-select: text; }
-header.bio h1 { font-family: var(--rk-font-name); font-weight: 900; font-size: 2.1rem; line-height: 1.1; margin: 0 0 6px; text-transform: lowercase; }
-header.bio nav { display: flex; gap: var(--rk-space-4); font-family: var(--rk-font-text); font-size: var(--rk-control-size); font-weight: 600; font-stretch: 88%; letter-spacing: 0.08em; text-transform: uppercase; }
-header.bio a { text-decoration: none; display: inline-flex; align-items: center; min-height: var(--rk-hit); }
-header.bio span { color: var(--rk-faint); transition: color 90ms linear; }
-header.bio span.inked, header.bio a:hover span, header.bio a:focus-visible span { color: var(--rk-ink); }
-header.bio a.whole { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: var(--rk-stroke); }
-
-/* Home (strings). Without JS: a plain stack, hung off the left. With JS (.live): the letters ride the strings. */
-.home { position: fixed; inset: var(--bar) 0 0 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--rk-space-6); padding-left: 8vw; }
-.home h1 { font-family: var(--rk-font-name); font-weight: 900; font-size: clamp(3rem, 9vw, 7rem); line-height: 1; margin: 0; text-transform: lowercase; letter-spacing: -0.01em; }
-.home .doors { display: flex; flex-direction: column; align-items: flex-start; gap: var(--rk-space-6); }
-.home .doors a { font-family: var(--rk-font-text); font-size: clamp(1.125rem, 2.2vw, 1.5rem); font-weight: 600; font-stretch: 88%; letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; }
-.live .home { inset: 0; display: block; pointer-events: none; padding: 0; }
-.live .home h1, .live .home .doors a { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
-.live .home .glyph { position: absolute; left: 0; top: 0; white-space: pre; transform-origin: 50% 100%; will-change: transform; pointer-events: auto; cursor: grab; }
-.live .home .doors a .glyph { cursor: pointer; }
-.live .home .doors a:focus { outline: none; }
-/* The name is cut by its string, as the drawn name is: a gap is clipped out of each letter where the string passes,
-   and the live string shows through it. --cut is set by strings.js from the font's own measurements. */
-.live .home h1 .glyph { clip-path: polygon(-20% -20%, 120% -20%, 120% calc(100% - var(--cut, 0.4em) - 0.07em), -20% calc(100% - var(--cut, 0.4em) - 0.07em),
-  -20% calc(100% - var(--cut, 0.4em)), 120% calc(100% - var(--cut, 0.4em)), 120% 130%, -20% 130%); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-@media (max-width: 720px) { header.bio { left: var(--rk-space-4); } }

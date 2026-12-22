@@ -1,9 +1,9 @@
 // 03 bounce: a drum machine you throw. The throw sets the tempo; the flight is solved so every
-// wall hit lands on a 16th note; each hit prints the next letter of the bio.
+// wall hit lands on a 16th note.
 // Floor = kick, ceiling = clap, left wall = bell, right wall = bass (both pitched by height).
-let ball, seg = null, mode = "idle", hist = [], grabOff = null, bio;
+let ball, seg = null, mode = "idle", hist = [], grabOff = null;
 let bpm = 0, step = 0, grid0 = 0, speed = 0, speed0 = 0, dir = { x: 0, y: 0 }, nextTick = 0;
-let stamps = [], cells = new Array(16).fill(null), thrown = false;
+let cells = new Array(16).fill(null), thrown = false;
 const DECAY = 0.965, LOOKAHEAD = 0.12;
 
 const now = () => performance.now() / 1000;
@@ -14,7 +14,6 @@ function setup() {
   const c = createCanvas(windowWidth, windowHeight);
   c.elt.setAttribute("aria-hidden", "true");
   chrome();
-  bio = bioHeader();
   ball = { x: width / 2, y: height * 0.55, r: max(22, S() * 0.035), squash: 0, sv: 0, normal: 0 };
 }
 function windowResized() {
@@ -82,11 +81,6 @@ function land(s) {
   b.normal = s.walls.includes("left") || s.walls.includes("right") ? 0 : HALF_PI;
   b.squash = 0.22 * (0.4 + 0.6 * speed / speed0);
   cells[s.k % 16] = { walls: s.walls, k: s.k };
-  // Print the next letter of the bio where it hit (after the bio is complete, it keeps reprinting it).
-  let ch = bio.next(); if (!ch) { ch = "rodikirkmusiceducationdesign"[stamps.length % 28]; }
-  const inset = S() * 0.09;
-  stamps.push({ ch, x: constrain(s.p1.x, inset, width - inset), y: constrain(s.p1.y, ceilY() + inset + 60, floorY() - inset), t0: millis(), col: theme().fg });
-  if (stamps.length > 40) stamps.shift();
   speed *= DECAY;
 }
 
@@ -129,16 +123,7 @@ function draw() {
   }
   b.sv += -0.25 * b.squash; b.sv *= 0.78; b.squash += b.sv;
 
-  // printed letters
-  textFont("Besley"); textAlign(CENTER, CENTER); noStroke();
-  for (const s of stamps) {
-    const age = (millis() - s.t0) / 1000, a = s === stamps[stamps.length - 1] ? max(0.5, 1 - age / 4) : max(0, 0.9 - age / 3);
-    if (a <= 0) continue;
-    fill(theme().fg); drawingContext.globalAlpha = a; textSize(S() * 0.16 * (1 + max(0, 0.25 - age) * 0.6)); text(s.ch, s.x, s.y);
-  }
-  drawingContext.globalAlpha = 1;
-
-  // ball, with the next letter inside
+  // ball
   push(); translate(b.x, b.y);
   rotate(b.normal); scale(1 - b.squash, 1 + b.squash * 0.6); rotate(-b.normal);
   const idle = mode === "idle" && !thrown ? 1 + 0.04 * sin(millis() / 300) : 1;

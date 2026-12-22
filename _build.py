@@ -106,7 +106,9 @@ def piece_head(p):
 
 def piece_body(p):
     own = P("_pieces", p["id"] + ".html")
-    return f'{spine(p["cat"], p["name"])}\n{bar(p)}\n' + (read(own) if os.path.exists(own) else "")
+    own = read(own) if os.path.exists(own) else ""
+    title = "" if "<h1" in own else f'<h1 class="sr-only">{p["name"]}</h1>\n'   # every page has a heading, seen or not
+    return f'{spine(p["cat"], p["name"])}\n{bar(p)}\n{title}{own}'
 
 
 # The colour has to be set before the page paints, so these do not wait.

@@ -1,11 +1,5 @@
-// Shared by every widget: the scale, the sound engine, the sound switch, the bio.
+// Shared by every widget: the scale, the sound engine, the sound switch, and the words on the record.
 const BIO = "rodi kirk · producer, dj, film scorer · builds tools that help people learn to play · auckland & berlin · ";
-// The bio the widgets write (chosen 2026-11-12): the name, then the three parts of the portfolio.
-const SECTIONS = [
-  { word: "music", href: "portfolio/#music" },
-  { word: "education", href: "portfolio/#education" },
-  { word: "design", href: "portfolio/#design" },
-];
 
 // Colours, theme() and nextTheme() live in theme.js, which reads them from rk-design (rk/rk.css).
 
@@ -52,33 +46,3 @@ const soundSwitch = {
 // them, bar.js runs them); this wires the sound switch and measures the bar, so a widget can lay itself out below it.
 let barH = 0;
 function chrome() { barH = document.querySelector(".bar").offsetHeight; soundSwitch.mount(document.querySelector(".sound input")); }
-
-// Bio header for keys + bounce: the bio is always in the page (searchable, clickable),
-// shown as ghost text that gets inked in one letter per hit.
-function bioHeader() {
-  const header = document.createElement("header");
-  header.className = "bio";
-  header.innerHTML = `<h1>Rodi Kirk</h1><nav aria-label="sections">${SECTIONS.map((s) => `<a href="${s.href}">${s.word}</a>`).join("")}</nav>`;
-  document.body.prepend(header);
-  const glyphs = [];
-  for (const el of header.querySelectorAll("h1, nav a")) {
-    const text = el.textContent; el.textContent = "";
-    el.setAttribute("aria-label", text);
-    for (const ch of text) {
-      const span = document.createElement("span"); span.textContent = ch; span.setAttribute("aria-hidden", "true");
-      el.appendChild(span); if (ch !== " ") glyphs.push(span);
-    }
-  }
-  let i = 0;
-  return {
-    el: header,
-    get done() { return i >= glyphs.length; },
-    // Ink the next letter; returns it, or null when the bio is complete.
-    next() {
-      if (i >= glyphs.length) return null;
-      const g = glyphs[i++]; g.classList.add("inked");
-      g.parentElement.classList.toggle("whole", [...g.parentElement.children].every((c) => c.classList.contains("inked") || c.textContent === " "));
-      return g.textContent.toLowerCase();
-    },
-  };
-}

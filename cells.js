@@ -10,7 +10,7 @@
 // also gets a bass note, chosen from the cell's column over its row, as zellen's second voice is.
 // The board wraps round at every edge, so a glider never leaves.
 //
-// Hands: tap or drag to add and remove beads. Every note inks the next letter of the bio.
+// Hands: tap or drag to add and remove beads.
 
 const DEAD = 0, ALIVE = 1, BORN = 2, REBORN = 3, DYING = 4;
 const lives = (s) => s === ALIVE || s === BORN || s === REBORN;
@@ -164,7 +164,7 @@ function settle(t) {
   }
 }
 let head = null;   // the bead that is sounding: the one spot-coloured thing on the board
-function strike(k, amp) { head = { k, t: now() }; pluckString(Math.floor(k / C), ((k % C) + 0.5) / C, amp); bio.next(); }
+function strike(k, amp) { head = { k, t: now() }; pluckString(Math.floor(k / C), ((k % C) + 0.5) / C, amp); }
 
 // ---------- the strings ----------
 let strings = [], owed = 0;
@@ -196,8 +196,8 @@ function layout() {
     if (wide.matches) { if ($("sheet").open) $("sheet").close(); tray.append($("pattern")); $("info").before($("feel")); }
     else $("sheet").append($("feel"), $("pattern"));
   }
-  const top = bio.el.getBoundingClientRect(), low = tray.getBoundingClientRect(), spine = document.querySelector("rk-spine")?.offsetWidth || 0;
-  const a = sideways.matches ? { x: Math.max(top.right, low.right) + 16, y: barH + 6, r: width, b: height - 6 } : { x: spine, y: top.bottom + 4, r: width, b: low.top - 8 };
+  const low = tray.getBoundingClientRect(), corner = document.querySelector(".corner").getBoundingClientRect(), spine = document.querySelector("rk-spine")?.offsetWidth || 0;
+  const a = sideways.matches ? { x: low.right + 16, y: barH + 6, r: width, b: height - 6 } : { x: spine, y: corner.bottom + 4, r: width, b: low.top - 8 };
   const w = a.r - a.x, h = a.b - a.y;
   const wantC = constrain(Math.floor(w / CELL), 5, 16), wantR = constrain(Math.floor(h / CELL), 4, h > w ? 12 : 8);
   // Small changes in height (a browser bar sliding away) keep the board as it is.
@@ -218,14 +218,13 @@ function regrid(c, r) {
 }
 
 // ---------- p5 ----------
-let bio, tray, last = 0;
+let tray, last = 0;
 function setup() {
   const c = createCanvas(windowWidth, windowHeight); c.elt.setAttribute("aria-hidden", "true");
   tray = document.querySelector(".tray");
   chrome();
-  bio = bioHeader();
   controls(); layout();
-  new ResizeObserver(layout).observe(bio.el); new ResizeObserver(layout).observe(tray);
+  new ResizeObserver(layout).observe(tray);
   if (document.fonts) document.fonts.ready.then(layout);
   last = now();
   // On arrival the strings are strummed once, without sound: these can be played.

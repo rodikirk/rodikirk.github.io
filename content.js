@@ -103,7 +103,7 @@ window.SITE_CONTENT = {
           "alt": "Flat coloured shapes from the keys sketch",
           "title": "keys",
           "role": "web · p5.js",
-          "body": "Every key is a sound and a shape, and mashing the keyboard writes my bio. One of the variants of this homepage.",
+          "body": "Every key is a sound and a shape. One of the variants of this homepage.",
           "link": {
             "label": "play →",
             "href": "../keys.html"

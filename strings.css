@@ -1,0 +1,15 @@
+/* strings: layout only. Colour, type and parts come from rk-design (rk/rk.css). */
+canvas { position: fixed; left: 0; top: 0; }
+.tray { position: fixed; z-index: 4; left: calc(var(--rk-spine) + var(--rk-space-5)); right: var(--rk-space-5); bottom: var(--rk-space-3); display: flex; align-items: center; justify-content: space-between; gap: var(--rk-space-5); }
+.tray .rk-doors { gap: 0 var(--rk-space-5); }
+.tray .rk-go { flex: none; min-height: var(--rk-hit); }
+/* Phone: the modes stand in two columns of four, bright to dark, with random across the foot. */
+@media (max-width: 720px) {
+  .tray { left: var(--rk-space-4); right: var(--rk-space-4); flex-direction: column; align-items: stretch; gap: var(--rk-space-2); }
+  .tray .rk-doors { display: grid; grid-template: repeat(4, auto) / 1fr 1fr; grid-auto-flow: column; justify-items: start; }
+}
+/* A phone on its side: four across, two down, and random beside them. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .tray { flex-direction: row; align-items: center; bottom: var(--rk-space-1); }
+  .tray .rk-doors { display: grid; grid-template: repeat(2, auto) / repeat(4, auto); grid-auto-flow: row; gap: 0 var(--rk-space-5); }
+}

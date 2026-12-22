@@ -42,10 +42,10 @@ canvas { position: fixed; left: 0; top: 0; }
   .transport { flex: 1; }
   .tray .transport .rk-go { flex: 1; padding: 0; }
 }
-/* A phone on its side: name and controls down the left, the board beside them. */
+/* A phone on its side: controls down the left, the board beside them. */
 @media (orientation: landscape) and (max-height: 480px) {
   .tray { right: auto; width: 18.5rem; }
-  .corner { left: 18.5rem; right: auto; }
+  .corner { left: calc(var(--rk-spine) + var(--rk-space-3)); right: auto; }
   .corner #info { width: var(--rk-hit); padding: 0; }
   .transport { flex: 1; }
   .tray .transport .rk-go { flex: 1; padding: 0; }
@@ -53,5 +53,3 @@ canvas { position: fixed; left: 0; top: 0; }
   .rk-sheet #feel { grid-template-columns: auto auto 1fr; justify-content: stretch; gap: 0 var(--rk-space-4); }
   .rk-sheet #feel .group > .rk-label { width: auto; }
 }
-/* The narrowest phones: keep the info button clear of the name. */
-@media (max-width: 340px) { .corner { right: var(--rk-space-1); } }

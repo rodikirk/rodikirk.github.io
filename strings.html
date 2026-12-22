@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>rodi kirk · strings</title>
-<meta name="description" content="Rodi Kirk&#x27;s name on four tuned strings. Strum it.">
+<meta name="description" content="Six strings tuned to a mode. Strum them, pick another mode, or press random for a tuning nobody chose.">
 <link rel="canonical" href="https://rodikirk.com/strings.html">
 <meta name="theme-color" content="#e8b23a">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -12,12 +12,14 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="rk/rk.css?v=0.4.0">
 <link rel="stylesheet" href="bar.css?v=913e544d">
-<link rel="stylesheet" href="style.css?v=6e9b175f">
+<link rel="stylesheet" href="style.css?v=e3290bd2">
+<link rel="stylesheet" href="strings.css?v=2db13a3f">
 <script src="bar.js?v=a8ef8e59" defer></script>
 <script src="p5.min.js?v=3af01ec8" defer></script>
 <script src="rk-sound/rk-sound.global.js?v=f26d35d7" defer></script>
-<script src="common.js?v=5cf53cdf" defer></script>
-<script src="strings.js?v=6d30bd93" defer></script>
+<script src="common.js?v=9e34d122" defer></script>
+<script src="strings-tuning.js?v=1f794142" defer></script>
+<script src="strings.js?v=3310b917" defer></script>
 <script src="theme.js?v=631c77c9"></script>
 <script type="module" src="rk/start.js?v=0.4.0"></script>
 </head>
@@ -27,6 +29,7 @@
   <button class="fieldbtn" type="button" aria-label="Next colour"><rk-mark kind="rk"></rk-mark></button>
   <button class="bar-pick" type="button" popovertarget="set"><rk-symbol name="menu"></rk-symbol><b>strings</b></button>
   <div class="bar-end">
+  <a class="bar-name" href="./" aria-label="Rodi Kirk, home"><rk-name of="rodi kirk"></rk-name></a>
   <label class="sound"><span>sound</span><input type="checkbox" role="switch" class="rk-switch"></label>
   </div>
   <rk-string quiet></rk-string>
@@ -46,13 +49,11 @@
   </ul>
   <div class="menu-foot"><button class="fieldbtn" type="button" aria-label="Next colour"><rk-mark kind="rk"></rk-mark></button><a class="rk-door menu-door" href="portfolio/">portfolio</a></div>
 </div>
-<main class="home">
-  <h1>Rodi Kirk</h1>
-  <nav class="doors" aria-label="sections">
-    <a href="portfolio/#music">music</a>
-    <a href="portfolio/#education">education</a>
-    <a href="portfolio/#design">design</a>
-  </nav>
-</main>
+<h1 class="sr-only">strings</h1>
+<p id="told" class="sr-only" role="status"></p>
+<div class="tray">
+  <div class="rk-doors" id="modes" role="radiogroup" aria-label="tuning"></div>
+  <button class="rk-go" type="button" id="random">random</button>
+</div>
 </body>
 </html>

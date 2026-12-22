@@ -1,16 +1,13 @@
-// 5. keys: every key is a sound and a shape. Each hit also types the next letter of the bio,
-// so mashing the keyboard writes "rodi kirk · producer, dj..." across the screen.
+// 5. keys: every key is a sound and a shape.
 // Rows: top = bells/chords, middle = bass plucks, bottom = drums. Enter = loop pedal. Space = next colour.
 const ROWS = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
-let anims = [], bigGlyph = null;
-let bio; // bioHeader(): the bio as real HTML, inked one letter per hit
+let anims = [];
 let loop = { state: "off", start: 0, len: 0, events: [], lastPhase: 0 }; // off | rec | play
 const SHAPES = ["ring", "burst", "wipe", "spin", "strike", "dots", "petal"];
 
 function setup() {
   createCanvas(windowWidth, windowHeight);
   chrome();
-  bio = bioHeader();
   textFont("Archivo");
 }
 function windowResized() { resizeCanvas(windowWidth, windowHeight); }
@@ -21,7 +18,7 @@ function keyInfo(k) {
   return null;
 }
 
-function playKey(k, vel = 0.8, live = true) {
+function playKey(k, vel = 0.8) {
   const info = keyInfo(k); if (!info) return false;
   const { r, c } = info;
   if (r === 0) { // bells: pentatonic run, with every third key a two-note chord
@@ -33,13 +30,13 @@ function playKey(k, vel = 0.8, live = true) {
     [() => Audio.kick(vel), () => Audio.clap(vel), () => Audio.hat(vel * 0.7),
      () => Audio.hat(vel * 0.7, true), () => tom(110, vel), () => tom(165, vel), () => tom(220, vel)][c]();
   }
-  spawn(k, r, c, live);
+  spawn(k, r, c);
   return true;
 }
 
 function tom(f, vel) { Audio.tom(f, vel); }
 
-function spawn(k, r, c, live) {
+function spawn(k, r, c) {
   const seed = k.charCodeAt(0);
   const shape = SHAPES[(r * 3 + c) % SHAPES.length];
   // Position follows the key's place on the keyboard, loosely.
@@ -47,11 +44,7 @@ function spawn(k, r, c, live) {
   const y = map(r, 0, 2, barH + (height - barH) * 0.28, barH + (height - barH) * 0.74) + random(-40, 40);
   const col = THEMES[(themeIndex + 1 + (seed % (THEMES.length - 1))) % THEMES.length].bg;
   anims.push({ shape, x, y, t0: millis(), life: r === 2 ? 500 : 900, col, seed, a: random(TWO_PI) });
-  // Type the next character of the bio.
-  if (live) bigGlyph = { ch: typeNext() || k, t0: millis(), col }; // loop playback doesn't type
 }
-
-function typeNext() { return bio.next(); }
 
 // --- input ---
 function keyPressed() {
@@ -69,7 +62,7 @@ function keyReleased() { held.delete(key.toLowerCase()); }
 
 // Touch: the screen is the keyboard, three rows.
 function touchStarted(e) {
-  if (e && e.target && e.target.closest && e.target.closest("a, header, .bar, .menu")) return true; // links stay tappable
+  if (e && e.target && e.target.closest && e.target.closest(".bar, .menu")) return true; // links stay tappable
   if (!touches.length) return;
   if (touches.some((t) => t.y < barH)) return true; // leave the bar tappable
   if (touches[0].y < barH + 80 && touches[0].x > width - 220) { pedal(); return false; } // tap the loop label
@@ -98,7 +91,7 @@ function runLoop() {
   const ph = (millis() - loop.start) % loop.len, prev = loop.lastPhase;
   for (const e of loop.events) {
     const hit = prev <= ph ? e.at > prev && e.at <= ph : e.at > prev || e.at <= ph;
-    if (hit) playKey(e.k, 0.65, false);
+    if (hit) playKey(e.k, 0.65);
   }
   loop.lastPhase = ph;
 }
@@ -109,21 +102,11 @@ function draw() {
   background(theme().bg);
   const now = millis();
 
-  // Big glyph of the latest bio letter, behind everything.
-  if (bigGlyph) {
-    const p = (now - bigGlyph.t0) / 700;
-    if (p < 1) {
-      push(); textFont("Besley"); textAlign(CENTER, CENTER); textSize(min(width, height) * 0.7 * (1 + p * 0.08));
-      fill(theme().fg); drawingContext.globalAlpha = 0.12 * (1 - p); text(bigGlyph.ch, width / 2, height / 2 - height * 0.04); pop();
-      drawingContext.globalAlpha = 1;
-    }
-  }
-
   anims = anims.filter((a) => now - a.t0 < a.life);
   for (const a of anims) drawAnim(a, (now - a.t0) / a.life);
 
   // Loop indicator.
-  textAlign(RIGHT, BASELINE); textSize(12);
+  textAlign(RIGHT, BASELINE); textSize(12); noStroke(); fill(theme().fg);
   const label = { off: touches.length || "ontouchstart" in window ? "tap here: loop" : "enter: loop", rec: "● rec  (enter to close)", play: "▶ loop  (enter: overdub, ⌫ clear)", dub: "● overdub" }[loop.state];
   text(label, width - 24, barH + 36);
   if (loop.len) {
