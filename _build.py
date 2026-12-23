@@ -65,6 +65,32 @@ def icons(up=""):
 META = '<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">'
 
 
+# ---------- what search engines and shared links read ----------
+SITE = "https://www.rodikirk.com/"   # the address the site answers at; the one without www forwards here
+ME = {"@type": "Person", "@id": SITE + "#rodi-kirk", "name": "Rodi Kirk", "url": SITE}
+
+
+def about(title, description, path="", image="home", data=None):
+    """Title, description, the page's one address, the card a shared link shows, and the same facts as data."""
+    url, card = SITE + path, f"assets/share/{image}.png"
+    if not os.path.exists(P(card)):
+        sys.exit(f"{card} is missing: every page needs a picture for shared links, 1200 by 630.")
+    # "<" is written as a code so no text can close the script early.
+    ld = "" if not data else '\n<script type="application/ld+json">' + json.dumps({"@context": "https://schema.org", **data}, ensure_ascii=False).replace("<", "\\u003c") + "</script>"
+    return f"""<title>{E(title)}</title>
+<meta name="description" content="{E(description)}">
+<link rel="canonical" href="{url}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Rodi Kirk">
+<meta property="og:title" content="{E(title)}">
+<meta property="og:description" content="{E(description)}">
+<meta property="og:url" content="{url}">
+<meta property="og:image" content="{SITE}{v(card)}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">{ld}"""
+
+
 def bar(piece=None, up="", portfolio=False):
     """The bar along the top of every page, and the menu that drops from it."""
     if piece:
@@ -107,11 +133,14 @@ def piece_head(p):
     return "\n".join(parts)
 
 
-def piece_body(p):
+def piece_body(p, heading="", says=""):
     own = P("_pieces", p["id"] + ".html")
     own = read(own) if os.path.exists(own) else ""
-    title = "" if "<h1" in own else f'<h1 class="sr-only">{p["name"]}</h1>\n'   # every page has a heading, seen or not
-    return f'{spine(p["cat"], p["name"])}\n{bar(p)}\n{title}{own}'
+    title = "" if "<h1" in own else f'<h1 class="sr-only">{heading or p["name"]}</h1>\n'   # every page has a heading, seen or not
+    # The page is a drawing, so it is described in words too, under the heading, for a screen reader and for a search engine.
+    words = f'<p class="sr-only">{E(says or p["description"])}</p>\n'
+    own = title + words + own if title else own.replace("</h1>", "</h1>\n" + words.strip(), 1)
+    return f'{spine(p["cat"], p["name"])}\n{bar(p)}\n{own}'
 
 
 # The colour has to be set before the page paints, so these do not wait.
@@ -129,9 +158,7 @@ for p in SHOWN:
 <html lang="en" class="rk"{opens(p)}>
 <head>
 {META}
-<title>rodi kirk · {p["name"]}</title>
-<meta name="description" content="{E(p["description"])}">
-<link rel="canonical" href="https://rodikirk.com/{p["id"]}.html">
+{about(f'{p["name"]} · {p["short"]} · Rodi Kirk', p["description"], p["id"] + ".html", p["id"], {"@type": "WebApplication", "name": p["name"], "url": SITE + p["id"] + ".html", "description": p["description"], "applicationCategory": "MultimediaApplication", "operatingSystem": "Any", "isAccessibleForFree": True, "creator": ME})}
 {icons()}
 {piece_head(p)}
 {early()}
@@ -142,23 +169,18 @@ for p in SHOWN:
 """)
 
 # ---------- the front page: the opening widget, under the site's own title ----------
+WHO = site["person"]
 write("index.html", f"""<!doctype html>
 <html lang="en" class="rk"{opens(HOME)}>
 <head>
 {META}
-<title>Rodi Kirk · music, education, design</title>
-<meta name="description" content="Rodi Kirk is a musician, producer and DJ, Director of Music &amp; Education at Melodics, and a designer of tools that help people learn to play. Based in Auckland.">
-<link rel="canonical" href="https://rodikirk.com/">
-<meta property="og:type" content="website">
-<meta property="og:title" content="Rodi Kirk · music, education, design">
-<meta property="og:description" content="Musician, producer and DJ. Director of Music &amp; Education at Melodics. Based in Auckland.">
-<meta property="og:url" content="https://rodikirk.com/">
+{about(WHO["title"], WHO["description"], data={"@graph": [{"@type": "WebSite", "@id": SITE + "#site", "name": "Rodi Kirk", "url": SITE, "publisher": {"@id": ME["@id"]}}, {**ME, **{k: WHO[k] for k in ("description", "jobTitle", "alternateName", "sameAs")}, "worksFor": {"@type": "Organization", "name": "Melodics", "url": "https://melodics.com"}, "address": {"@type": "PostalAddress", "addressLocality": "Auckland", "addressCountry": "NZ"}}]})}
 {icons()}
 {piece_head(HOME)}
 {early()}
 </head>
 <body>
-{piece_body(HOME)}</body>
+{piece_body(HOME, "Rodi Kirk", WHO["description"])}</body>
 </html>
 """)
 
@@ -191,14 +213,12 @@ def section(slug, d):
 </section>"""
 
 
-def subpage(title, body, description="", canonical="", extra="", up="../", portfolio=False):
+def subpage(title, body, description, path, extra="", up="../", portfolio=False):
     return f"""<!doctype html>
 <html lang="en">
 <head>
 {META}
-<title>{E(title)}</title>
-{f'<meta name="description" content="{E(description)}">' if description else ""}
-{f'<link rel="canonical" href="{canonical}">' if canonical else '<meta name="robots" content="noindex, nofollow">'}
+{about(title, description, path, "portfolio", {"@type": "ProfilePage", "name": title, "url": SITE + path, "description": description, "mainEntity": ME})}
 {icons(up)}
 {css("rk/rk.css", up)}
 {css("bar.css", up)}
@@ -223,7 +243,7 @@ write("portfolio/index.html", subpage(site["portfolio"]["title"], f"""<main id="
 <nav class="rk-doors jump" aria-label="sections">{doors}</nav>
 {chr(10).join(section(s, d) for s, d in secs.items())}
 <footer><a class="rk-door" href="mailto:rodi@melodics.com">email</a><p class="rk-small rk-dim rk-sig" data-cat="rk 001">Auckland</p></footer>
-</main>""", site["portfolio"]["description"], "https://rodikirk.com/portfolio/", "\n" + js("portfolio.js", "../"), portfolio=True))
+</main>""", site["portfolio"]["description"], "portfolio/", "\n" + js("portfolio.js", "../"), portfolio=True))
 
 
 # ---------- old addresses ----------
@@ -232,11 +252,16 @@ def moved(path, to, canonical):
 
 
 for s in secs:
-    moved(f"{s}/index.html", f"../portfolio/#{s}", "https://rodikirk.com/portfolio/")
-moved("sketches.html", "./", "https://rodikirk.com/")
+    moved(f"{s}/index.html", f"../portfolio/#{s}", SITE + "portfolio/")
+moved("sketches.html", "./", SITE)
 for p in SHOWN:
     if p.get("was"):
-        moved(p["was"] + ".html", p["id"] + ".html", f"https://rodikirk.com/{p['id']}.html")
+        moved(p["was"] + ".html", p["id"] + ".html", f"{SITE}{p['id']}.html")
+
+# ---------- for search engines: the pages worth listing (what is in the menu) and where that list is ----------
+pages = [""] + [p["id"] + ".html" for p in MENU] + ["portfolio/"]
+write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"  <url><loc>{SITE}{p}</loc></url>\n" for p in pages) + "</urlset>\n")
+write("robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {SITE}sitemap.xml\n")
 
 write("content.js", "// Generated by _build.py from content.json. Read by editor.html.\nwindow.SITE_CONTENT = " + json.dumps(content, indent=2, ensure_ascii=False) + ";\n")
 print(f"{len(SHOWN)} widgets, {len(MENU)} in the menu, portfolio ({', '.join(secs)}), opening: {HOME['id']}")

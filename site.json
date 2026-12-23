@@ -1,21 +1,41 @@
 {
-  "_note": "The one list the site is built from. Change it, run python3 _build.py, commit. 'opening' is the widget on the front page. 'hidden' keeps a widget out of the menu; its page still works. 'off' takes it off the site. 'was' is a widget's old id: that address forwards to the new one. 'opens' is the field of colour a widget always opens in; without it, the visitor's last one. 'by' is whose piece it is, shown in the bar in place of rodi kirk; it has to be one of the names cut in rk-design. 'name' is only needed when it differs from the id.",
+  "_note": "The one list the site is built from. Change it, run python3 _build.py, commit. 'opening' is the widget on the front page. 'hidden' keeps a widget out of the menu; its page still works. 'off' takes it off the site. 'was' is a widget's old id: that address forwards to the new one. 'opens' is the field of colour a widget always opens in; without it, the visitor's last one. 'by' is whose piece it is, shown in the bar in place of rodi kirk; it has to be one of the names cut in rk-design. 'name' is only needed when it differs from the id. 'short' is what the widget is in a few words: it goes in the page's title, which is what a search result shows.",
   "opening": "rings",
   "pieces": [
-    { "id": "strings", "cat": "rks 001", "opens": "bush", "p5": true, "scripts": ["scales.js", "scale-picker.js", "strings-tuning.js", "loop-pedal.js"], "styles": ["scale-picker.css", "loop-pedal.css", "strings.css"], "description": "Six strings and a creature that is their scale, from lydian to tezeta. Strum them, tap it to choose another, and loop an arpeggio." },
-    { "id": "record", "cat": "rks 002", "hidden": true, "p5": true, "description": "A record whose groove is a sentence. Spin it to scratch the loop." },
-    { "id": "bounce", "cat": "rks 003", "hidden": true, "p5": true, "description": "A drum machine you throw: every wall the ball hits plays a sound, in time." },
+    { "id": "strings", "cat": "rks 001", "opens": "bush", "p5": true, "scripts": ["scales.js", "scale-picker.js", "strings-tuning.js", "loop-pedal.js"], "styles": ["scale-picker.css", "loop-pedal.css", "strings.css"], "short": "six strings to strum and loop", "description": "Six strings and a creature that is their scale, from lydian to tezeta. Strum them, tap it to choose another, and loop an arpeggio." },
+    { "id": "record", "cat": "rks 002", "hidden": true, "p5": true, "short": "a record to scratch", "description": "A record whose groove is a sentence. Spin it to scratch the loop." },
+    { "id": "bounce", "cat": "rks 003", "hidden": true, "p5": true, "short": "a drum machine you throw", "description": "A drum machine you throw: every wall the ball hits plays a sound, in time." },
     { "id": "orbits", "cat": "rks 004", "off": true },
-    { "id": "shapes", "was": "keys", "cat": "rks 005", "p5": true, "scripts": ["scales.js", "scale-picker.js", "loop-pedal.js", "characters.js"], "styles": ["scale-picker.css", "loop-pedal.css"], "description": "Every key is a sound and a shape of its own: drums for both hands, and notes from low to high in twelve scales." },
-    { "id": "rings", "cat": "rks 006", "p5": true, "scripts": ["scales.js", "scale-picker.js"], "styles": ["scale-picker.css", "rings.css"], "description": "Rings that spell a name, or words of your own. Flick one and its ball plays the letters." },
-    { "id": "ticker", "cat": "rks 007", "scripts": ["scales.js", "scale-picker.js", "accents.js", "ticker-rates.js"], "styles": ["scale-picker.css", "ticker.css"], "description": "Play the New Zealand dollar: a year of exchange rates as a string, stepped through as an arpeggio." },
-    { "id": "roll", "cat": "rks 008", "hidden": true, "p5": true, "scripts": ["roll-music.js", "roll-sounds.js"], "styles": ["roll.css"], "description": "Two hands play a piece that never ends, on a piano roll made of strings." },
-    { "id": "cells", "cat": "rks 009", "p5": true, "scripts": ["scales.js", "scale-picker.js", "accents.js"], "styles": ["scale-picker.css", "cells.css"], "description": "The Game of Life as a sequencer: beads on strings are born, live and die, and every birth plays a note." },
-    { "id": "in-c", "name": "in c", "by": "terry riley", "cat": "rks 010", "p5": true, "scripts": ["in-c-patterns.js", "in-c-players.js", "in-c-sounds.js"], "styles": ["in-c.css"], "description": "Terry Riley's In C on strings: eight players work through 53 patterns, each in their own time, voice and place between left and right." },
-    { "id": "acid", "cat": "rks 011", "p5": true, "scripts": ["scales.js", "scale-picker.js", "acid-line.js", "acid-sound.js"], "styles": ["scale-picker.css", "acid.css"], "description": "Acid basslines that write themselves: a string bent into sixteen steps, and the odds that decide what comes next." },
-    { "id": "pads", "cat": "rks 012", "p5": true, "scripts": ["scales.js", "scale-picker.js", "characters.js"], "styles": ["scale-picker.css", "pads.css"], "description": "Pads to finger drum on, in four layouts made for a phone: a drum kit, a double bass and a vibraphone, in twelve scales." },
-    { "id": "amen", "cat": "rks 013", "p5": true, "scripts": ["amen-hits.js", "amen-break.js"], "styles": ["amen.css"], "description": "The Amen break on four strings. Hold a hit and it rolls; pull it to go faster, stretch it, loop it or play it backwards. It always lands on the beat." }
+    { "id": "shapes", "was": "keys", "cat": "rks 005", "p5": true, "scripts": ["scales.js", "scale-picker.js", "loop-pedal.js", "characters.js"], "styles": ["scale-picker.css", "loop-pedal.css"], "short": "a keyboard of sounds and shapes", "description": "Every key is a sound and a shape of its own: drums for both hands, and notes from low to high in twelve scales." },
+    { "id": "rings", "cat": "rks 006", "p5": true, "scripts": ["scales.js", "scale-picker.js"], "styles": ["scale-picker.css", "rings.css"], "short": "words that play as music", "description": "Rings that spell a name, or words of your own. Flick one and its ball plays the letters." },
+    { "id": "ticker", "cat": "rks 007", "scripts": ["scales.js", "scale-picker.js", "accents.js", "ticker-rates.js"], "styles": ["scale-picker.css", "ticker.css"], "short": "play the New Zealand dollar", "description": "Play the New Zealand dollar: a year of exchange rates as a string, stepped through as an arpeggio." },
+    { "id": "roll", "cat": "rks 008", "hidden": true, "p5": true, "scripts": ["roll-music.js", "roll-sounds.js"], "styles": ["roll.css"], "short": "a piano piece that never ends", "description": "Two hands play a piece that never ends, on a piano roll made of strings." },
+    { "id": "cells", "cat": "rks 009", "p5": true, "scripts": ["scales.js", "scale-picker.js", "accents.js"], "styles": ["scale-picker.css", "cells.css"], "short": "a Game of Life sequencer", "description": "The Game of Life as a sequencer: beads on strings are born, live and die, and every birth plays a note." },
+    { "id": "in-c", "name": "in c", "by": "terry riley", "cat": "rks 010", "p5": true, "scripts": ["in-c-patterns.js", "in-c-players.js", "in-c-sounds.js"], "styles": ["in-c.css"], "short": "Terry Riley's In C on strings", "description": "Terry Riley's In C on strings: eight players work through 53 patterns, each in their own time, voice and place between left and right." },
+    { "id": "acid", "cat": "rks 011", "p5": true, "scripts": ["scales.js", "scale-picker.js", "acid-line.js", "acid-sound.js"], "styles": ["scale-picker.css", "acid.css"], "short": "an acid bassline generator", "description": "Acid basslines that write themselves: a string bent into sixteen steps, and the odds that decide what comes next." },
+    { "id": "pads", "cat": "rks 012", "p5": true, "scripts": ["scales.js", "scale-picker.js", "characters.js"], "styles": ["scale-picker.css", "pads.css"], "short": "finger drumming on your phone", "description": "Pads to finger drum on, in four layouts made for a phone: a drum kit, a double bass and a vibraphone, in twelve scales." },
+    { "id": "amen", "cat": "rks 013", "p5": true, "scripts": ["amen-hits.js", "amen-break.js"], "styles": ["amen.css"], "short": "play the Amen break", "description": "The Amen break on four strings. Hold a hit and it rolls; pull it to go faster, stretch it, loop it or play it backwards. It always lands on the beat." }
   ],
+  "person": {
+    "_note": "Who the site is by, for search engines only (written into the front page as data, not shown). Other names stay here and never go in visible text.",
+    "title": "Rodi Kirk · music, education, design",
+    "description": "Rodi Kirk is a musician, producer and DJ, Director of Music & Education at Melodics, and a designer of tools that help people learn to play. Based in Auckland.",
+    "jobTitle": "Director of Music & Education",
+    "alternateName": ["Rodi Kirkcaldy", "Scratch 22"],
+    "sameAs": [
+      "https://www.imdb.com/name/nm6612224/",
+      "https://www.discogs.com/artist/2189348-Rodi-Kirkcaldy",
+      "https://www.discogs.com/artist/818905-Scratch-22",
+      "https://musicbrainz.org/artist/a03a6606-42ec-4451-a858-0e43c613ceb9",
+      "https://musicbrainz.org/artist/22a5dd0c-cd6a-4311-affa-ee44e0276c77",
+      "https://www.allmusic.com/artist/scratch-22-mn0002517174",
+      "https://music.apple.com/us/artist/rodi-kirk/978768358",
+      "https://rodikirk.bandcamp.com",
+      "https://soundcloud.com/scratch22",
+      "https://github.com/rodikirk",
+      "https://x.com/rodikirk"
+    ]
+  },
   "portfolio": {
     "title": "Portfolio · Rodi Kirk",
     "description": "Rodi Kirk's work in music, education and design: records, remixes and film scores, Melodics, and tools and sketches for the web."

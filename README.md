@@ -33,6 +33,8 @@ rk/, rk-sound/        rk-design and rk-sound, copied in
 amen-break.wav/.js, amen-hits.js   the Amen break, its odds, and where each hit starts. Remake amen-hits.js: uv run --with numpy --no-project python _build_amen_hits.py
 ticker-rates.js       a year of ECB rates for ticker. Refresh: python3 _build_ticker_rates.py
 assets/thumbs/        square thumbnails for the portfolio
+assets/share/         the picture a shared link shows, one per page
+sitemap.xml, robots.txt   built. For search engines
 ```
 
 ## The widgets
@@ -46,6 +48,8 @@ Each has a catalogue number, `rks 001` and up, given in the order they were star
 **amen** (rks 013) is the Amen break on four strings, to grab: hold a hit to repeat it, pull it up for rolls, down to stretch, along to loop or reverse. After Zack Scholl's `amen` and `amenbreak` (MIT). The gestures and the timing rules are at the top of `amen.js`, the odds in `amen-break.js`. The drums have no symbols: each is a way for the string to move (`DRUMS`), an envelope that starts hard and tapers away. How big, long and fine each one is comes from the recording (`_build_amen_hits.py`). It plays the original recording.
 
 **rings** (rks 006) spells rodi kirk, or what you type: press "type", and up to 16 characters go straight onto up to eight rings. What is typed is not kept. The rules are at the top of `rings.js`: half the words go left of the middle and half right (`halves`), and a space is a rest.
+
+**Search engines and shared links:** `_build.py` writes each page's title, description, address, the card a shared link shows, and the same facts as data, plus `sitemap.xml` (home, what is in the menu, the portfolio) and `robots.txt`. The words come from `site.json`: `short` and `description` for a widget, `person` for the front page. The site's address is `SITE` in `_build.py`; it has the www, because the one without forwards there. Every widget needs a picture in `assets/share/<id>.png`, 1200 by 630, or the build stops. The name Rodi Kirk is the only one shown; his other names are in `person`, for search engines.
 
 **Which one opens:** `opening` in `site.json`. It is rings.
 

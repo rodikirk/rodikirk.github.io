@@ -25,6 +25,7 @@ const HOME = "rodi kirk", MOST = 16;   // what it says until you type, and the m
 const D2 = 38, NOTES = [[38, 45], [49, 54], [56, 59], [62, 64], [66, 69], [71, 73], [74, 76], [78, 81]];
 let picker;   // the scale's creature and its pop-up: scale-picker.js
 function tune(scale) { const all = Scales.fit(NOTES.slice(0, rings.length).flat().map((n) => n - D2), scale).map((n) => n + D2); rings.forEach((g, i) => (g.notes = [all[2 * i], all[2 * i + 1]])); }
+const COLOUR_EVERY = 8;                // the page changes colour on every eighth touch that plays something
 const HOLD_AFTER = 0.22;               // seconds a still finger rests on a ring before it starts to brake
 const BRAKE = 2.2;                     // how fast a held ring slows (per second)
 
@@ -56,7 +57,7 @@ function mix(rk) {
 }
 
 let clockOff = null;                  // audio clock minus the page clock, smoothed, so locked hits land exactly on the grid
-let rings = [], T0 = 0, last = 0, played = false, engaged = false;
+let rings = [], T0 = 0, last = 0, played = false, plays = 0, engaged = false;
 const hands = new Map();              // one for each finger that is down: on a ring (g), or strumming (prev)
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const now = () => performance.now() / 1000;
@@ -438,7 +439,7 @@ function release(e) {
       played = true;
     }
   }
-  if (played) nextTheme();
+  if (played && ++plays % COLOUR_EVERY === 0) nextTheme();
   played = false;
 }
 window.addEventListener("pointerup", release);
