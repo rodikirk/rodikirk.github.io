@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en" class="rk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rodi kirk · amen</title>
+<meta name="description" content="The Amen break on four strings. Hold a hit and it rolls; pull it to go faster, stretch it, loop it or play it backwards. It always lands on the beat.">
+<link rel="canonical" href="https://rodikirk.com/amen.html">
+<meta name="theme-color" content="#e8b23a">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="rk/rk.css?v=0.4.0">
+<link rel="stylesheet" href="bar.css?v=7204cca5">
+<link rel="stylesheet" href="style.css?v=e3290bd2">
+<link rel="stylesheet" href="amen.css?v=e87bdeb5">
+<link rel="stylesheet" href="phone.css?v=58c4b05f">
+<script src="bar.js?v=db359a15" defer></script>
+<script src="p5.min.js?v=3af01ec8" defer></script>
+<script src="rk-sound/rk-sound.global.js?v=ea25cab8" defer></script>
+<script src="common.js?v=59ec8e30" defer></script>
+<script src="amen-hits.js?v=ce9ac28e" defer></script>
+<script src="amen-break.js?v=33d6fa26" defer></script>
+<script src="amen.js?v=5072c0dc" defer></script>
+<script src="theme.js?v=6ee9d39c"></script>
+<script type="module" src="rk/start.js?v=0.4.0"></script>
+</head>
+<body>
+<rk-spine cat="rks 013" name="amen"></rk-spine>
+<nav class="bar" aria-label="site">
+  <button class="fieldbtn" type="button" aria-label="Next colour"><rk-mark kind="rk"></rk-mark></button>
+  <button class="bar-pick" type="button" popovertarget="set"><rk-symbol name="menu"></rk-symbol><b>amen</b></button>
+  <div class="bar-end">
+  <a class="bar-name" href="./" aria-label="Rodi Kirk, home"><rk-name of="rodi kirk"></rk-name></a>
+  <label class="sound"><span>sound</span><rk-symbol name="sound-on"></rk-symbol><rk-symbol name="sound-off"></rk-symbol><input type="checkbox" role="switch" class="rk-switch"></label>
+  </div>
+  <rk-string quiet></rk-string>
+</nav>
+<div class="menu" id="set" popover aria-label="things to play, and the portfolio">
+  <ul>
+    <li><a href="strings.html" data-key="1">strings</a><rk-string quiet></rk-string></li>
+    <li><a href="shapes.html" data-key="5">shapes</a><rk-string quiet></rk-string></li>
+    <li><a href="rings.html" data-key="6">rings</a><rk-string quiet></rk-string></li>
+    <li><a href="ticker.html" data-key="7">ticker</a><rk-string quiet></rk-string></li>
+    <li><a href="cells.html" data-key="9">cells</a><rk-string quiet></rk-string></li>
+    <li><a href="in-c.html" data-key="10">in c</a><rk-string quiet></rk-string></li>
+    <li><a href="acid.html" data-key="11">acid</a><rk-string quiet></rk-string></li>
+    <li><a href="pads.html" data-key="12">pads</a><rk-string quiet></rk-string></li>
+    <li><a href="amen.html" data-key="13" aria-current="page">amen</a><rk-string quiet></rk-string></li>
+  </ul>
+  <div class="menu-foot"><button class="fieldbtn" type="button" aria-label="Next colour"><rk-mark kind="rk"></rk-mark></button><a class="rk-door menu-door" href="portfolio/">portfolio</a></div>
+</div>
+<h1 class="sr-only">amen</h1>
+<div id="board" tabindex="0" role="application" aria-label="The Amen break, 32 hits in four bars" aria-describedby="boardhelp"></div>
+<p id="boardhelp" class="sr-only">The keys 1 to 8, Q to I, A to K and Z to comma are the four bars. Hold one to repeat its hit, and press the up and down arrows to make it faster or stretch it. Hold two to loop what is between them. Space plays and stops.</p>
+<p id="say" class="rk-small rk-dim" aria-hidden="true"></p>
+<div class="tray">
+  <button class="rk-go" type="button" id="play"><rk-symbol name="play" label="play"></rk-symbol></button>
+  <div class="rk-number" role="group" aria-label="tempo">
+    <button type="button" id="slower"><rk-symbol name="minus" label="slower"></rk-symbol></button><output id="bpm" aria-live="polite">160</output><button type="button" id="faster"><rk-symbol name="add" label="faster"></rk-symbol></button>
+  </div>
+  <label class="group"><span class="rk-label rk-dim">mangle</span><input type="range" class="rk-slide" id="mangle" min="0" max="100" value="24" aria-label="mangle: how much the break is mangled when you are not holding it"></label>
+</div>
+</body>
+</html>

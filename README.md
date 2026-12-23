@@ -30,6 +30,7 @@ style.css             layout shared by the widgets
 sub.css, portfolio.js the portfolio
 rk/, rk-sound/        rk-design and rk-sound, copied in
 <id>.js, <id>.css     each widget
+amen-break.wav/.js, amen-hits.js   the Amen break, its odds, and where each hit starts. Remake amen-hits.js: uv run --with numpy --no-project python _build_amen_hits.py
 ticker-rates.js       a year of ECB rates for ticker. Refresh: python3 _build_ticker_rates.py
 assets/thumbs/        square thumbnails for the portfolio
 ```
@@ -41,6 +42,8 @@ Each has a catalogue number, `rks 001` and up, given in the order they were star
 **Add one:** put `<id>.js` here (and `<id>.css`, `_pieces/<id>.html` if it needs them), add a line to `pieces` in `site.json` with the next number, run `python3 _build.py`. In its setup call `chrome()`, then lay out below `barH` (or `var(--bar)` in CSS). Ignore presses on `.bar, .menu`, and on `.who, .picker` if it has the scale picker (how to add that is at the top of `scale-picker.js`). **Things stay where they are from page to page:** the scale stands at the left of the bottom row (scale-picker.css puts it there), and at the other end of that row is the one extra a widget has (type, loop, the layout, how it works, steps). Play and its buttons are beside the scale, or on a phone held upright in a row above it. `--low` in `bar.css` is how far that row stands off the edge. The bar says "rodi kirk" on every page but in c. Set `"name"` if its name is not its file's name, as with `in-c` ("in c").
 
 **pads** (rks 012) is a drum kit and two tones for finger drumming on a phone, in four layouts: `fingers` (flat, on its side), `thumbs` (held in both hands), `upright` (one hand, the one it opens on) and `grid` (four by two). The button with the layout's name goes to the next. Its sounds are the `KIT` table at the top of `pads.js` and its layouts are `LAYS`. Its loop pedal is hidden for now (`LOOP` in `pads.js`). `pads.html?ms` shows its timing: touch (finger landing to note sent), engine, phone (what the browser reports for its own output) and the time to draw a frame, in milliseconds.
+
+**amen** (rks 013) is the Amen break on four strings, to grab: hold a hit to repeat it, pull it up for rolls, down to stretch, along to loop or reverse. After Zack Scholl's `amen` and `amenbreak` (MIT). The gestures and the timing rules are at the top of `amen.js`, the odds in `amen-break.js`. The drums have no symbols: each is a way for the string to move (`DRUMS`), an envelope that starts hard and tapers away. How big, long and fine each one is comes from the recording (`_build_amen_hits.py`). It plays the original recording.
 
 **rings** (rks 006) spells rodi kirk, or what you type: press "type", and up to 16 characters go straight onto up to eight rings. What is typed is not kept. The rules are at the top of `rings.js`: half the words go left of the middle and half right (`halves`), and a space is a rest.
 

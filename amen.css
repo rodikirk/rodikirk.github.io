@@ -1,0 +1,20 @@
+/* amen: layout only. Colour, type and sizes come from rk-design (rk/rk.css). */
+#board { position: fixed; z-index: 1; inset: var(--bar) 0 0 0; touch-action: none; cursor: grab; }
+#board:active { cursor: grabbing; }
+.rk #board:focus-visible { outline: none; }  /* the held hit is shown on the canvas instead */
+canvas { position: fixed; left: 0; top: 0; }
+#say { position: fixed; z-index: 2; left: calc(var(--rk-spine) + var(--rk-space-5)); top: calc(var(--bar) + var(--rk-space-2)); margin: 0; pointer-events: none; font-variant-numeric: tabular-nums; }
+.tray { position: fixed; z-index: 4; left: calc(var(--rk-spine) + var(--rk-space-3)); right: var(--rk-space-4); bottom: var(--low); display: flex; align-items: center; gap: var(--rk-space-5); white-space: nowrap; }
+.tray #play { flex: none; min-height: var(--rk-hit); }
+.tray .group { margin-left: auto; display: flex; align-items: center; gap: var(--rk-space-3); width: 20rem; min-width: 0; }
+.tray .rk-number { flex: none; }
+.rk-slide { --rk-spot: var(--rk-ink); min-width: 0; }  /* the spot colour belongs to the bead that is sounding */
+@media (max-width: 720px) {
+  #say { left: var(--rk-space-3); }
+  .tray { left: var(--rk-space-3); right: var(--rk-space-3); gap: var(--rk-space-3); }
+  .tray .rk-number { gap: 0; }
+  .tray #play { padding: 0; width: var(--rk-hit); }
+}
+/* A phone held upright: the word stands on its slide, so the slide has the width. */
+@media (max-width: 599px) and (orientation: portrait) { .tray .group { position: relative; flex: 1; width: auto; } .tray .group .rk-label { position: absolute; left: 0; bottom: calc(100% - var(--rk-space-3)); } }
+@media (max-height: 480px) { #say { top: calc(var(--bar) + 2px); } }
