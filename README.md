@@ -19,7 +19,7 @@ music/ education/ design/ sketches.html   built. Redirects from the old addresse
 
 bar.css / bar.js      the bar along the top of every page, and the menu that drops from it (the widgets, then the portfolio)
 common.js             for widgets: the sound engine, the sound switch, barH
-scales.js             the sixteen scales the widgets share, and how to climb them
+scales.js             the twelve scales the widgets share, and how to climb them
 scale-picker.js/.css  the creature that is the scale, and the pop-up to choose another (every widget in the menu but in c)
 loop-pedal.js/.css    record what you play and add to it (strings and shapes)
 accents.js            how hard each step is leant on: accents from an evolving polymeter (cells and ticker)

@@ -30,24 +30,25 @@ const ScalePicker = (() => {
   // What they share: the octave goes once round, from D at the top, clockwise, with one limb for each note of the scale at that
   // note's place. So five notes make a simple creature and seven a busy one, and a wide gap in the scale is a gap you can see.
   //   what it is         its body comes from how the scale sounds: see LOOKS
-  //   how dark it is     its eyelid: lydian is wide awake, tezeta minor half asleep
+  //   how dark it is     its eyelid: lydian is wide awake, tezeta half asleep
   //   the note you play   the limb for that note shakes for as long as it rings, and the eye looks to where it was played
   function creature(m, look = 0, born = millis()) {
     const limbs = m.scale.map((n) => ({ at: (n / 12) * Math.PI * 2 - Math.PI / 2, n, hit: -1e9, home: n === 0 }));
     // Darkness: how far, on average, its notes lie below the middle of the road (dorian).
     const mean = m.scale.reduce((a, b) => a + b) / m.scale.length, even = (12 * (m.scale.length - 1)) / (2 * m.scale.length);
-    return { limbs, name: m.name, colour: Scales.LIST.indexOf(Scales.named(m.name)) + 4, lid: constrain(0.14 + (even - mean) * 0.36, 0, 0.6), look, side: 1, born };
+    return { limbs, name: m.name, colour: LOOKS[m.name].hue, lid: constrain(0.14 + (even - mean) * 0.36, 0, 0.6), look, side: 1, born };
   }
   const SMALL = 72;
   // Each body is drawn round (0, 0). `c` has the limbs (`at` its angle now, `far` how far out it reaches, `e` how much it is
-  // shaking), R the size, the creature's two colours (body, other) and the ink. `eye` is its size, `pair` two of them.
+  // shaking), R the size, the creature's two colours (body, other) and the ink. `eye` is its size. `hue` is which of the field's
+  // five colours its body is, so that it keeps its colour if the list changes: next to each other in the list, no two are the same.
   const at = (a, far) => [Math.cos(a) * far, Math.sin(a) * far];
   // A soft outline that swells wherever there is a note. `edge` adds to it all the way round.
-  function softly(c, size, turnBy = 0, edge = () => 0) {
+  function softly(c, size, edge = () => 0) {
     beginShape();
     for (let i = 0; i < 240; i++) {
       const a = (i / 240) * TWO_PI; let far = 0.5;
-      for (const l of c.limbs) { const d = Math.abs(((a - l.rest - turnBy + Math.PI * 5) % (Math.PI * 2)) - Math.PI); far = Math.max(far, 0.5 + (l.far / c.R - 0.5) * Math.exp(-((d / 0.2) ** 2))); }
+      for (const l of c.limbs) { const d = Math.abs(((a - l.rest + Math.PI * 5) % (Math.PI * 2)) - Math.PI); far = Math.max(far, 0.5 + (l.far / c.R - 0.5) * Math.exp(-((d / 0.2) ** 2))); }
       vertex(...at(a, (far + edge(i)) * size * c.R));
     }
     closeShape();
@@ -55,70 +56,49 @@ const ScalePicker = (() => {
   const solid = (colour, edge = 0) => { fill(colour); if (edge) { stroke(colour); strokeWeight(edge); } else noStroke(); };
   const LOOKS = {
     // Soft and plain: one body, nothing sharp.
-    minor: { draw(c) { solid(c.body, c.R * 0.08); softly(c, 0.96); } },
-    // Seven steps nearly the same: seven tongues nearly the same, each with a bead that buzzes.
-    mbira: { eye: 0.56, draw(c) {
-      c.limbs.forEach((l, i) => { stroke(i % 2 ? c.other : c.body); strokeWeight(c.R * 0.27); line(0, 0, ...at(l.at, c.R * 0.8 + l.e * l.w * c.R * 0.08)); });
-      noStroke(); for (const l of c.limbs) { fill(c.ink); const [x, y] = at(l.at, c.R * 0.82 + l.e * l.w * c.R * 0.08); circle(x + l.e * l.w * c.R * 0.05, y, c.R * 0.11); }
+    minor: { hue: 4, draw(c) { solid(c.body, c.R * 0.08); softly(c, 0.96); } },
+    // The one scale that is the same up as down. A thumb piano: a flat metal key for each note, wide at the tip where a bead
+    // buzzes, and its left side the mirror of its right.
+    dorian: { hue: 0, eye: 0.56, draw(c) {
+      c.limbs.forEach((l, i) => {
+        const far = c.R * (l.home ? 0.9 : 0.8) + l.e * l.w * c.R * 0.08, wide = c.R * 0.1, k = Math.min(i, c.limbs.length - i) % 2 ? c.other : c.body;
+        const [x, y] = at(l.at, far), [u, v] = at(l.at + HALF_PI, wide), [a, b] = at(l.at, c.R * 0.3);
+        solid(k, c.R * 0.12); beginShape(); vertex(a + u * 0.3, b + v * 0.3); vertex(x + u, y + v); vertex(x - u, y - v); vertex(a - u * 0.3, b - v * 0.3); closeShape();
+        noStroke(); fill(c.ink); const [p, q] = at(l.at, far - c.R * 0.06); circle(p + l.e * l.w * c.R * 0.05, q, c.R * 0.12);
+      });
       solid(c.body); circle(0, 0, c.R * 0.95);
     } },
-    // Its quarter tones sit between the notes: one body twice, half a semitone apart.
-    rast: { draw(c) { solid(c.other, c.R * 0.06); softly(c, 0.97, Math.PI / 12); solid(c.body, c.R * 0.06); softly(c, 0.86, -Math.PI / 24); } },
-    // Bright and settled: a sun.
-    major: { eye: 0.66, draw(c) {
-      solid(c.other, c.R * 0.07); for (const l of c.limbs) triangle(...at(l.at - 0.17, c.R * 0.73), ...at(l.at + 0.17, c.R * 0.73), ...at(l.at, l.far));
-      solid(c.body); circle(0, 0, c.R * 1.2);
-    } },
-    // It floats: open rings on thin stalks, and a big eye. The raised fourth is the ring that is full.
-    lydian: { eye: 0.8, draw(c) {
-      for (const l of c.limbs) { const [x, y] = at(l.at, l.far - c.R * 0.08), four = l.n === 6; stroke(c.body); strokeWeight(c.R * 0.05); line(0, 0, x, y); if (four) fill(c.other); else fill(c.ground); stroke(four ? c.other : c.body); strokeWeight(c.R * 0.07); circle(x, y, c.R * (four ? 0.3 : 0.2) * (1 + 0.5 * l.e)); }
-      solid(c.body); circle(0, 0, c.R * 1.0);
-    } },
-    // Open and easy: five round petals.
-    "pent major": { eye: 0.56, skin: "other", draw(c) {
-      noStroke(); for (const l of c.limbs) { fill(l.home ? c.other : c.body); circle(...at(l.at, c.R * 0.62), c.R * 0.66 * (1 + 0.2 * l.e * l.w)); }
-      solid(c.other); circle(0, 0, c.R * 0.76);
-    } },
-    // Tezeta means memory: a leaf for each note, with a smaller one inside it.
-    tezeta: { eye: 0.5, draw(c) {
-      const leaf = (l, far, wide) => { const tip = at(l.at, far); beginShape(); vertex(0, 0); quadraticVertex(...at(l.at - wide, far * 0.62), ...tip); quadraticVertex(...at(l.at + wide, far * 0.62), 0, 0); closeShape(); };
-      for (const l of c.limbs) { solid(c.body, c.R * 0.04); leaf(l, l.far, 0.75); solid(c.other); leaf(l, l.far * 0.82, 0.38); }
-      solid(c.body); circle(0, 0, c.R * 0.74);
-    } },
     // A major scale that leans back: every arm swings the same way.
-    mixolydian: { draw(c) {
+    mixolydian: { hue: 1, draw(c) {
       const curl = (l, colour, thick) => { noFill(); stroke(colour); strokeWeight(c.R * thick); bezier(0, 0, ...at(l.at - 0.5, c.R * 0.55), ...at(l.at - 0.35, l.far * 0.98), ...at(l.at + 0.12, l.far - c.R * 0.12)); };
       for (const l of c.limbs) curl(l, c.body, 0.24);
       noStroke(); fill(c.other); for (const l of c.limbs) circle(...at(l.at + 0.12, l.far - c.R * 0.12), c.R * 0.13 * (1 + l.e));
       solid(c.body); circle(0, 0, c.R * 0.98);
     } },
-    // The one scale that is the same up as down: a cut stone with two matching halves, and two eyes.
-    dorian: { eye: 0.44, pair: 0.27, draw(c) {
-      const half = (list, colour) => { solid(colour, c.R * 0.06); beginShape(); vertex(0, 0); for (const l of list) vertex(...at(l.at, l.far * 0.95)); vertex(0, c.R * 0.8); closeShape(); };
-      half(c.limbs.filter((l) => l.n < 6), c.body); half([c.limbs[0], ...c.limbs.filter((l) => l.n > 6).reverse()], c.other);
+    // Bright and settled: a sun.
+    major: { hue: 2, eye: 0.66, draw(c) {
+      solid(c.other, c.R * 0.07); for (const l of c.limbs) triangle(...at(l.at - 0.17, c.R * 0.73), ...at(l.at + 0.17, c.R * 0.73), ...at(l.at, l.far));
+      solid(c.body); circle(0, 0, c.R * 1.2);
     } },
-    // Sturdy: five thick legs with feet.
-    "pent minor": { eye: 0.5, draw(c) {
-      for (const l of c.limbs) { stroke(c.body); strokeWeight(c.R * 0.36); line(0, 0, ...at(l.at, l.far - c.R * 0.2)); noStroke(); fill(c.other); circle(...at(l.at, l.far - c.R * 0.18), c.R * 0.36 * (1 + 0.25 * l.e)); }
-      solid(c.body); circle(0, 0, c.R * 0.86);
+    // It floats: open rings on thin stalks, and a big eye. The raised fourth is the ring that is full.
+    lydian: { hue: 3, eye: 0.8, draw(c) {
+      for (const l of c.limbs) { const [x, y] = at(l.at, l.far - c.R * 0.08), four = l.n === 6; stroke(c.body); strokeWeight(c.R * 0.05); line(0, 0, x, y); if (four) fill(c.other); else fill(c.ground); stroke(four ? c.other : c.body); strokeWeight(c.R * 0.07); circle(x, y, c.R * (four ? 0.3 : 0.2) * (1 + 0.5 * l.e)); }
+      solid(c.body); circle(0, 0, c.R * 1.0);
     } },
-    // It wavers: three strings one inside the other, never quite still.
-    blues: { hollow: true, draw(c) { noFill(); for (let j = 0; j < 3; j++) { stroke(j === 1 ? c.ink : j ? c.other : c.body); strokeWeight(c.R * (0.075 - j * 0.012)); softly(c, 1 - j * 0.2, 0, (i) => (0.012 + 0.04 * c.all * Math.cos(c.t / 22 + j)) * Math.sin(i * 0.36 + j * 2)); } } },
-    // Sparse and uneasy: folded paper, all points and gaps.
-    iwato: { draw(c) {
-      const n = c.limbs.length, tip = (i) => at(c.limbs[(i + n) % n].at, c.limbs[(i + n) % n].far);
-      const fold = (i) => { const a = c.limbs[i].rest, b = c.limbs[(i + 1) % n].rest + (i === n - 1 ? Math.PI * 2 : 0); return at((a + b) / 2, c.R * (0.62 - 0.08 * Math.min(4, b - a))); };
-      for (let i = 0; i < n; i++) { solid(c.body, 1); triangle(0, 0, ...tip(i), ...fold(i)); solid(c.other, 1); triangle(0, 0, ...tip(i), ...fold((i + n - 1) % n)); }
+    // Open and easy: five round petals.
+    "pent major": { hue: 4, eye: 0.56, skin: "other", draw(c) {
+      noStroke(); for (const l of c.limbs) { fill(l.home ? c.other : c.body); circle(...at(l.at, c.R * 0.62), c.R * 0.66 * (1 + 0.2 * l.e * l.w)); }
+      solid(c.other); circle(0, 0, c.R * 0.76);
     } },
-    // One note after another in its own colour.
-    prism: { draw(c) {
-      c.limbs.forEach((l, i) => { solid(c.hue(i)); triangle(...at(l.at, l.far), ...at(l.at - 0.36, c.R * 0.46), ...at(l.at + 0.36, c.R * 0.46)); });
-      solid(c.body); circle(0, 0, c.R * 0.96);
+    // Tezeta means memory: a leaf for each note, with a smaller one inside it.
+    tezeta: { hue: 0, eye: 0.5, draw(c) {
+      const leaf = (l, far, wide) => { const tip = at(l.at, far); beginShape(); vertex(0, 0); quadraticVertex(...at(l.at - wide, far * 0.62), ...tip); quadraticVertex(...at(l.at + wide, far * 0.62), 0, 0); closeShape(); };
+      solid(c.body, c.R * 0.04); for (const l of c.limbs) leaf(l, l.far, 0.75);
+      solid(c.other); for (const l of c.limbs) leaf(l, l.far * 0.82, 0.38);
+      solid(c.body); circle(0, 0, c.R * 0.74);
     } },
-    // Heat and edges: two layers of ruffle.
-    flamenco: { draw(c) { const ruffle = (i) => 0.055 * (Math.abs((i % 10) - 5) / 2.5 - 1); solid(c.other, c.R * 0.02); softly(c, 0.98, 0, ruffle); solid(c.body, c.R * 0.02); softly(c, 0.76, 0, (i) => ruffle(i + 5)); } },
     // Its notes huddle in twos and threes: thin legs with beads on, bunched together.
-    ambassel: { draw(c) {
+    ambassel: { hue: 3, draw(c) {
       for (const l of c.limbs) {
         const far = l.far * 0.94, [x, y] = at(l.at, far);
         noFill(); stroke(c.body); strokeWeight(c.R * 0.1); bezier(0, 0, ...at(l.rest, far * 0.5), ...at(l.rest, far * 0.7), x, y);
@@ -126,14 +106,23 @@ const ScalePicker = (() => {
       }
       solid(c.body); circle(0, 0, c.R * 1.02);
     } },
-    // Sad: whatever way a limb goes, the drop at the end of it hangs down.
-    "tezeta minor": { eye: 0.58, draw(c) {
-      for (const l of c.limbs) {
-        const [x, y] = at(l.at, l.far - c.R * 0.08), k = c.R * 0.125 * (1 + 0.3 * l.e);
-        noFill(); stroke(c.body); strokeWeight(c.R * 0.08); line(0, 0, x, y - k * 1.2);
-        solid(c.other); beginShape(); vertex(x, y - k * 1.7); bezierVertex(x + k * 0.5, y - k * 0.7, x + k, y - k * 0.3, x + k, y + k * 0.35); bezierVertex(x + k, y + k * 1.6, x - k, y + k * 1.6, x - k, y + k * 0.35); bezierVertex(x - k, y - k * 0.3, x - k * 0.5, y - k * 0.7, x, y - k * 1.7); closeShape();
-      }
-      solid(c.body); circle(0, 0, c.R * 0.9);
+    // Heat and edges: two layers of ruffle.
+    flamenco: { hue: 2, draw(c) { const ruffle = (i) => 0.055 * (Math.abs((i % 10) - 5) / 2.5 - 1); solid(c.other, c.R * 0.02); softly(c, 0.98, ruffle); solid(c.body, c.R * 0.02); softly(c, 0.76, (i) => ruffle(i + 5)); } },
+    // Sparse and uneasy: folded paper, all points and gaps.
+    iwato: { hue: 0, draw(c) {
+      const n = c.limbs.length, tip = (i) => at(c.limbs[(i + n) % n].at, c.limbs[(i + n) % n].far);
+      const fold = (i) => { const a = c.limbs[i].rest, b = c.limbs[(i + 1) % n].rest + (i === n - 1 ? Math.PI * 2 : 0); return at((a + b) / 2, c.R * (0.62 - 0.08 * Math.min(4, b - a))); };
+      for (let i = 0; i < n; i++) { solid(c.body, 1); triangle(0, 0, ...tip(i), ...fold(i)); solid(c.other, 1); triangle(0, 0, ...tip(i), ...fold((i + n - 1) % n)); }
+    } },
+    // One note after another in its own colour.
+    prism: { hue: 1, draw(c) {
+      c.limbs.forEach((l, i) => { solid(c.hue(i)); triangle(...at(l.at, l.far), ...at(l.at - 0.36, c.R * 0.46), ...at(l.at + 0.36, c.R * 0.46)); });
+      solid(c.body); circle(0, 0, c.R * 0.96);
+    } },
+    // Sturdy: five thick legs with feet.
+    "pent minor": { hue: 3, eye: 0.5, draw(c) {
+      for (const l of c.limbs) { stroke(c.body); strokeWeight(c.R * 0.36); line(0, 0, ...at(l.at, l.far - c.R * 0.2)); noStroke(); fill(c.other); circle(...at(l.at, l.far - c.R * 0.18), c.R * 0.36 * (1 + 0.25 * l.e)); }
+      solid(c.body); circle(0, 0, c.R * 0.86);
     } },
   };
   function drawBeing(on, being, x, y, room) {
@@ -151,12 +140,9 @@ const ScalePicker = (() => {
     look.draw(c);
     // The eye: it looks to where the note was played, and its lid comes down as the scale gets darker.
     const E = R * (look.eye || 0.62), up = being.look ? constrain((being.look - y) / (innerHeight * 0.5), -1, 1) : -0.3, lid = constrain(being.lid - 0.25 * all, 0, 1);
-    for (const side of look.pair ? [-1, 1] : [0]) {
-      const ex = side * (look.pair || 0) * R, skin = look.hollow ? c.ground : side < 0 ? c.other : look.skin === "other" ? c.other : c.body;
-      noStroke(); fill(c.ink); circle(ex, 0, E);
-      fill(c.ground); circle(ex + E * 0.05, up * E * 0.12 + lid * E * 0.16, E * 0.44);
-      if (lid > 0.02) { const h = Math.acos(constrain(1 - 2 * lid, -1, 1)); fill(skin); chord(ex, 0, E * 1.06, -HALF_PI - h, -HALF_PI + h); if (look.hollow) { noFill(); stroke(c.ink); strokeWeight(R * 0.035); circle(ex, 0, E); } }
-    }
+    noStroke(); fill(c.ink); circle(0, 0, E);
+    fill(c.ground); circle(E * 0.05, up * E * 0.12 + lid * E * 0.16, E * 0.44);
+    if (lid > 0.02) { const h = Math.acos(constrain(1 - 2 * lid, -1, 1)); fill(look.skin === "other" ? c.other : c.body); chord(0, 0, E * 1.06, -HALF_PI - h, -HALF_PI + h); }
     g.restore();
   }
 
