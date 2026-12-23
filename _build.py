@@ -242,7 +242,7 @@ write("portfolio/index.html", subpage(site["portfolio"]["title"], f"""<main id="
 <h1 class="rk-display">portfolio</h1>
 <nav class="rk-doors jump" aria-label="sections">{doors}</nav>
 {chr(10).join(section(s, d) for s, d in secs.items())}
-<footer><a class="rk-door" href="mailto:rodi@melodics.com">email</a><p class="rk-small rk-dim rk-sig" data-cat="rk 001">Auckland</p></footer>
+<footer><p class="rk-small rk-dim rk-sig" data-cat="rk 001">Auckland</p></footer>
 </main>""", site["portfolio"]["description"], "portfolio/", "\n" + js("portfolio.js", "../"), portfolio=True))
 
 
