@@ -1,4 +1,6 @@
 /* The portfolio, and other pages to read. Colour, type and the parts come from rk-design (rk/rk.css); this file is layout. */
+/* The sketches set their type on the root, so the bar is measured from it. The same here, or the bar and the menu come out smaller than theirs. The text stays the size it was. */
+html { font-size: 1.0625rem; } body.rk { font-size: 1rem; }
 main { max-width: 46rem; margin: 0; padding: calc(var(--bar, 0px) + var(--rk-space-7)) var(--rk-space-5) var(--rk-space-8) max(var(--rk-space-5), 8vw); }
 /* The doors stay under the bar while you read. */
 .jump { position: sticky; z-index: 4; top: var(--bar); margin-bottom: var(--rk-space-6); background: var(--rk-ground); }

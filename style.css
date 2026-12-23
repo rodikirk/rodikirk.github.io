@@ -3,3 +3,5 @@ html, body { margin: 0; height: 100%; overflow: hidden; }
 body { touch-action: none; user-select: none; -webkit-user-select: none; }
 canvas { display: block; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* A sheet takes the focus itself when it opens (autofocus), so the first Tab goes to its first control. It needs no line round it. */
+.rk dialog:focus-visible { outline: none; }

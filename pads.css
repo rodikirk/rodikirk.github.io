@@ -8,7 +8,7 @@
 #clear[hidden] { display: none; }
 #ms { position: fixed; z-index: 8; left: 0; top: 0; margin: 0; padding: var(--rk-space-1) var(--rk-space-2); background: var(--rk-ink); color: var(--rk-on-ink); pointer-events: none; white-space: pre; }
 /* The layout: a tap goes to the next. */
-#lay { position: fixed; z-index: 4; left: calc(var(--rk-spine) + var(--rk-space-3)); top: calc(var(--bar) + var(--rk-space-3)); }
+#lay { position: fixed; z-index: 4; left: calc(var(--rk-spine) + var(--rk-space-3)); top: calc(var(--bar) + var(--rk-space-3)); min-width: var(--rk-hit); min-height: var(--rk-hit); padding: 0; border: 0; background: none; text-align: left; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
 @media (max-width: 720px) { #loop, #lay { left: var(--rk-space-3); } }
 /* A phone on its side is narrow for a rail, so the scale's name goes above the creature. */
 @media (max-height: 480px) {
@@ -19,7 +19,7 @@
 /* A phone held upright: one row along the bottom, the scale at the left and the layout at the right. Keep in step with `upright` in pads.js. */
 @media (max-width: 599px) and (orientation: portrait) {
   .who { width: auto; }
-  #lay { left: auto; right: var(--rk-space-4); top: auto; bottom: var(--low); }
+  #lay { left: auto; right: var(--rk-space-4); top: auto; bottom: var(--low); text-align: right; }
   #loop { left: 50%; bottom: var(--low); width: auto; flex-direction: row-reverse; align-items: center; } #pedal { min-width: 5.5rem; min-height: var(--rk-hit); }
 }
 #loop[hidden] { display: none; }

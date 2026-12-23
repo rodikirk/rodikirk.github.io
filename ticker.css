@@ -33,7 +33,13 @@
 .tk-steps { display: flex; align-items: center; gap: var(--rk-space-3); }
 
 .tk-sheet { touch-action: pan-y; overscroll-behavior: contain; }
-.tk-sheet h2 { margin: 0; }
+.sheethead { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--rk-space-2); }
+.sheethead h2 { margin: 0; }
+.sheethead .rk-go { min-height: var(--rk-hit); }
+.tk-sheet .group { display: flex; align-items: center; justify-content: space-between; gap: var(--rk-space-3); min-height: calc(var(--rk-hit) + var(--rk-space-2)); }
+.tk-sheet .group > .rk-label { width: 4.5rem; flex: none; }
+.tk-sheet .group output { font-variant-numeric: tabular-nums; }
+.tk-sheet .rk-slide { --rk-spot: var(--rk-ink); min-width: 0; }  /* the spot colour belongs to the bead that is sounding */
 .tk-credit { margin: var(--rk-space-4) 0 0; }
 .tk-credit a { white-space: nowrap; }
 

@@ -19,6 +19,7 @@ button, a, label, [role="radio"] { -webkit-tap-highlight-color: transparent; }
   .rk-sheet { max-width: none; padding: 0 var(--rk-space-4) var(--rk-space-5); overscroll-behavior: contain; }
   .rk-sheet .sheethead { position: sticky; top: 0; z-index: 1; margin: 0; padding: var(--rk-space-4) 0 var(--rk-space-2); background: var(--rk-ground); touch-action: none; }
   .rk-sheet .sheethead::before { content: ""; position: absolute; top: var(--rk-space-2); left: 50%; width: 36px; height: var(--rk-stroke-strong); margin-left: -18px; background: var(--rk-dim); }
+  .rk-sheet .panel .rk-doors { gap: 0 var(--rk-space-4); }
 }
 @media (max-width: 720px) {
   .rk-sheet .panel { gap: 0; } .rk-sheet .panel + .panel { margin-top: 0; }

@@ -28,11 +28,12 @@
   <p class="rk-hide" id="say" role="status"></p>
 </main>
 
-<dialog class="rk-sheet tk-sheet" id="sheet" aria-labelledby="sheet-title">
-  <div class="rk-row"><h2 class="rk-title" id="sheet-title">tune</h2><button class="tk-icon" id="done" type="button" aria-label="Close"><rk-symbol name="close"></rk-symbol></button></div>
-  <div class="rk-row"><label class="rk-label rk-dim" for="tempo">tempo</label><output class="rk-figure" id="bpm" for="tempo"></output></div>
-  <input class="rk-slide" id="tempo" type="range" min="60" max="160" step="1">
-  <div class="rk-row"><span class="rk-label rk-dim">octaves</span><div class="rk-number" role="group" aria-label="Octaves"><button type="button" id="oct-less" aria-label="Fewer octaves"><rk-symbol name="minus"></rk-symbol></button><output id="octaves"></output><button type="button" id="oct-more" aria-label="More octaves"><rk-symbol name="add"></rk-symbol></button></div></div>
-  <div class="rk-row"><span class="rk-label rk-dim">beads</span><div class="rk-number" role="group" aria-label="Beads"><button type="button" id="bead-less" aria-label="Fewer beads"><rk-symbol name="minus"></rk-symbol></button><output id="beads"></output><button type="button" id="bead-more" aria-label="More beads"><rk-symbol name="add"></rk-symbol></button></div></div>
+<dialog autofocus tabindex="-1" class="rk-sheet tk-sheet" id="sheet" aria-labelledby="sheet-title">
+  <div class="sheethead"><h2 class="rk-heading" id="sheet-title">settings</h2><button class="rk-go rk-go--line" type="button" id="done"><rk-symbol name="close" label="close"></rk-symbol></button></div>
+  <div class="panel">
+    <div class="group"><label class="rk-label rk-dim" for="tempo">bpm <output id="bpm" for="tempo"></output></label><input class="rk-slide" id="tempo" type="range" min="60" max="160" step="1"></div>
+    <div class="group"><span class="rk-label rk-dim">octaves</span><div class="rk-number" role="group" aria-label="Octaves"><button type="button" id="oct-less" aria-label="Fewer octaves"><rk-symbol name="minus"></rk-symbol></button><output id="octaves"></output><button type="button" id="oct-more" aria-label="More octaves"><rk-symbol name="add"></rk-symbol></button></div></div>
+    <div class="group"><span class="rk-label rk-dim">beads</span><div class="rk-number" role="group" aria-label="Beads"><button type="button" id="bead-less" aria-label="Fewer beads"><rk-symbol name="minus"></rk-symbol></button><output id="beads"></output><button type="button" id="bead-more" aria-label="More beads"><rk-symbol name="add"></rk-symbol></button></div></div>
+  </div>
   <p class="rk-small rk-dim tk-credit">Rates from the European Central Bank, by way of <a href="https://frankfurter.dev">frankfurter.dev</a>. After <a href="https://github.com/markwheeler/arp_index">The Arp Index</a> by Mark Wheeler, a script for the norns.</p>
 </dialog>

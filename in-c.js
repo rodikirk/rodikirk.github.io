@@ -123,7 +123,7 @@
     if (n !== band.count && !started) { band.count = n; opening(); }
     else if (n !== band.count) { band.seats(n); if (!playing) for (const e of band.advance(band.done + 0.001)) if (e.type === "in") act({ ...e, T: page() }, page()); }
     rowH = Math.min(h / n, 104); top = from + (h - rowH * n) / 2;
-    field = { x: a.x + names, w: width - gap - a.x - names, end: width };
+    field = { x: a.x + names, w: Math.max(1, width - gap - a.x - names), end: width };   // never below 1: while a phone is being turned, the width is still the old one
     for (const s of seats) {
       s.el.hidden = s.i >= n; if (s.el.hidden) s.on = false;
       Object.assign(s.el.style, { left: a.x + "px", top: top + s.i * rowH + "px", width: width - gap - a.x + "px", height: rowH + "px" }); s.button.style.width = names - 8 + "px";

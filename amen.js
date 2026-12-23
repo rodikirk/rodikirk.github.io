@@ -206,10 +206,10 @@ function letGo(id) {
 }
 
 // ---------- where things are ----------
-let cols = 8, rows = 4, left = 0, right = 0, top0 = 0, rowH = 1, cellW = 1, notch = 30, size = 100;
+let cols = 8, rows = 4, edge = 0, left = 0, right = 0, top0 = 0, rowH = 1, cellW = 1, notch = 30, size = 100;
 function layout() {
   const flat = height < 480, phone = width <= 720; cols = flat ? 16 : 8; rows = CELLS / cols;
-  left = phone ? 12 : 46; right = width - (phone ? 12 : 24); top0 = barH + (flat ? 14 : 26);
+  edge = phone ? 0 : document.querySelector("rk-spine").offsetWidth; left = phone ? 12 : 46; right = width - (phone ? 12 : 24); top0 = barH + (flat ? 14 : 26);
   const end = $("play").getBoundingClientRect().top - (flat ? 4 : phone ? 24 : 14);
   rowH = (end - top0) / rows; cellW = (right - left) / cols; notch = constrain(rowH * 0.24, 22, 38);
   size = Math.min(cellW * 1.8, rowH * 0.84, 190); measure(); wake(300);
@@ -295,7 +295,7 @@ function strike(c) {
 // One string, as a list of [x, y, thickness].
 function trace(r, t) {
   const out = [], put = (x, y, w) => out.push([x, lineOf(r) + off(r, x, t) + y, w]), step = width < 721 ? 0.8 : 1.2;
-  for (let x = 0; x < left; x += 8) put(x, 0, 0);
+  for (let x = edge; x < left; x += 8) put(x, 0, 0);
   for (let c = r * cols; c < (r + 1) * cols; c++) {
     const hits = HITS[c], x0 = along(c, 0), w = along(c, 1) - x0, to = done(c), n = hits.length, hold = held && to ? 0.82 : 0.6;
     const energy = hits.map((what, i) => { const a = alive.get(c * 2 + i); if (!a || t < a.t0) return [hold, 0]; const s = t - a.t0, e = a.loud * Math.max(0, 1 - s / a.life) ** 1.5, shake = calm.matches ? 0 : 0.1 * e * Math.cos((s / 1000) * DRUMS[what].shake / a.slow); return [hold + (1.08 - hold) * e + shake, e]; });
@@ -322,11 +322,11 @@ function off(r, x, t) {
   let y = 0;
   for (const g of moving[r] || []) {
     const s = (t - g.t0) / 1000;
-    const d = x < g.x ? (x - 0) / g.x : (width - x) / (width - g.x); y += g.by * d * (calm.matches ? 0 : Math.cos(s * (g.slow ? 46 : 80)) * Math.exp(-s * (g.slow ? 5 : 9)));
+    const d = x < g.x ? (x - edge) / (g.x - edge) : (width - x) / (width - g.x); y += g.by * d * (calm.matches ? 0 : Math.cos(s * (g.slow ? 46 : 80)) * Math.exp(-s * (g.slow ? 5 : 9)));
   }
   if (held && pull) {
     const [a, b] = pull.span[r] || []; if (a === undefined) return y;
-    y += pull.by * (x < a ? x / a : x > b ? (width - x) / (width - b) : 1);
+    y += pull.by * (x < a ? (x - edge) / (a - edge) : x > b ? (width - x) / (width - b) : 1);
   }
   return y;
 }

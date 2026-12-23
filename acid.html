@@ -12,10 +12,10 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="rk/rk.css?v=0.4.0">
 <link rel="stylesheet" href="bar.css?v=7204cca5">
-<link rel="stylesheet" href="style.css?v=e3290bd2">
+<link rel="stylesheet" href="style.css?v=8d6d2e64">
 <link rel="stylesheet" href="scale-picker.css?v=8f555748">
 <link rel="stylesheet" href="acid.css?v=970b73c6">
-<link rel="stylesheet" href="phone.css?v=0ea04b51">
+<link rel="stylesheet" href="phone.css?v=6e5a6ac5">
 <script src="bar.js?v=db359a15" defer></script>
 <script src="p5.min.js?v=3af01ec8" defer></script>
 <script src="rk-sound/rk-sound.global.js?v=ea25cab8" defer></script>
@@ -92,17 +92,17 @@
       </div></div>
   </div>
 </div>
-<dialog class="rk-sheet" id="sheet" aria-label="settings">
+<dialog autofocus tabindex="-1" class="rk-sheet" id="sheet" aria-label="settings">
   <div class="sheethead"><h2 class="rk-heading">settings</h2><button class="rk-go rk-go--line" type="button" id="shut"><rk-symbol name="close" label="close"></rk-symbol></button></div>
 </dialog>
-<dialog class="rk-sheet" id="oddsheet" aria-labelledby="odds-title">
+<dialog autofocus tabindex="-1" class="rk-sheet" id="oddsheet" aria-labelledby="odds-title">
   <div class="sheethead"><h2 class="rk-heading" id="odds-title">odds</h2><div class="sheetend"><button class="rk-go rk-go--line" type="button" id="oddsreset">reset</button><button class="rk-go rk-go--line" type="button" id="oddsshut"><rk-symbol name="close" label="close"></rk-symbol></button></div></div>
   <div id="chains" role="radiogroup" aria-label="which odds"></div>
   <div id="figure"><svg id="arcs" aria-hidden="true"></svg><div id="states" role="radiogroup" aria-label="after which state"></div></div>
   <p class="rk-label rk-dim" id="after"></p>
   <div id="leans"></div>
 </dialog>
-<dialog class="rk-sheet" id="about" aria-labelledby="about-title">
+<dialog autofocus tabindex="-1" class="rk-sheet" id="about" aria-labelledby="about-title">
   <div class="sheethead"><h2 class="rk-heading" id="about-title">how it works</h2><button class="rk-go rk-go--line" type="button" id="aboutshut"><rk-symbol name="close" label="close"></rk-symbol></button></div>
   <p class="rk-lead">One string is bent into a bassline of sixteen steps. Two tunes are woven into it, a low one and a high one an octave up.</p>
   <p>Drag a note up or down to change it. Tap it to take it out or put it back. Drag sideways to draw a new line. Below the string, tap a bead for an accent or a slide.</p>

@@ -278,11 +278,12 @@ $("fewer").addEventListener("click", () => setSteps(st.steps - 1)); $("more").ad
 $("reroll").addEventListener("click", reroll);
 $("play").addEventListener("click", () => { touched = true; st.playing ? stop() : start(); });
 const tempo = $("tempo");
-function setTempo() { st.bpm = +tempo.value; $("bpm").textContent = st.bpm + " bpm"; tempo.style.setProperty("--at", ((st.bpm - tempo.min) / (tempo.max - tempo.min)) * 100 + "%"); document.documentElement.style.setProperty("--rk-bpm", st.bpm); if (Audio.rk) Audio.rk.master.tempo(st.bpm); }
+function setTempo() { st.bpm = +tempo.value; $("bpm").textContent = st.bpm; tempo.style.setProperty("--at", ((st.bpm - tempo.min) / (tempo.max - tempo.min)) * 100 + "%"); document.documentElement.style.setProperty("--rk-bpm", st.bpm); if (Audio.rk) Audio.rk.master.tempo(st.bpm); }
 tempo.value = st.bpm; tempo.addEventListener("input", setTempo); setTempo();
 const sheet = $("sheet");
-$("tune").addEventListener("click", () => sheet.showModal()); $("done").addEventListener("click", () => sheet.close());
-sheet.addEventListener("close", () => $("tune").focus({ preventScroll: true }));   // Safari does not give focus back by itself
+let byKey = false;
+$("tune").addEventListener("click", (e) => { byKey = e.detail === 0; sheet.showModal(); }); $("done").addEventListener("click", () => sheet.close());
+sheet.addEventListener("close", () => { if (byKey) $("tune").focus({ preventScroll: true }); });   // Safari does not give focus back by itself. After a tap it would only leave a box round the button
 sheet.addEventListener("click", (e) => { if (e.target === sheet) { const r = sheet.getBoundingClientRect(); if (e.clientY < r.top || e.clientX < r.left || e.clientX > r.right) sheet.close(); } });
 window.addEventListener("keydown", (e) => {
   if (sheet.open || e.metaKey || e.ctrlKey || e.altKey) return;

@@ -25,6 +25,7 @@ canvas { position: fixed; left: 0; top: 0; }
 .rk-sheet .group > .rk-label { width: 3rem; flex: none; }
 .rk-sheet .swing { width: 100%; max-width: 20rem; }
 .rk-sheet .swing > .rk-label { white-space: normal; }
+@media (max-width: 720px) { .rk-sheet .swing > .rk-label { width: auto; white-space: nowrap; } }
 .rk-sheet .rk-doors { flex-wrap: wrap; gap: 0 var(--rk-space-2); }
 .rk-sheet #clear { justify-self: start; margin-top: var(--rk-space-2); }
 .sheethead { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--rk-space-2); }
