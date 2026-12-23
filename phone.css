@@ -6,6 +6,10 @@ body { -webkit-touch-callout: none; }
 button, a, label, [role="radio"] { -webkit-tap-highlight-color: transparent; }
 
 @media (max-width: 720px), (max-height: 480px) {
+  /* Safari colours the strip behind its address bar from what sits on the bottom edge. After a sheet or the scales had been there it kept
+     their colour, whatever the page changed to. This band is always there for it to read instead; any thinner than 4px and Safari passes it over. */
+  body::after { content: ""; position: fixed; z-index: 3; inset: auto 0 0; height: 4px; background: var(--rk-ground); pointer-events: none; }
+
   /* Symbols that stand alone need no box. The symbol, not its button, lines up with the margin. */
   .corner #info, .sheethead .rk-go:has(> rk-symbol[label]) { width: var(--rk-hit); min-width: var(--rk-hit); min-height: var(--rk-hit); padding: 0; border-color: transparent; }
   .sheethead .rk-go:has(> rk-symbol[label]) { margin-right: -10px; }
