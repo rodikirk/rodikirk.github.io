@@ -24,7 +24,7 @@
 <link rel="stylesheet" href="bar.css?v=6c890840">
 <link rel="stylesheet" href="style.css?v=8d6d2e64">
 <link rel="stylesheet" href="scale-picker.css?v=8f555748">
-<link rel="stylesheet" href="acid.css?v=9019c7c2">
+<link rel="stylesheet" href="acid.css?v=5295f1dc">
 <link rel="stylesheet" href="phone.css?v=5427189e">
 <script src="bar.js?v=1e747561" defer></script>
 <script src="p5.min.js?v=3af01ec8" defer></script>
@@ -32,9 +32,10 @@
 <script src="common.js?v=59ec8e30" defer></script>
 <script src="scales.js?v=244b8135" defer></script>
 <script src="scale-picker.js?v=91c733ab" defer></script>
+<script src="tilt.js?v=c51a2405" defer></script>
 <script src="acid-line.js?v=76e0a233" defer></script>
-<script src="acid-sound.js?v=034a3ad3" defer></script>
-<script src="acid.js?v=0f0a6d3a" defer></script>
+<script src="acid-sound.js?v=ff32fb17" defer></script>
+<script src="acid.js?v=be2b28b9" defer></script>
 <script src="theme.js?v=6ee9d39c"></script>
 <script type="module" src="rk/start.js?v=0.4.0"></script>
 </head>
@@ -98,6 +99,7 @@
     <button class="rk-go rk-go--line" type="button" id="odds" aria-haspopup="dialog">odds</button>
     <button class="rk-go rk-go--line" type="button" id="tune" aria-haspopup="dialog"><rk-symbol name="tune" label="settings"></rk-symbol></button>
   </div>
+  <button class="rk-small rk-dim" type="button" id="tilt" aria-pressed="false" aria-label="tilt the phone to change the speed of the tape" hidden>tilt</button>
   <div class="panel" id="filter">
     <label class="group"><span class="rk-label rk-dim">tone</span><input type="range" class="rk-slide" id="tone" min="0" max="100" value="48" aria-label="tone: how far the filter is open"></label>
     <label class="group"><span class="rk-label rk-dim">squelch</span><input type="range" class="rk-slide" id="squelch" min="0" max="100" value="68" aria-label="squelch: how much the filter sings"></label>

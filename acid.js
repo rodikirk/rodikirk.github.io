@@ -6,7 +6,7 @@
 //
 // Hands: drag a step up or down, tap it out or in, or drag sideways to draw. The two rows of beads underneath are
 // accents and slides. An accent bead goes round three states: accent, a plain note, a rest. vary, new and odds
-// change the line; back undoes any of it.
+// change the line; back undoes any of it. On a phone, tilt makes the way it leans the speed of the tape.
 //
 // acid-line.js writes the notes and acid-sound.js holds the voices. This file is the clock, the string and the page.
 
@@ -33,7 +33,7 @@ function sound() {
   if (!ready) {
     ready = true;
     rk.loadInstrument(AcidSound.KIT); for (const v of AcidSound.VOICES) rk.loadInstrument(AcidSound.patch(v, tone, squelch));
-    rk.master.tempo(bpm);
+    rk.master.tempo(bpm * speed);
     rk.master.delay({ sync: 0.75, feedback: ECHO, tone: 2000, pingpong: 0.6, level: 1 });
     rk.master.reverb({ size: PLATE, decay: 1.6, damp: 4500, lowcut: 250, level: 1 });
     rk.master.tape({ drive: 0.35, wow: 0.04, flutter: 0.03 });
@@ -47,7 +47,7 @@ let patched = 0;
 function patches() {
   const rk = Audio.rk; if (!rk || !ready) return;
   const t = pageNow(), wander = 0.6 * Math.sin(t * 0.53) + 0.4 * Math.sin(t * 1.31 + 1); patched = t;
-  const set = AcidSound.filter(tone, squelch, wander); for (const k in set) rk.setInstrument(instrument(), k, set[k]);
+  const set = AcidSound.filter(tone, squelch, wander, speed); for (const k in set) rk.setInstrument(instrument(), k, set[k]);
 }
 const pitchOf = (s) => L.BASE + Scales.pitch(mode.scale, s.d), nameOf = (s) => L.noteName(pitchOf(s), mode.sharp), topD = () => L.max(mode.scale.length);
 const instrument = () => `a-${AcidSound.VOICES[voice]}`, hard = (s) => (s.accent ? AcidSound.ACCENT : AcidSound.PLAIN);
@@ -61,14 +61,15 @@ function playStep(i, T, step) {
   if (held && !L.joins(steps, i)) release(when);   // the line changed under a note that was going to run on
   held = 0; if (s.kind === L.REST) return;
   const on = L.joins(steps, (i + 1) % N), id = rk.nextId();
-  rk.note({ id, strip: ACID, instrument: instrument(), pitch: pitchOf(s), velocity: hard(s), when, duration: step * (on ? AcidSound.SLIDE : AcidSound.NOTE) });
+  rk.note({ id, strip: ACID, instrument: instrument(), pitch: pitchOf(s) + bend(), velocity: hard(s), when, duration: step * (on ? AcidSound.SLIDE : AcidSound.NOTE) });
+  sounding.push({ id, when, pitch: pitchOf(s) }); if (sounding.length > 4) sounding.shift();
   if (on) held = id;
 }
-function hit(i, T) { const rk = sound(); if (rk && clockOff !== null) for (const [pitch, velocity] of AcidSound.drums(i)) rk.note({ strip: KIT, instrument: "a-kit", pitch, velocity, when: T + clockOff }); }
+function hit(i, T) { const rk = sound(); if (rk && clockOff !== null) for (const [pitch, velocity] of AcidSound.drums(i)) rk.note({ strip: KIT, instrument: "a-kit", pitch, velocity, tune: bend(), when: T + clockOff }); }
 // Heard when the line is stopped and a hand changes it.
 function preview(i) {
   const rk = sound(), s = steps[i]; if (!rk || playing || s.kind === L.REST) return;
-  wake(); rk.note({ strip: ACID, instrument: instrument(), pitch: pitchOf(s), velocity: hard(s), when: rk.now() + Math.max(0, readyAt - pageNow()), duration: 0.16 });
+  wake(); rk.note({ strip: ACID, instrument: instrument(), pitch: pitchOf(s) + bend(), velocity: hard(s), when: rk.now() + Math.max(0, readyAt - pageNow()), duration: 0.16 });
 }
 
 // ---------- stop: the tape slows to a halt with the line still running on it ----------
@@ -96,6 +97,34 @@ function wake() {
   if (hushed) { hushed = false; rk.master.delay({ feedback: ECHO }).reverb({ size: PLATE }); }
   rk.master.gain(0, t); rk.deck("master").start(0.02, t + 0.03); rk.master.gain(Audio.muted ? 0 : 0.8, t + 0.13 + late); readyAt = pageNow() + 0.14 + late;   // 0.8 is the site's level, set in rkWidgetAudio
   setTimeout(() => { if (Audio.muted) rk.master.gain(0); }, 200 + late * 1000);   // in case the sound was turned off meanwhile
+}
+
+// ---------- tilt: how the phone leans is how fast the tape runs ----------
+// Straight up is normal speed. Leaning back slows it, to a stop at FLAT_AT; tipping it forward speeds it up, to FASTEST. The
+// clock, the pitch, the envelopes and the filter all go by the one speed, and the echo follows the tempo, so it slides too.
+const STEADY = 8, FLAT_AT = 70, OVER_AT = 50, FASTEST = 1.5, MOTOR = 0.07;   // STEADY: degrees either side of upright that change nothing, so it is easy to stay in tune
+let speed = 1, rest = 0, lastT = 0, sounding = [], bent = 0;   // rest: music left before the next step, kept while the tape is stopped. lastT: the last step handed over
+const bend = () => Math.max(-36, 12 * Math.log2(speed || 0.01));   // the speed, in semitones
+const speedAt = (lean) => (lean > 0 ? 1 - constrain((lean - STEADY) / (FLAT_AT - STEADY), 0, 1) : 1 + (FASTEST - 1) * constrain((-lean - STEADY) / (OVER_AT - STEADY), 0, 1));
+function turnTape(t, dt) {
+  if (wound) return;   // it is already stopping
+  const want = Tilt.on ? speedAt(Tilt.lean) : 1; let to = speed + (want - speed) * (1 - Math.exp(-dt / MOTOR));
+  if (Math.abs(want - to) < 0.003) to = want; if (to < 0.05 && want < 0.05) to = 0;
+  if (to === speed) return;
+  const was = speed; speed = to;
+  if (!to) { if (nextT < Infinity) { rest = Math.max(0, nextT - t) * was; nextT = Infinity; } }
+  else if (!was) nextT = t + rest / to;
+  else if (nextT > t) nextT = Math.max(t + ((nextT - t) * was) / to, lastT + 0.02);
+  const rk = Audio.rk; if (!rk || !ready) return;
+  const now = rk.now(), level = Math.min(1, to * 2.5);   // the last of it fades, as on a tape
+  if (level < 1 || was * 2.5 < 1) { for (const s of [ACID, KIT]) rk.strip(s).gain(level); rk.master.delay({ level }).reverb({ level }); }
+  if (!to) { hush(); sounding = []; if (playing) say("stand it up to play"); return; }
+  for (const n of sounding) rk.noteSet(n.id, "pitch", n.pitch + bend(), 0.03, n.when > now ? n.when + 0.001 : undefined);
+  rk.master.tempo(bpm * to); if (t - bent > 0.03 || to === want) { bent = t; patches(); }
+}
+async function pressTilt() {
+  const b = $("tilt"); if (Tilt.on) Tilt.stop(); else { b.disabled = true; const got = await Tilt.start(); say(got === "on" ? "upright: full speed" : got === "refused" ? "motion is turned off" : "no motion sensor"); b.disabled = false; }
+  b.setAttribute("aria-pressed", Tilt.on); b.textContent = Tilt.on ? "tilt on" : "tilt"; b.classList.toggle("rk-dim", !Tilt.on);
 }
 
 // ---------- changing the line ----------
@@ -127,7 +156,8 @@ function run(t) {
   if (!playing && !left && !wound) return;
   // The first tap is still starting the sound: wait for it (but not for ever), so the opening notes are heard.
   if (Audio.rk && !Audio.running && t - startedAt < 1) { nextT = t + 0.06; return; }
-  const step = 60 / bpm / 4;
+  if (!speed) { if (nextT < Infinity) { rest = Math.max(0, nextT - t); nextT = Infinity; } return; }   // the tape is stopped: keep the place
+  const step = 60 / bpm / 4 / speed;
   // After a stall or a hidden tab, skip the steps that were missed, so the beat stays where it was.
   if (nextT < t - 0.1) { const missed = Math.ceil((t + 0.01 - nextT) / step); nextT += missed * step; count += missed; release(); }
   while (nextT - t < LOOKAHEAD && (playing || left > 0 || (wound && nextT < wound + STOP * (REACH + 0.03)))) {   // a stopping tape plays no further than that
@@ -135,7 +165,7 @@ function run(t) {
     const b = Math.floor(count / N); if (b !== bar) { bar = b; if (playing && evolve && b % evolve === 0) vary(1, true); }
     playStep(i, T, long); if (drums && (playing || wound)) hit(i, T);
     if (count % 2 === 0) patches();
-    queue.push({ T, i, step: long }); nextT += step; count++;
+    queue.push({ T, i, step: long * speed, gone: 0 }); lastT = T; nextT += step; count++;
     if (!playing && !wound && --left === 0) { release(T + long + (clockOff || 0)); queue.push({ T: T + long, end: true }); }
   }
 }
@@ -143,7 +173,7 @@ function settle(t) {
   while (queue.length && queue[0].T <= t) {
     const e = queue.shift();
     if (e.end) { head = null; $("now").textContent = ""; continue; }
-    head = e; const s = steps[e.i];
+    head = e; e.gone = (t - e.T) * speed; const s = steps[e.i];
     if (s.kind !== L.REST) { if (!L.joins(steps, e.i) || s.slide) shake(e.i, s.accent ? 1.3 : 0.8); $("now").textContent = nameOf(s); picker.answer(pitchOf(s) - L.BASE, yOf(blockOf(e.i), s.d)); }
     liveChain(s);
   }
@@ -215,7 +245,8 @@ function along(from, to, r) {   // the string between two points, bends included
 }
 
 // ---------- p5 ----------
-let corner, tray, last = 0;
+let corner, tray, last = 0, played = 0;   // played: where the tape had got to at the last frame
+
 function setup() {
   const c = createCanvas(windowWidth, windowHeight); c.elt.setAttribute("aria-hidden", "true");
   corner = document.querySelector(".corner"); tray = document.querySelector(".tray");
@@ -234,7 +265,8 @@ function draw() {
   if (Audio.ctx && Audio.running) { const d = Audio.ctx.currentTime - t; clockOff = clockOff === null || Math.abs(d - clockOff) > 0.05 ? d : clockOff + (d - clockOff) * 0.02; }
   if (saidAt && t - saidAt > 3) { $("say").textContent = ""; saidAt = 0; }
   if (strings.length !== rows) strings = Array.from({ length: rows }, () => ({ u: new Float32Array(cols * PER + 1), v: new Float32Array(cols * PER + 1), heat: 0, side: 1 }));
-  run(t); settle(tape(t)); moveStrings(dt);
+  turnTape(t, dt); run(t);
+  const at_ = tape(t); if (head) head.gone += Math.max(0, at_ - played) * speed; played = at_; settle(at_); moveStrings(dt);
   const ease = calm.matches ? 1 : 1 - Math.exp(-dt * 22); for (let i = 0; i < N; i++) eased[i] += (steps[i].d - eased[i]) * ease;
   const f = theme(), rest = color(f.line), ink = color(f.fg), dim = color(f.dim);
   background(f.bg); picker.draw(); strokeJoin(ROUND);
@@ -262,7 +294,7 @@ function draw() {
   }
   // The bead: the one spot-coloured thing. It runs along the string, and sits small on a rest.
   if (head) {
-    const s = steps[head.i], r = Math.floor(head.i / cols), go = calm.matches ? 0.3 : constrain((tape(t) - head.T) / head.step, 0, 1), q = at(head.i + go * 0.98 + 0.02, r);
+    const s = steps[head.i], r = Math.floor(head.i / cols), go = calm.matches ? 0.3 : constrain(head.gone / head.step, 0, 1), q = at(head.i + go * 0.98 + 0.02, r);
     noStroke(); fill(f.spot); circle(q.x, q.y, s.kind === L.REST ? 10 : s.accent ? 26 : 20);
   }
 }
@@ -409,7 +441,8 @@ function controls() {
   const first = () => preview(Math.max(0, steps.findIndex((s) => s.kind !== L.REST)));
   cycle("voice", "voice", () => AcidSound.VOICES[voice], () => { voice = (voice + 1) % AcidSound.VOICES.length; patches(); first(); });
   picker = ScalePicker.mount({ button: $("who"), start: mode.name, choose: (s) => { steps = L.refit(steps, mode.scale.length, s.scale.length); mode = s; strum(); } });
-  const tempo = (by) => { bpm = constrain(bpm + by, 80, 160); $("bpm").value = bpm; document.documentElement.style.setProperty("--rk-bpm", bpm); if (ready) Audio.rk.master.tempo(bpm); };
+  const tempo = (by) => { bpm = constrain(bpm + by, 80, 160); $("bpm").value = bpm; document.documentElement.style.setProperty("--rk-bpm", bpm); if (ready) Audio.rk.master.tempo(bpm * speed); };
+  if (Tilt.can) { $("tilt").hidden = false; press("tilt", pressTilt); }
   press("slower", () => tempo(-2)); press("faster", () => tempo(2)); tempo(0);
   $("drums").addEventListener("change", (e) => (drums = e.target.checked));
   const slide = (id, min, max, set) => { const go = () => { const v = +$(id).value; $(id).style.setProperty("--at", ((v - min) / (max - min)) * 100 + "%"); set(v); }; $(id).addEventListener("input", go); go(); };

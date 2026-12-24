@@ -11,6 +11,10 @@ body:has(#now:not(:empty), #say:not(:empty)) .who { padding-bottom: 1.2rem; }
 .tray { position: fixed; z-index: 4; white-space: nowrap; left: calc(var(--rk-spine) + var(--rk-space-3)); right: var(--rk-space-4); bottom: var(--low); display: flex; align-items: flex-end; gap: var(--rk-space-2) var(--rk-space-5); }
 .tray .who { min-width: 9.5rem; }
 .tray #filter { margin-left: auto; }
+/* On a phone, at the right of the scale's row, where pads and rings have theirs. */
+#tilt { flex: none; min-width: var(--rk-hit); min-height: var(--rk-hit); padding: 0; border: 0; background: none; text-align: right; cursor: pointer; touch-action: manipulation; }
+#tilt[hidden] { display: none; }
+#tilt[aria-pressed="true"] { color: var(--rk-ink); }
 .transport { display: flex; flex: none; gap: var(--rk-space-2); }
 .corner { position: fixed; z-index: 4; right: var(--rk-space-4); top: calc(var(--bar) + var(--rk-space-2)); display: flex; align-items: flex-end; gap: var(--rk-space-5); white-space: nowrap; }
 .tray .panel, .corner .panel { display: flex; align-items: flex-end; gap: var(--rk-space-5); }
@@ -68,6 +72,7 @@ output { font-variant-numeric: tabular-nums; }
   .tray #filter .rk-slide { margin-top: calc(-1 * var(--rk-space-2)); }
   .readout { left: calc(var(--rk-space-3) + var(--rk-hit) + var(--rk-space-1)); }
   .tray .transport { order: -1; flex: 1 0 100%; }
+  #tilt { margin-left: auto; margin-right: var(--rk-space-1); }
   .tray .transport .rk-go { flex: 1; padding: 0; min-width: var(--rk-hit); }
   .tray .transport .rk-go:has(> rk-symbol) { flex: 0 0 var(--rk-hit); }
 }

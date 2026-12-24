@@ -8,9 +8,10 @@ const AcidSound = (() => {
   const GAIN = { saw: -2, square: 0.2 };   // dB. The square is the louder of the two by about 1 LU, as it was before
   // tone and squelch are 0 to 1. tone is a 303's cutoff knob. squelch is its resonance, and how far the envelope
   // opens the filter. wander is -1 to 1 and moves the filter a little, as acid-test's does.
-  const filter = (tone, squelch, wander = 0) => ({ cut: 314 * (2394 / 314) ** tone * 2 ** (wander * 0.2), res: Math.min(1, 0.2 + 0.78 * squelch + wander * 0.03), env: 0.25 + 0.55 * squelch });
+  // speed is the tape's: the filter opens and the envelopes run with it, as they would on a tape.
+  const filter = (tone, squelch, wander = 0, speed = 1) => ({ cut: Math.max(40, 314 * (2394 / 314) ** tone * 2 ** (wander * 0.2) * speed), decay: Math.min(3, 0.35 / speed), accentDecay: Math.min(3, 0.2 / speed), slide: Math.min(0.5, 0.06 / speed), res: Math.min(1, 0.2 + 0.78 * squelch + wander * 0.03), env: 0.25 + 0.55 * squelch });
   const patch = (voice, tone, squelch) => ({ format: "rk-sound-1", id: `a-${voice}`, name: voice, category: "bass", type: "acid", voices: 1, gain: GAIN[voice],
-    acid: { wave: voice === "square" ? 1 : 0, ...filter(tone, squelch), decay: 0.35, accent: 0.8, drive: 0.3, wow: 0.1, bass: 70, slide: 0.06 } });
+    acid: { wave: voice === "square" ? 1 : 0, ...filter(tone, squelch), accent: 0.8, drive: 0.3, wow: 0.1, bass: 70 } });
   const KIT = { format: "rk-sound-1", id: "a-kit", name: "drums", category: "kit", type: "kit", voices: 12, gain: 1.5, pads: [
     { note: 36, drum: { tone: 1, f0: 230, f1: 47, sweep: 0.07, tdecay: 0.36, noise: 0.12, nmode: "lp", nfreq: 2400, nq: 0.7, ndecay: 0.012, vel: 1, level: 1 } },
     { note: 39, drum: { tone: 0, noise: 1, nmode: "bp", nfreq: 1500, nq: 0.9, bursts: 3, burstGap: 0.011, burstDecay: 0.022, tailLevel: 0.6, ndecay: 0.16, vel: 1, level: 0.75 } },
