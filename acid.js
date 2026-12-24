@@ -5,7 +5,8 @@
 // slides, the note is not struck again: the pitch runs along the string to the next one, as on a 303.
 //
 // Hands: drag a step up or down, tap it out or in, or drag sideways to draw. The two rows of beads underneath are
-// accents and slides. vary, new and odds change the line; back undoes any of it.
+// accents and slides. An accent bead goes round three states: accent, a plain note, a rest. vary, new and odds
+// change the line; back undoes any of it.
 //
 // acid-line.js writes the notes and acid-sound.js holds the voices. This file is the clock, the string and the page.
 
@@ -243,6 +244,9 @@ function where(x, y) {
 function setNote(i, d) { const s = steps[i]; if (s.d === d && s.kind !== L.REST) return; s.d = d; if (s.kind === L.REST) s.kind = s.st[s.st.part ? "highNote" : "lowNote"] = L.NEW; shake(i, 0.4); preview(i); }
 function setKind(i, on) { const s = steps[i]; s.kind = s.st[s.st.part ? "highNote" : "lowNote"] = on ? L.NEW : L.REST; shake(i, on ? 0.8 : 0.4); preview(i); }
 function setMark(i, key, on) { const s = steps[i]; if (s.kind === L.REST) setKind(i, true); if (s[key] === on) return; s[key] = on; s.st[key] = +on; shake(i, 0.6); preview(i); }   // on a rest it brings the note back
+// A bead in the accent row goes round three states: accent, then a plain note, then a rest.
+const turn = (s) => (s.kind === L.REST ? "accent" : s.accent ? "note" : "rest");
+function setTurn(i, to) { if (to !== "rest") setMark(i, "accent", to === "accent"); else if (steps[i].kind !== L.REST) setKind(i, false); }
 const about = (i) => { const s = steps[i]; return `step ${i + 1}, ${s.kind === L.REST ? "rest" : nameOf(s) + (s.accent ? ", accent" : "") + (s.slide ? ", slide" : "")}`; };
 function boardEvents() {
   const el = $("board");
@@ -251,7 +255,8 @@ function boardEvents() {
     keyed = false; const p = where(e.clientX, e.clientY); if (!p) return;
     el.setPointerCapture(e.pointerId); remember(); hover = -1; cursor = p.i;
     drag = { id: e.pointerId, ...p, x: e.clientX, y: e.clientY, px: e.clientX, py: e.clientY, way: null };
-    if (p.part !== "note") { drag.on = steps[p.i].kind === L.REST || !steps[p.i][p.part]; setMark(p.i, p.part, drag.on); }
+    if (p.part === "accent") { drag.to = turn(steps[p.i]); setTurn(p.i, drag.to); }
+    else if (p.part === "slide") { drag.on = steps[p.i].kind === L.REST || !steps[p.i].slide; setMark(p.i, "slide", drag.on); }
   });
   el.addEventListener("pointermove", (e) => {
     if (!drag || drag.id !== e.pointerId) { const p = e.pointerType === "mouse" && !drag && where(e.clientX, e.clientY); hover = p && p.part === "note" ? p.i : -1; return; }
@@ -263,7 +268,7 @@ function boardEvents() {
     for (let k = 1; k <= n; k++) {
       const x = drag.px + ((e.clientX - drag.px) * k) / n, y = constrain(drag.py + ((e.clientY - drag.py) * k) / n, b.y, b.accent - 1);
       const p = where(x, drag.part === "note" ? y : b[drag.part] + 5); if (!p) continue;
-      if (drag.part === "note") { setNote(p.i, p.d); $("now").textContent = nameOf(steps[p.i]); } else if (p.i !== drag.i) { setMark(p.i, drag.part, drag.on); }
+      if (drag.part === "note") { setNote(p.i, p.d); $("now").textContent = nameOf(steps[p.i]); } else if (p.i !== drag.i) { drag.part === "accent" ? setTurn(p.i, drag.to) : setMark(p.i, "slide", drag.on); }
     }
     drag.px = e.clientX; drag.py = e.clientY;
   });
