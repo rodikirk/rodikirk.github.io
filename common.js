@@ -29,7 +29,12 @@ Audio.onchange = () => soundSwitch.update();
   let kit = false;
   Audio.unlock = function () {
     const first = !this.rk, ctx = start.call(this);
-    if (first && this.rk) { this.rk.loadPresets(["nylon", "vibes"]); this.rk.strip(0).sends({ room: 0.2, reverb: 0.12 }); }
+    if (first && this.rk) {
+      this.rk.loadPresets(["nylon", "vibes"]); this.rk.strip(0).sends({ room: 0.2, reverb: 0.12 });
+      // Every page's mix goes through a desk channel and onto a tape machine (rk-sound's house settings).
+      // To hear the site without it, take this line out; one page can turn it off with rk.master.colour(false).
+      this.rk.master.colour();
+    }
     return ctx;
   };
   Audio.pluck = function (freq, vel = 0.7, bright = 0.5, wet = 0.3, when, pan = 0) { if (this.rk) this.rk.note({ strip: 0, instrument: "nylon", pitch: key(freq), velocity: hard(vel), bright, send: wet * 0.35, pan, when }); };

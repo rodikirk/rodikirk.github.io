@@ -7,10 +7,33 @@ const RK_VERSION = "0.2.0";
 // audio worklet (live sound), the page (offline rendering) and Node (tests).
 
 const RK_MASTER = -1;
+const RK_CHAIN = -2;         // the send chain, as a bus for effects
 const RK_INSERT_SLOTS = 4;   // effects in a row on each strip and on the master
-const RK_PARAM = {"stripGain":0,"stripPan":1,"stripMute":2,"stripFilterMode":3,"stripFilterCutoff":4,"stripFilterRes":5,"stripTranspose":6,"stripSendReverb":7,"stripSendRoom":8,"stripSendDelay":9,"stripAuxTarget":10,"stripChorus":11,"stripDrive":12,"stripGritRate":13,"stripGritBits":14,"stripSpeakerLift":15,"stripInput":16,"stripGlide":17,"masterGain":100,"masterProfile":101,"masterTempo":102,"tapeDrive":103,"tapeWow":104,"tapeFlutter":105,"compThreshold":106,"compRatio":107,"compAttack":108,"compRelease":109,"compMakeup":110,"compMix":111,"limitCeiling":112,"delayTime":113,"delaySync":114,"delayFeedback":115,"delayTone":116,"delayPingpong":117,"delayLevel":118,"reverbSize":119,"reverbDecay":120,"reverbDamp":121,"reverbPredelay":122,"reverbLowcut":123,"reverbLevel":124,"roomSize":125,"roomDecay":126,"roomDamp":127,"roomPredelay":128,"roomLowcut":129,"roomLevel":130,"extSendTarget":131,"inputLevel":132};       // parameter name -> number, generated from rk_sound.h by the build
+const RK_PARAM = {"stripGain":0,"stripPan":1,"stripMute":2,"stripFilterMode":3,"stripFilterCutoff":4,"stripFilterRes":5,"stripTranspose":6,"stripSendReverb":7,"stripSendRoom":8,"stripSendDelay":9,"stripAuxTarget":10,"stripChorus":11,"stripDrive":12,"stripGritRate":13,"stripGritBits":14,"stripSpeakerLift":15,"stripInput":16,"stripGlide":17,"stripSendChain":18,"masterGain":100,"masterProfile":101,"masterTempo":102,"tapeDrive":103,"tapeWow":104,"tapeFlutter":105,"compThreshold":106,"compRatio":107,"compAttack":108,"compRelease":109,"compMakeup":110,"compMix":111,"limitCeiling":112,"delayTime":113,"delaySync":114,"delayFeedback":115,"delayTone":116,"delayPingpong":117,"delayLevel":118,"reverbSize":119,"reverbDecay":120,"reverbDamp":121,"reverbPredelay":122,"reverbLowcut":123,"reverbLevel":124,"roomSize":125,"roomDecay":126,"roomDamp":127,"roomPredelay":128,"roomLowcut":129,"roomLevel":130,"extSendTarget":131,"inputLevel":132,"chainLevel":133};       // parameter name -> number, generated from rk_sound.h by the build
 const RK_DECK = { stop: 0, start: 1, spinback: 2, scratch: 3, recordLevel: 4 };
 const RK_NOTE_SET = { pitch: 0, gain: 1 };
+// Where the time sits in each kind of command message.
+const RK_WHEN_INDEX = { n: 5, o: 2, s: 5, a: 2, p: 4, feed: 4, d: 4, use: 3, deckLoad: 3, fx: 4, fxp: 6, ip: 4 };
+// The version of the files this text is built into. The page script, the worklet file and the engine
+// file are fetched one by one, and a browser can hold an old copy of one of them; each says its version
+// when sound starts and the page checks that they agree. The build writes rk_sound.h's version here (a
+// web test fails if the two differ).
+const RK_CORE_VERSION = "0.2.0";
+// A short stamp of the build these files came from: the build works it out from the sources and the
+// engine file, so two builds with the same version number can still be told apart. The page also puts
+// it on the addresses of the worklet and engine files, so a browser cannot hand back an older copy.
+// Empty when run straight from the sources.
+const RK_BUILD = "394e0c0c5e";
+// A short fingerprint of the parameter numbers this text was built with. Two builds can carry the same
+// version and still number the controls differently; the page compares its own with the worklet's.
+function rkParamSum() {
+  let h = 2166136261;
+  for (const name of Object.keys(RK_PARAM).sort()) {
+    const text = name + "=" + RK_PARAM[name] + ";";
+    for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  }
+  return (h >>> 0).toString(16);
+}
 
 function rkUtf8(str) {
   // TextEncoder does not exist inside an audio worklet, so encode by hand.
@@ -66,7 +89,10 @@ class RKCore {
     this._fx = null;         // effect type name -> { index, params: name -> number }
     this._vt = null;         // added voice type name -> control name -> number
     this._types = new Map(); // instrument id -> its type
+    this._own = [];          // strip -> true once it has been given an instrument of its own
+    this._saidOnce = new Set();
     this.needsCollect = false;
+    this._block = -1;        // the length of blockL and blockR; -1 when they must be made again
     this._reserve(1024);
   }
 
@@ -89,6 +115,7 @@ class RKCore {
       this.inR = new Float32Array(this._heap, b + n * 12, n);
       this.sendL = new Float32Array(this._heap, b + n * 16, n);
       this.sendR = new Float32Array(this._heap, b + n * 20, n);
+      this._block = -1;
     }
   }
   _str(s) {
@@ -115,6 +142,12 @@ class RKCore {
   // Something the page asked for could not be done (a misspelt name, a value that is not a number). The
   // sound carries on; the page is told, so a mistake is not silent.
   _problem(text) { if (this.problems.length < 32) this.problems.push("rk-sound: " + text); }
+  // The same, for mistakes that can come with every note: each one is reported the first time only.
+  _once(text) {
+    if (this._saidOnce.has(text)) return;
+    if (this._saidOnce.size < 256) this._saidOnce.add(text);
+    this._problem(text);
+  }
   lastError() { return this._cstr(this.x.rk_last_error(this.engine)); }
   version() { return this._cstr(this.x.rk_version()); }
 
@@ -122,10 +155,16 @@ class RKCore {
   // channels: one or two Float32Arrays.
   addSample(name, channels, rate) {
     const nch = Math.min(2, channels.length), frames = channels[0].length;
+    // Each list is copied across in one go and the engine reads them as they are: this runs between
+    // audio blocks, and weaving the two lists together sample by sample took four times as long.
     const p = this.x.malloc(Math.max(1, frames * nch) * 4), ns = this._str(name);
-    const m = new Float32Array(this.x.memory.buffer, p, frames * nch);
-    for (let c = 0; c < nch; c++) { const src = channels[c]; for (let i = 0; i < frames; i++) m[i * nch + c] = src[i]; }
-    const idx = this.x.rkw_sample_add(this.engine, ns, p, nch, frames, rate);
+    const put = (src, at) => {   // a second list of another length is cut or filled out with silence
+      const m = new Float32Array(this.x.memory.buffer, at, frames);
+      if (src.length >= frames) m.set(src.length === frames ? src : src.subarray(0, frames)); else { m.fill(0); m.set(src); }
+    };
+    put(channels[0], p);
+    if (nch > 1) put(channels[1], p + frames * 4);
+    const idx = this.x.rkw_sample_add_lists(this.engine, ns, p, nch > 1 ? p + frames * 4 : 0, frames, rate);
     this.x.free(p); this.x.free(ns);
     if (idx < 0) throw new Error("rk-sound: " + this.lastError());
     return idx;
@@ -159,7 +198,13 @@ class RKCore {
     const s = this._ids.get(inst);
     return s === undefined ? -2 : s;
   }
-  useInstrument(strip, inst, time) { return this.x.rkw_strip_use_instrument(this.engine, strip, this.slot(inst), time || 0) === 1; }
+  useInstrument(strip, inst, time) {
+    const slot = this.slot(inst);
+    if (slot === -2) { this._once("strip " + strip + ' was asked to use the instrument "' + inst + '", which is not loaded'); return false; }
+    if (this.x.rkw_strip_use_instrument(this.engine, strip, slot, time || 0) !== 1) { this._once("strip " + strip + " could not be given that instrument: there is no such strip, or no instrument in that place"); return false; }
+    this._own[strip | 0] = true;
+    return true;
+  }
   collect() { this.x.rk_collect(this.engine); }
 
   // ---- reels: sound held in memory, for heads and grain voices. reel: 0 to 7 ----
@@ -223,9 +268,13 @@ class RKCore {
   }
   // Four numbers the effect in a slot reports for drawing. A head: position (s), loop start (s), loop
   // length (s), recording (0 or 1). Glue: dB of gain reduction.
-  insertMeter(bus, slot) {
+  insertMeter(bus, slot) { return this.insertMeterInto(bus, slot, [0, 0, 0, 0], 0); }
+  // The same four numbers written into a list the caller already has, starting at `at`: the audio
+  // thread reads them many times a second and should not make a new list each time.
+  insertMeterInto(bus, slot, out, at) {
     const e = this.engine, x = this.x;
-    return [x.rk_insert_meter(e, bus, slot | 0, 0), x.rk_insert_meter(e, bus, slot | 0, 1), x.rk_insert_meter(e, bus, slot | 0, 2), x.rk_insert_meter(e, bus, slot | 0, 3)];
+    for (let i = 0; i < 4; i++) out[at + i] = x.rk_insert_meter(e, bus, slot | 0, i);
+    return out;
   }
   // One call by name, for the messages the page sends: returns its result or throws.
   reelCall(op, args) {
@@ -245,7 +294,8 @@ class RKCore {
   // ---- commands; times are sample counts on the engine's clock, 0 = now ----
   note(strip, inst, pitch, velocity, start, length, id, pan, send, tune, decay, bright) {
     const slot = this.slot(inst);
-    if (slot === -2) return false;
+    if (slot === -2) { this._once('a note asked for the instrument "' + inst + '", which is not loaded, so it was not played'); return false; }
+    if (slot === -1 && !this._own[strip | 0]) this._once("a note was sent to strip " + (strip | 0) + ", which has no instrument of its own: call strip(" + (strip | 0) + ").use(id) first, or name an instrument in the note");
     this.x.rkw_note(this.engine, strip | 0, slot, pitch, velocity, start || 0, length == null ? -1 : length, id >>> 0,
       pan || 0, send == null ? -1 : send, tune || 0, decay || 0, bright == null ? -1 : bright);
     return true;
@@ -253,6 +303,14 @@ class RKCore {
   noteOff(id, time) { this.x.rkw_note_off(this.engine, id >>> 0, time || 0); }
   noteSet(id, what, value, glide, time) { this.x.rkw_note_set(this.engine, id >>> 0, what, value, glide || 0, time || 0); }
   allNotesOff(strip, time) { this.x.rkw_all_notes_off(this.engine, strip == null ? -1 : strip, time || 0); }
+  // Forgets the notes that were sent ahead and have not started, on one strip or (no strip, or -1) on all.
+  // Notes already sounding carry on. The engine takes its time here as a whole 64-bit number, which
+  // JavaScript writes as 0n: "as soon as possible".
+  cancelNotes(strip) {
+    if (!this.x.rkw_cancel_notes) { this._once("this engine file is an older one that cannot forget notes sent ahead"); return false; }
+    this.x.rkw_cancel_notes(this.engine, strip == null ? -1 : strip, 0);
+    return true;
+  }
   setParam(target, param, value, time) {
     if (!Number.isFinite(value)) { this._problem("a parameter was given a value that is not a number, and left as it was"); return; }
     this.x.rkw_set_param(this.engine, target, param, value, time || 0);
@@ -268,29 +326,29 @@ class RKCore {
   // ---- what is there: every parameter, voice type and effect type, with ranges and descriptions ----
   describeText() { return this._cstr(this.x.rk_describe(this.engine)); }
   describe() { return JSON.parse(this.describeText()); }
-  _effect(name) {
-    if (!this._fx) {
-      this._fx = new Map();
-      for (const fx of this.describe().effects) {
-        const params = new Map();
-        fx.params.forEach((q, i) => params.set(q.name, i));
-        this._fx.set(fx.name, { index: fx.index, params });
-      }
+  // The tables that turn effect, voice and control names into numbers. They are made the first time a
+  // name is used; the audio worklet makes them when it starts, so that no block has to stop and build them.
+  prepare() {
+    if (this._fx) return;
+    const d = this.describe();
+    this._fx = new Map();
+    for (const fx of d.effects) {
+      const params = new Map();
+      fx.params.forEach((q, i) => params.set(q.name, i));
+      this._fx.set(fx.name, { index: fx.index, params });
     }
-    return this._fx.get(name);
+    this._vt = new Map();
+    for (const v of d.voices.concat(d.builtin || [])) {
+      const params = new Map();
+      v.params.forEach((q, i) => params.set(q.name, i));
+      this._vt.set(v.name, params);
+    }
   }
+  _effect(name) { this.prepare(); return this._fx.get(name); }
   // Sets one control (by name) of an instrument that uses an added voice type, for the notes sounding
   // and the ones to come. False if the instrument or the control is not known.
   instrumentSet(id, control, value, time) {
-    if (!this._vt) {
-      this._vt = new Map();
-      const d = this.describe();
-      for (const v of d.voices.concat(d.builtin || [])) {
-        const params = new Map();
-        v.params.forEach((q, i) => params.set(q.name, i));
-        this._vt.set(v.name, params);
-      }
-    }
+    this.prepare();
     const slot = this._ids.get(id), params = this._vt.get(this._types.get(id));
     const i = params ? params.get(control) : undefined;
     if (slot === undefined) { this._problem('no instrument called "' + id + '" is loaded'); return false; }
@@ -299,8 +357,8 @@ class RKCore {
     this.x.rkw_instrument_set(this.engine, slot, i, value, time || 0);
     return true;
   }
-  // Puts an effect type (by name) in one of a bus's slots; null takes it out. bus: a strip number or
-  // RK_MASTER. slot: 0 to 3; they run in order.
+  // Puts an effect type (by name) in one of a bus's slots; null takes it out. bus: a strip number,
+  // RK_MASTER or RK_CHAIN. slot: 0 to 3; they run in order.
   insert(bus, slot, name, time) {
     const fx = name == null ? { index: -1 } : this._effect(name);
     if (!fx) { this._problem('no effect called "' + name + '"'); return false; }
@@ -326,6 +384,16 @@ class RKCore {
     this.x.rk_render(this.engine, this._buf, this._buf + this.capacity * 4, frames);
     this._views();
   }
+  // blockL and blockR: what was just rendered, as lists of exactly `frames` samples. They are kept from
+  // one call to the next and only made again when the length or the engine's memory changes, so a caller
+  // that copies a block out many times a second makes no garbage doing it.
+  blocks(frames) {
+    if (this._block !== frames) {
+      this._block = frames;
+      this.blockL = new Float32Array(this._heap, this._buf, frames);
+      this.blockR = new Float32Array(this._heap, this._buf + this.capacity * 4, frames);
+    }
+  }
   // The same, mixing in outside audio: fill inL/inR (joins the master bus) and sendL/sendR (feeds the
   // send effect chosen by the ext.sendTarget parameter) first. Get the views with inputs(frames).
   inputs(frames) { this._reserve(frames); this._views(); return this; }
@@ -339,6 +407,8 @@ class RKCore {
   peak(target) { return this.x.rk_peak(this.engine, target); }
   gainReduction() { return this.x.rk_gain_reduction(this.engine); }
   dropped() { return this.x.rk_dropped(this.engine); }
+  // How many times the engine has had to clear a value that was not a number (the notes sounding then are lost).
+  recovered() { return this.x.rk_recovered ? this.x.rk_recovered(this.engine) : 0; }
   destroy() { if (this.engine) { this.x.rk_engine_destroy(this.engine); this.engine = 0; } }
 }
 
@@ -350,11 +420,18 @@ function rkDispatch(c, m, at) {
     case "o": c.noteOff(m[1], at(m[2])); return true;
     case "s": c.noteSet(m[1], m[2], m[3], m[4], at(m[5])); return true;
     case "a": c.allNotesOff(m[1], at(m[2])); return true;
+    case "x": c.cancelNotes(m[1]); return true;
     case "p": c.setParam(m[1], m[2], m[3], at(m[4])); return true;
     case "feed": c.stripFeed(m[1], m[2], m[3], at(m[4])); return true;
     case "d": c.deck(m[1], m[2], m[3], at(m[4])); return true;
     case "use": c.useInstrument(m[1], m[2], at(m[3])); return true;
-    case "deckLoad": c.deckLoad(m[1], m[2] == null ? -1 : c.findSample(m[2]), at(m[3])); return true;
+    case "deckLoad": {
+      if (m[2] == null) { c.deckLoad(m[1], -1, at(m[3])); return true; }
+      const sample = c.findSample(m[2]);
+      if (sample < 0) c._once('a deck was asked to play the sample "' + m[2] + '", which is not loaded, so the deck was left as it was');
+      else c.deckLoad(m[1], sample, at(m[3]));
+      return true;
+    }
     case "fx": c.insert(m[1], m[2], m[3], at(m[4])); return true;
     case "fxp": c.insertSet(m[1], m[2], m[3], m[4], m[5], at(m[6])); return true;
     case "ip": c.instrumentSet(m[1], m[2], m[3], at(m[4])); return true;
@@ -434,15 +511,50 @@ function rkConvertSynth1(old) {
 // stops when the page is hidden or a call comes in, and only another tap can restart it.
 function rkInstallUnlock(ctx, env, options) {
   const doc = env.document, nav = env.navigator, win = env.window, opt = options || {};
-  let kind = "playback";   // "play-and-record" once the page uses the microphone
+  // "playback" plays past an iPhone's mute switch and stops the visitor's own music; "ambient" mixes with
+  // their music and obeys the switch (for a page that only makes small sounds).
+  const base = opt.session === "ambient" ? "ambient" : "playback";
+  let kind = base;   // "play-and-record" while the page uses the microphone
   const session = () => { try { if (nav && nav.audioSession) nav.audioSession.type = kind; } catch (e) {} };
   const resume = () => {
     if (ctx.state === "running" || ctx.state === "closed") return;
     try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
   };
+  // An iPhone can bring a page back from another app with the context "running", its clock stopped and no
+  // sound (WebKit bugs 263627, 276016, 291892). So when the page comes back, and at the next tap, the clock
+  // is watched for a moment. If it has not moved, the context is stopped and started again; if that does
+  // not help the page is told, and every tap after that tries again.
+  const timer = win && typeof win.setTimeout === "function" ? (fn, ms) => win.setTimeout(fn, ms) : null;
+  let watching = false, stuck = false, due = false, gone = false;
+  // The page is told when it changes, and always after a restart (it was told one was being tried).
+  const say = (now, always) => { if (now !== stuck || always) { stuck = now; if (opt.onstall) opt.onstall(stuck); } };
+  const restart = () => {
+    try { const p = ctx.suspend(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+    try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  };
+  const watch = (mayRestart) => {
+    if (!timer || watching || gone || ctx.state !== "running") return;
+    watching = true;
+    const t0 = ctx.currentTime;
+    const moved = () => gone || ctx.state !== "running" || ctx.currentTime !== t0;
+    timer(() => {
+      if (moved()) { watching = false; if (!gone) say(false, !mayRestart); return; }
+      timer(() => {
+        watching = false;
+        if (moved()) { if (!gone) say(false, !mayRestart); return; }
+        if (!mayRestart) { say(true); return; }
+        if (opt.onstall) opt.onstall("restarting");
+        restart();
+        // Where only a tap can start sound the context is now honestly suspended, and the next tap starts it.
+        timer(() => { if (gone) return; if (ctx.state === "running") watch(false); else say(false, true); }, 150);
+      }, 400);
+    }, 300);
+  };
   let primed = false;
   const gesture = () => {
     session();
+    if (stuck) { if (opt.onstall) opt.onstall("restarting"); restart(); if (ctx.state === "running") watch(false); else say(false, true); }
+    else if (due) { due = false; watch(true); }
     if (!primed) {
       // A one-sample silent buffer, started inside the gesture, opens the output on iOS.
       primed = true;
@@ -454,6 +566,8 @@ function rkInstallUnlock(ctx, env, options) {
     if (doc.visibilityState === "hidden") { if (opt.pauseWhenHidden && ctx.state === "running") { try { ctx.suspend(); } catch (e) {} } return; }
     session();
     resume();   // works on desktop; on iOS the next tap does it (the gesture listeners stay on)
+    due = true;
+    watch(true);
   };
   session();
   const events = ["pointerdown", "pointerup", "touchend", "mousedown", "keydown", "click"];
@@ -462,8 +576,10 @@ function rkInstallUnlock(ctx, env, options) {
   if (win) { win.addEventListener("pageshow", visible); win.addEventListener("focus", visible); }
   return {
     gesture,
-    session(type) { kind = type; session(); },
+    // The microphone asks for "play-and-record"; nothing given puts back the page's own kind.
+    session(type) { kind = type || base; session(); },
     dispose() {
+      gone = true;
       for (const ev of events) doc.removeEventListener(ev, gesture, { capture: true });
       doc.removeEventListener("visibilitychange", visible);
       if (win) { win.removeEventListener("pageshow", visible); win.removeEventListener("focus", visible); }
@@ -472,11 +588,42 @@ function rkInstallUnlock(ctx, env, options) {
 }
 
 // ---------------------------------------------------------------------------------------------------
-const RK_WHEN_INDEX = { n: 5, o: 2, s: 5, a: 2, p: 4, feed: 4, d: 4, use: 3, deckLoad: 3, fx: 4, fxp: 6, ip: 4 };
+// The house settings of master.colour(): a desk channel pushed a little, into a 15 inch-a-second tape
+// machine with a slight drift and no hiss. tapeDrive is the simple tape stage's own default, put back
+// when the colour is taken off (a web test checks it against the engine's).
+const RK_COLOUR = {
+  desk: { drive: 0.3, iron: 0.5, colour: 0.5 },
+  machine: { speed: 15, drive: 0.25, bias: 1, bump: 0.5, wobble: 0.08, hiss: 0 },
+  tapeDrive: 0.15,
+};
+
+// ---------------------------------------------------------------------------------------------------
 // "strip.filter.cutoff" or "stripFilterCutoff" -> the name RK_PARAM uses.
 const rkParamKey = (name) => String(name).replace(/\.([a-z])/g, (m, c) => c.toUpperCase());
 const RK_FILTER_MODE = { off: 0, lp: 1, hp: 2, bp: 3 };
-const RK_SEND_TARGET = { delay: 0, reverb: 1, room: 2 };
+const RK_SEND_TARGET = { delay: 0, reverb: 1, room: 2, chain: 3 };
+const rkIsWav = (u8) => u8.length > 12 && u8[0] === 0x52 && u8[1] === 0x49 && u8[2] === 0x46 && u8[3] === 0x46;
+// The sample rate a WAV file says it has, or 0 if it does not say (the engine then reports what is wrong).
+function rkWavRate(u8) {
+  const u32 = (o) => (u8[o] | (u8[o + 1] << 8) | (u8[o + 2] << 16) | (u8[o + 3] << 24)) >>> 0;
+  for (let pos = 12; pos + 8 <= u8.length;) {
+    const size = u32(pos + 4);
+    if (u8[pos] === 0x66 && u8[pos + 1] === 0x6d && u8[pos + 2] === 0x74 && u8[pos + 3] === 0x20 && pos + 24 <= u8.length) return u32(pos + 12);
+    pos += 8 + size + (size & 1);
+  }
+  return 0;
+}
+// quality "auto": "light" on phones and tablets, "full" everywhere else. A browser that says outright
+// that it is a mobile one (navigator.userAgentData.mobile) is believed. Otherwise it takes a touch screen
+// and a phone or tablet's name in the user agent: an iPad calls itself a Mac, so a Mac with a touch
+// screen counts, and Android tablets do not say "mobile" but do say "Android".
+function rkPickQuality(quality, nav) {
+  if (quality !== "auto") return quality;
+  const n = nav || {}, ua = String(n.userAgent || "");
+  if (n.userAgentData && n.userAgentData.mobile === true) return "light";
+  const named = /Android|iPhone|iPad|iPod|Mobile|Tablet|Silk|Kindle/i.test(ua) || (/Macintosh/.test(ua) && n.maxTouchPoints > 1);
+  return n.maxTouchPoints > 0 && named ? "light" : "full";
+}
 
 // Fetches a file's bytes. A dropped connection or a server error is tried again twice (after 0.2 s and
 // 0.8 s): phones on mobile data drop requests, and one lost drum recording should not lose a kit.
@@ -501,7 +648,7 @@ class RKStrip {
   use(instrument, when) {
     const go = () => this.rk._post(["use", this.index, instrument, when]);
     const loading = this.rk._loading.get(instrument);
-    if (loading) loading.then(go, () => {}); else go();
+    if (loading) this.rk._after(loading, go); else go();
     return this;
   }
   gain(v, when) { return this._p("stripGain", v, when); }
@@ -514,12 +661,15 @@ class RKStrip {
   filter(mode, cutoff, res, when) {
     if (cutoff != null) this._p("stripFilterCutoff", cutoff, when);
     if (res != null) this._p("stripFilterRes", res, when);
-    return this._p("stripFilterMode", RK_FILTER_MODE[mode] || 0, when);
+    const number = mode in RK_FILTER_MODE ? RK_FILTER_MODE[mode] : mode === 0 || mode === 1 || mode === 2 || mode === 3 ? mode : -1;
+    if (number < 0) { this.rk._mistake('strip.filter: there is no mode called "' + mode + '" (use "off", "lp", "hp" or "bp"), so the mode was left as it was'); return this; }
+    return this._p("stripFilterMode", number, when);
   }
   sends(s, when) {
     if (s.reverb != null) this._p("stripSendReverb", s.reverb, when);
     if (s.room != null) this._p("stripSendRoom", s.room, when);
     if (s.delay != null) this._p("stripSendDelay", s.delay, when);
+    if (s.chain != null) this._p("stripSendChain", s.chain, when);   // the send chain: rk.chain
     return this;
   }
   chorus(mode, when) { return this._p("stripChorus", mode | 0, when); }           // 0 off, 1, 2, 3 = both, 4 = string-machine ensemble
@@ -538,6 +688,7 @@ class RKStrip {
   }
   note(o) { o.strip = this.index; return this.rk.note(o); }
   allNotesOff(when) { this.rk.allNotesOff(this.index, when); return this; }
+  cancelNotes() { this.rk.cancelNotes(this.index); return this; }
   get deck() { return this.rk.deck(this.index); }
   // Puts an effect type in one of the strip's slots, after its chorus: strip.insert("loop").set("hold", 1).
   // The names are in rk.describe().effects. insert(null) takes it out. slot: 0 (the default) to 3; the
@@ -571,23 +722,35 @@ class RKReel {
   alloc(seconds, channels) { return this.rk._call("reel", ["alloc", this.index, +seconds, channels === 1 ? 1 : 2]).then(() => this); }
   // src: the name of a loaded sample, a URL, an ArrayBuffer of file bytes, an AudioBuffer, or
   // { channels: [Float32Array...], sampleRate }. options.minSeconds makes the reel at least that long, so
-  // there is room to record after the sound. It is converted to the engine's rate once, here.
+  // there is room to record after the sound. It is converted to the engine's rate once, here. Live
+  // (RKSound), sound at another rate is converted on the page before the audio thread sees it, by the
+  // engine's own converter, so the samples are the same and the sound that is playing does not stop. The
+  // one exception is a reel made from a loaded sample's name: that is converted on the audio thread.
   async load(src, options) {
     const rk = this.rk, min = (options && options.minSeconds) || 0;
     let s = src;
     if (typeof s === "string" && rk._samples.has(s)) { await rk._samples.get(s); await rk._call("reel", ["fromSample", this.index, s, min]); return this; }
     if (typeof s === "string") s = await rk._fetch(s);
+    let converted = null;   // the sound at the engine's rate, where the page had to convert it (see _atEngineRate)
     if (s instanceof ArrayBuffer || ArrayBuffer.isView(s)) {
       const u8 = s instanceof ArrayBuffer ? new Uint8Array(s) : new Uint8Array(s.buffer, s.byteOffset, s.byteLength);
-      if (u8.length > 12 && u8[0] === 0x52 && u8[1] === 0x49 && u8[2] === 0x46 && u8[3] === 0x46) { await rk._call("reel", ["wav", this.index, u8.slice(), min]); return this; }
-      s = await rk._decode(u8.slice().buffer);
+      if (rkIsWav(u8)) {
+        converted = await rk._atEngineRate(u8, rkWavRate(u8));
+        if (!converted) { await rk._call("reel", ["wav", this.index, u8.slice(), min]); return this; }
+      } else s = await rk._decode(u8.slice().buffer);
     }
-    if (s && typeof s.getChannelData === "function") {
-      const ch = [];
-      for (let c = 0; c < Math.min(2, s.numberOfChannels); c++) ch.push(s.getChannelData(c).slice());
-      s = { channels: ch, sampleRate: s.sampleRate };
+    if (!converted) {
+      if (s && typeof s.getChannelData === "function") {
+        const ch = [];
+        for (let c = 0; c < Math.min(2, s.numberOfChannels); c++) ch.push(s.getChannelData(c).slice());
+        s = { channels: ch, sampleRate: s.sampleRate };
+      }
+      if (!s || !s.channels || !s.channels.length) throw new Error("rk-sound: reel.load needs a sample's name, a URL, file bytes, an AudioBuffer or { channels, sampleRate }");
+      converted = await rk._atEngineRate(s, s.sampleRate);
     }
-    await rk._call("reel", ["load", this.index, s.channels, s.sampleRate, min]);
+    // Sound the page converted is its own copy, so it is handed over to the audio thread without being copied again.
+    if (converted) await rk._call("reel", ["load", this.index, converted.channels, converted.sampleRate, min], converted.channels.map((c) => c.buffer));
+    else await rk._call("reel", ["load", this.index, s.channels, s.sampleRate, min]);
     return this;
   }
   free() { return this.rk._call("reel", ["free", this.index]).then(() => this); }
@@ -627,15 +790,50 @@ class RKApi {
     this._slots = new Map();     // bus -> the RKInsert last put there
     this._reels = [];
     this._watchers = new Map();  // "bus:slot" -> function
+    this._sampleFrom = new Map();   // sample name -> what it was loaded from
+    this._said = new Set();      // mistakes already reported (each kind is reported once)
+    this._stripDecks = null;     // the strips that were given a deck, once known
+    this._cancels = 0;           // how many times cancelNotes() was called for every strip,
+    this._stripCancels = [];     // and for each strip: a note waiting for its instrument checks these before it plays
     this.presets = new Map();    // id -> the loaded preset object
     this.presetBase = "";
     const rk = this;
     const set = (name, v, when) => { if (v != null) rk._post(["p", RK_MASTER, RK_PARAM[name], v, when]); };
+    const colour = { desk: null, machine: null };   // the effects master.colour() has put in
+    let tapeDrive = null;                             // the simple tape stage's drive, as the page last asked for it
     this.master = {
       gain(v, when) { set("masterGain", v, when); return this; },
-      profile(name, when) { set("masterProfile", name === "speaker" ? 1 : 0, when); return this; },   // "headphones" or "speaker"
+      profile(name, when) {   // "headphones" or "speaker"
+        if (name !== "speaker" && name !== "headphones") { rk._mistake('master.profile: there is no profile called "' + name + '" (use "headphones" or "speaker"), so it was left as it was'); return this; }
+        set("masterProfile", name === "speaker" ? 1 : 0, when); return this;
+      },
       tempo(bpm, when) { set("masterTempo", bpm, when); return this; },
-      tape(o, when) { set("tapeDrive", o.drive, when); set("tapeWow", o.wow, when); set("tapeFlutter", o.flutter, when); return this; },
+      // The simple tape stage. While master.colour() has its tape machine in, the drive asked for here is
+      // remembered and not applied (two tapes in a row is too much); wow and flutter always are.
+      tape(o, when) {
+        if (o.drive != null) tapeDrive = o.drive;
+        if (!colour.machine) set("tapeDrive", o.drive, when);
+        set("tapeWow", o.wow, when); set("tapeFlutter", o.flutter, when); return this;
+      },
+      // The whole "desk and tape" master bus in one call: a desk channel, then a reel-to-reel tape machine,
+      // in the master's last two effect places (2 and 3), taking the place of the simple tape stage.
+      //   rk.master.colour()                                            the house settings (RK_COLOUR)
+      //   rk.master.colour({ desk: { drive: 0.5 }, machine: { speed: 7.5, hiss: 0.1 } })   anything left out is the house setting
+      //   rk.master.colour({ machine: false })                          the desk alone
+      //   rk.master.colour(false)                                       off: the simple tape stage, as the page last set it
+      // The tape machine holds its level as it is pushed, so the mix stays about as loud (see the README for the measured figures).
+      colour(o, when) {
+        const want = o === false ? { desk: false, machine: false } : (o || {});
+        const put = (key, slot) => {
+          const values = want[key];
+          if (values === false) { if (colour[key]) { colour[key].remove(when); colour[key] = null; } return; }
+          if (!colour[key]) colour[key] = rk._insert(RK_MASTER, key, when, slot);
+          colour[key].setAll(Object.assign({}, RK_COLOUR[key], values && typeof values === "object" ? values : null), when);
+        };
+        put("desk", 2); put("machine", 3);
+        set("tapeDrive", colour.machine ? 0 : (tapeDrive != null ? tapeDrive : RK_COLOUR.tapeDrive), when);
+        return this;
+      },
       compressor(o, when) {
         set("compThreshold", o.threshold, when); set("compRatio", o.ratio, when); set("compAttack", o.attack, when);
         set("compRelease", o.release, when); set("compMakeup", o.makeup, when); set("compMix", o.mix, when); return this;
@@ -656,10 +854,22 @@ class RKApi {
       // How much of the sound coming in from outside goes straight to the mix (1 by default; 0 to hear it
       // only through the strips that listen to it).
       inputLevel(v, when) { set("inputLevel", v, when); return this; },
-      // Where outside audio fed to the send input goes: "delay", "reverb" or "room".
-      sendTarget(name, when) { set("extSendTarget", RK_SEND_TARGET[name] || 0, when); return this; },
+      // Where outside audio fed to the send input goes: "delay", "reverb", "room" or "chain".
+      sendTarget(name, when) {
+        if (!(name in RK_SEND_TARGET)) { rk._mistake('master.sendTarget: there is no target called "' + name + '" (use "delay", "reverb", "room" or "chain"), so it was left as it was'); return this; }
+        set("extSendTarget", RK_SEND_TARGET[name], when); return this;
+      },
       // Puts an effect type in one of the master's slots (0 to 3), before the deck, tape and compressor.
       insert(effect, when, slot) { return rk._insert(RK_MASTER, effect, when, slot); },
+    };
+    // The send chain: up to four effects in a row that every strip can send to, strip.sends({ chain: 0.4 }).
+    // What comes out of the last one goes back into the mix, before the master's own effects, so it is
+    // glued to the rest by the tape and the compressor. A chain with nothing in it returns nothing.
+    //   rk.chain.insert("machine"); rk.chain.insert("tank", null, 1).set("decay", 4);
+    // An effect with a `mix` control starts here at mix 1 (only the effect is heard), as a send wants.
+    this.chain = {
+      level(v, when) { set("chainLevel", v, when); return this; },
+      insert(effect, when, slot) { return rk._insert(RK_CHAIN, effect, when, slot); },
     };
   }
   _insert(bus, effect, when, slot) {
@@ -688,6 +898,34 @@ class RKApi {
       else if (typeof console !== "undefined") console.warn(text);
     }
   }
+  // A mistake in a call that the page side can see for itself (a strip that is not there, a word that is
+  // not in the list, a value that is not a number). The page is told through onerror, once for each kind,
+  // however many times it is made: a sequencer repeating one mistake should not flood the page.
+  _mistake(text) {
+    if (this._said.has(text)) return;
+    if (this._said.size < 200) this._said.add(text);
+    this._problems(["rk-sound: " + text]);
+  }
+  // Runs fn once something that is loading has arrived (and not at all if it failed, or the engine has gone).
+  _after(loading, fn) { loading.then(() => { if (!this._gone) fn(); }, () => {}); }
+  // A command's time must be a number. A note with a time that is not one is not played; anything else
+  // (a setting, a note-off) happens now, so nothing is left hanging. Either way the page is told.
+  _timeOk(m) {
+    const at = RK_WHEN_INDEX[m[0]], when = m[at];
+    if (when == null || Number.isFinite(+when)) return true;
+    if (m[0] === "n") { this._mistake("a note was given a time (when) that is not a number, so it was not played"); return false; }
+    this._mistake("a call was given a time (when) that is not a number, so it was done at once");
+    m[at] = undefined;
+    return true;
+  }
+  _stripOk(i) {
+    if (!this.strips || (Number.isInteger(+i) && +i >= 0 && +i < this.strips)) return true;
+    this._mistake("there is no strip " + i + ": this engine has strips 0 to " + (this.strips - 1));
+    return false;
+  }
+  // Sound to go into a reel, at `rate`. Live, RKSound turns it into sound at the engine's rate here on
+  // the page and returns that; null means it can go to the engine as it is.
+  _atEngineRate(sound, rate) { return null; }
 
   // A reel by number, 0 to 7: rk.reel(0).alloc(8), rk.reel(1).load("breaks/one.wav").
   reel(i) { return this._reels[i] || (this._reels[i] = new RKReel(this, i | 0)); }
@@ -701,10 +939,11 @@ class RKApi {
   }
 
   nextId() { this._id = (this._id % 0x7fffffff) + 1; return this._id; }
-  strip(i) { return this._strips[i] || (this._strips[i] = new RKStrip(this, i)); }
+  strip(i) { this._stripOk(i); return this._strips[i] || (this._strips[i] = new RKStrip(this, i)); }
   // bus: "master" (or nothing), or the number of a strip that was given a deck.
   deck(bus) {
     const b = bus == null || bus === "master" ? RK_MASTER : bus;
+    if (b !== RK_MASTER && this._stripDecks && !this._stripDecks.includes(+b)) this._mistake("strip " + b + " has no deck: ask for one when the engine is made, with stripDecks: [" + b + "]");
     if (!this._decks.has(b)) this._decks.set(b, new RKDeck(this, b));
     return this._decks.get(b);
   }
@@ -712,25 +951,54 @@ class RKApi {
   // Plays a note. o: { strip, instrument, pitch, velocity, when, duration, id, pan, send, tune, decay, bright }
   //   instrument: an id; leave it out for the strip's own.  pitch: MIDI note number (a kit: the pad).
   //   duration: seconds; leave it out to hold (give an id and call noteOff) or for one-shot drums.
+  // A value that is not a number is not passed on: the note is not played if it is the pitch, the
+  // velocity or the duration, and plays without it if it is one of the others. The page is told.
   note(o) {
-    const m = ["n", o.strip | 0, o.instrument == null ? -1 : o.instrument, o.pitch == null ? 60 : o.pitch,
-      o.velocity == null ? 0.8 : o.velocity, o.when, o.duration, o.id | 0, o.pan, o.send, o.tune, o.decay, o.bright];
-    // An instrument that is still loading: the note waits for it (and plays late rather than not at all).
+    const pitch = o.pitch == null ? 60 : o.pitch, velocity = o.velocity == null ? 0.8 : o.velocity;
+    if (!this._stripOk(o.strip | 0)) return o.id;
+    if (!Number.isFinite(+pitch) || !Number.isFinite(+velocity)) { this._mistake("a note's pitch or velocity was not a number, so it was not played"); return o.id; }
+    let duration = o.duration;
+    if (duration === Infinity) duration = undefined;   // for ever: the same as leaving it out
+    else if (duration != null && !Number.isFinite(+duration)) { this._mistake("a note's duration was not a number, so it was not played"); return o.id; }
+    else if (duration < 0) { this._mistake("a note's duration was less than nothing; it was played as short as a note can be"); duration = 0; }
+    const m = ["n", o.strip | 0, o.instrument == null ? -1 : o.instrument, pitch, velocity, o.when, duration, o.id | 0, o.pan, o.send, o.tune, o.decay, o.bright];
+    for (let i = 8; i < 13; i++) if (m[i] != null && !Number.isFinite(+m[i])) { this._mistake("a note's " + ["pan", "send", "tune", "decay", "bright"][i - 8] + " was not a number, and was left out"); m[i] = undefined; }
+    // An instrument that is still loading: the note waits for it, and plays when it arrives if that is soon.
     const loading = typeof o.instrument === "string" ? this._loading.get(o.instrument) : null;
-    if (loading) loading.then(() => { if (!(m[5] > 0) || m[5] > this.now() - 0.25) this._post(m); }, () => {});
-    else this._post(m);
+    if (loading) {
+      const asked = this._clock(), strip = m[1], mark = this._cancels + (this._stripCancels[strip] || 0);
+      this._after(loading, () => { if (this._cancels + (this._stripCancels[strip] || 0) === mark) this._held(m, asked); });   // unless cancelNotes() came meanwhile
+    } else this._post(m);
     return o.id;
   }
+  // A note that waited for its instrument to load. Offline it plays unless its time is long past.
+  _clock() { return this.now(); }
+  _held(m, asked) { if (!(m[5] > 0) || m[5] > this.now() - 0.25) this._post(m); }
   noteOff(id, when) { this._post(["o", id, when]); }
   // what: "pitch" (MIDI note number) or "gain" (1 = unchanged); glides over `glide` seconds.
-  noteSet(id, what, value, glide, when) { this._post(["s", id, RK_NOTE_SET[what], value, glide, when]); }
+  noteSet(id, what, value, glide, when) {
+    if (!(what in RK_NOTE_SET)) { this._mistake('noteSet: there is nothing called "' + what + '" to set on a note (use "pitch" or "gain")'); return; }
+    if (!Number.isFinite(+value)) { this._mistake("noteSet was given a value that is not a number, and the note was left as it was"); return; }
+    this._post(["s", id, RK_NOTE_SET[what], value, glide, when]);
+  }
   allNotesOff(strip, when) { this._post(["a", strip == null ? -1 : strip, when]); }
+  // Forgets every note that was sent ahead (given a `when` still to come, or waiting for its instrument to
+  // load) and has not started: on one strip, or with no strip on all of them. For a stop button on a page
+  // that plans ahead. Notes already sounding carry on; allNotesOff() stops those. Settings sent ahead stay.
+  cancelNotes(strip) {
+    const s = strip == null ? -1 : strip | 0;
+    if (s < 0) this._cancels++; else this._stripCancels[s] = (this._stripCancels[s] || 0) + 1;
+    this._post(["x", s]);
+  }
   // Any parameter by name: "strip.filter.cutoff" as describe() lists it, or "stripFilterCutoff".
   // strip: a strip number, for strip parameters.
   param(name, value, strip, when) {
     const key = rkParamKey(name);
     if (!(key in RK_PARAM)) throw new Error("rk-sound: no parameter called " + name);
-    this._post(["p", key.indexOf("strip") === 0 ? strip | 0 : RK_MASTER, RK_PARAM[key], +value, when]);
+    const onStrip = key.indexOf("strip") === 0;
+    if (onStrip && strip == null) this._mistake('param("' + name + '") sets a strip and was not told which, so it set strip 0: give the strip number after the value');
+    else if (onStrip) this._stripOk(strip);
+    this._post(["p", onStrip ? strip | 0 : RK_MASTER, RK_PARAM[key], +value, when]);
     return this;
   }
   // Sets one control of an instrument that uses an added voice type (see describe().voices), for the
@@ -739,7 +1007,7 @@ class RKApi {
   setInstrument(id, control, value, when) {
     const m = ["ip", String(id), String(control), +value, when];
     const loading = this._loading.get(id);
-    if (loading) loading.then(() => this._post(m), () => {}); else this._post(m);
+    if (loading) this._after(loading, () => this._post(m)); else this._post(m);
     return this;
   }
   // The same by address, the way a grid, an arc, MIDI or OSC mapping would name it:
@@ -769,8 +1037,15 @@ class RKApi {
   // ---- loading ----
   // An rk-sound-1 instrument object. Loading an id again replaces it under the notes that are playing.
   loadInstrument(obj) {
-    const p = this._call("inst", [typeof obj === "string" ? obj : JSON.stringify(obj)]);
-    const id = typeof obj === "string" ? JSON.parse(obj).id : obj.id;
+    let id, text;
+    try {
+      if (typeof obj === "string") { text = obj; id = JSON.parse(obj).id; } else { id = obj.id; text = JSON.stringify(obj); }
+    } catch (e) {
+      // Said through the promise alone, like every other loading error.
+      return Promise.reject(new Error(typeof obj === "string" ? "rk-sound: loadInstrument was given text that is not JSON (" + e.message + ")" : "rk-sound: loadInstrument needs an instrument object, or one as JSON text"));
+    }
+    const p = this._call("inst", [text]);
+    if (id == null) return p;   // the engine refuses it by name
     this._loading.set(id, p);
     const done = () => { if (this._loading.get(id) === p) this._loading.delete(id); };
     p.then(done, done);
@@ -779,14 +1054,20 @@ class RKApi {
   // src: a URL, an ArrayBuffer of file bytes, an AudioBuffer, or { channels: [Float32Array...], sampleRate }.
   // WAV files go to the engine untouched (the same samples as the native apps); other formats are decoded
   // by the browser.
+  // A name can be loaded once: asking again gives back the first sound. If the second ask names a
+  // different sound, the page is told, because the engine cannot swap a sample for another.
   loadSample(name, src) {
-    if (this._samples.has(name)) return this._samples.get(name);
+    if (this._samples.has(name)) {
+      if (this._sampleFrom.get(name) !== src) this._mistake('a sample called "' + name + '" is already loaded, and a sample cannot be replaced: the new sound was not loaded. Give it another name');
+      return this._samples.get(name);
+    }
+    this._sampleFrom.set(name, src);
     const p = (async () => {
       let s = src;
       if (typeof s === "string") s = await this._fetch(s);
       if (s instanceof ArrayBuffer || ArrayBuffer.isView(s)) {
         const u8 = s instanceof ArrayBuffer ? new Uint8Array(s) : new Uint8Array(s.buffer, s.byteOffset, s.byteLength);
-        if (u8.length > 12 && u8[0] === 0x52 && u8[1] === 0x49 && u8[2] === 0x46 && u8[3] === 0x46) return this._call("wav", [name, u8.slice()]);
+        if (rkIsWav(u8)) return this._call("wav", [name, u8.slice()]);
         s = await this._decode(u8.slice().buffer);
       }
       if (s && typeof s.getChannelData === "function") {
@@ -797,7 +1078,7 @@ class RKApi {
       return this._call("sample", [name, s.channels, s.sampleRate]);
     })();
     this._samples.set(name, p);
-    p.catch(() => this._samples.delete(name));
+    p.catch(() => { this._samples.delete(name); this._sampleFrom.delete(name); });
     return p;
   }
   // p: a preset id (fetched from presetBase), a URL ending in .json, or a preset object. Loads the samples
@@ -839,58 +1120,168 @@ class RKSound extends RKApi {
   // options: context, baseUrl (where rk-sound.wasm and rk-processor.js are), presetBase, destination,
   // strips (1 to 8, default 5), seed, deckSeconds, stripDecks ([2] gives strip 2 a deck), pauseWhenHidden,
   // quality ("full", the default, or "light": about half the processor time, with less protection against
-  // false tones on very high notes; pick it for busy pages and old phones), env ({ window, document,
-  // navigator }, for tests).
+  // false tones on very high notes; pick it for busy pages and old phones; or "auto": light on phones and
+  // tablets, full elsewhere),
+  // lateLimit (seconds, 0.15 by default: a note asked for at a time more than this far in the past is
+  // dropped, not played late; 0 or Infinity plays every note however late. Notes with no time are
+  // never late. Late settings and note-offs are never dropped: they happen at once),
+  // latencyHint and sampleRate (for the AudioContext made here; "interactive" and the device's own rate
+  // by default), onerror (the same as setting rk.onerror straight away),
+  // env ({ window, document, navigator }, for tests).
   constructor(options) {
     super();
     const o = options || {};
     this.env = o.env || { window: globalThis.window, document: globalThis.document, navigator: globalThis.navigator };
     this.base = o.baseUrl || RK_BASE;
     this.presetBase = o.presetBase || this.base + "presets/";
-    const AC = this.env.window.AudioContext || this.env.window.webkitAudioContext;
-    this.context = o.context || new AC({ latencyHint: "interactive" });
-    this.latency = 0;            // seconds between a note's time and when it is heard, from the engine itself
-    this.onmeter = null;         // set to (m) => {} and call meter(seconds): m = { strips: [...], master, reduction, voices, dropped }
+    this.onerror = o.onerror || null;
+    this.latency = 0;            // seconds between a note's time and when it leaves the engine
+    this.onmeter = null;         // set to (m) => {} and call meter(seconds): m = { strips: [...], master, reduction, voices, dropped, recovered }
     this._tape = null;           // how the tape was running when last heard from: { at, lag, speed }
     this.onstart = null;         // called each time sound actually starts running
+    this.onstop = null;          // called when sound has stopped though the browser says it is running (see stalled)
+    this.stalled = false;        // true while the audio clock is stuck; a tap tries to restart it
+    this._mics = 0;
+    this._restarting = false;
+    this.failed = null;          // why there is no sound, once it is known there will be none (the text onerror was given)
+    this.closed = false;         // true after close()
+    this.lateDropped = 0;        // notes dropped so far for being late (see lateLimit)
+    this.eventsDropped = 0;      // notes and changes the engine lost so far because its list of things to come was full
+    this.recovered = 0;          // times so far the engine had to clear a value that was not a number, dropping the notes then sounding
+    this.strips = o.strips > 0 ? Math.min(8, o.strips | 0) : 5;
+    this._stripDecks = (o.stripDecks || []).map(Number);
+    this._quality = rkPickQuality(o.quality, this.env.navigator);
+    this._lateLimit = o.lateLimit >= 0 ? +o.lateLimit : 0.15;
+    this._gone = null;           // why calls can no longer be answered: the engine failed or was closed
     this._ready = false;
     this._queue = [];
     this._queued = new Map();   // a waiting setting -> its place in the queue
     this._missed = [];
-    this._pending = new Map();
+    this._pending = new Map();  // calls the worklet has not answered yet
+    this._waiting = new Set();  // fetches and decodes under way
+    this._counts = {};          // late notes and lost events not yet reported
+    this._inputs = [];
     this._seq = 1;
-    this._node = new Promise((res) => { this._gotNode = res; });
-    this.unlocker = rkInstallUnlock(this.context, this.env, { pauseWhenHidden: o.pauseWhenHidden });
-    this.context.addEventListener("statechange", () => this._stateChanged());
-    this.ready = this._boot(o);
+    this._node = new Promise((res, rej) => { this._gotNode = res; this._noNode = rej; });
+    this._node.catch(() => {});
+    const win = this.env.window || {}, AC = win.AudioContext || win.webkitAudioContext;
+    let problem = null;
+    this._ownContext = !o.context;
+    this.context = o.context || null;
+    if (!this.context) {
+      if (!AC) problem = "this browser has no Web Audio";
+      else {
+        const init = { latencyHint: o.latencyHint || "interactive" };
+        if (o.sampleRate) init.sampleRate = o.sampleRate;
+        try { this.context = new AC(init); } catch (e) { problem = "the browser would not open an audio output (" + (e && e.message || e) + ")"; }
+      }
+    }
+    this._onState = () => this._stateChanged();
+    if (this.context) {
+      this.unlocker = rkInstallUnlock(this.context, this.env, { pauseWhenHidden: o.pauseWhenHidden, session: o.session, onstall: (stuck) => this._stalled(stuck) });
+      this.context.addEventListener("statechange", this._onState);
+    } else this.unlocker = { gesture() {}, session() {}, dispose() {} };
+    // Resolves to this engine once it can play. If it cannot start (a file did not arrive, the browser
+    // lacks something, the files are from different builds), it rejects with a plain reason, onerror is
+    // given the same text, rk.failed holds it, and every load already asked for or asked for later
+    // rejects with it too.
+    this.ready = this._start(o, problem);
+    this.ready.catch(() => {});   // the page has been told through onerror; it need not also catch this
   }
   static start(options) { return new RKSound(options); }
   static create(options) { return new RKSound(options).ready; }
 
+  async _start(o, problem) {
+    try {
+      await null;   // a failure is never reported before the page has had its chance to set onerror
+      if (problem) throw new Error(problem);
+      return await this._boot(o);
+    } catch (e) {
+      throw this._fail(new Error("rk-sound: the sound engine did not start: " + String(e && e.message || e).replace(/^rk-sound: /, "")));
+    }
+  }
   async _boot(o) {
-    const ctx = this.context;
+    const ctx = this.context, win = this.env.window;
+    if (typeof WebAssembly !== "object" || typeof WebAssembly.Module !== "function") throw new Error("WebAssembly is turned off in this browser");
+    if (!ctx.audioWorklet || typeof ctx.audioWorklet.addModule !== "function" || !win.AudioWorkletNode) throw new Error("this browser gives the page no AudioWorklet (that needs an https or localhost page, and a browser from 2020 or later)");
+    // The build's stamp goes on both addresses, so a browser cannot answer with a copy kept from an older build.
+    const stamp = RK_BUILD ? "?v=" + RK_BUILD : "";
+    const wasmUrl = this.base + "rk-sound.wasm" + stamp, workletUrl = this.base + "rk-processor.js" + stamp;
     const [bytes] = await Promise.all([
-      o.wasm ? Promise.resolve(o.wasm) : this._fetch(this.base + "rk-sound.wasm"),
-      ctx.audioWorklet.addModule(this.base + "rk-processor.js"),
+      o.wasm ? Promise.resolve(o.wasm) : this._fetch(wasmUrl),
+      Promise.resolve().then(() => ctx.audioWorklet.addModule(workletUrl)).catch((e) => { throw new Error("could not load " + workletUrl + " (" + (e && e.message || e) + ")"); }),
     ]);
-    const Node = this.env.window.AudioWorkletNode;
-    const node = new Node(ctx, "rk-sound", {
+    if (this._gone) throw new Error(this._gone);
+    if (!(bytes instanceof WebAssembly.Module)) {
+      // A server that answers a missing file with a web page (many do) would otherwise give an error about "magic words".
+      const u8 = bytes instanceof ArrayBuffer ? new Uint8Array(bytes) : new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      if (u8.length < 8 || u8[0] !== 0 || u8[1] !== 0x61 || u8[2] !== 0x73 || u8[3] !== 0x6d) throw new Error((o.wasm ? "the engine file given" : wasmUrl) + " is not the engine file (the server sent something else, such as a web page)");
+    }
+    this._wasm = bytes;
+    const node = this.node = new win.AudioWorkletNode(ctx, "rk-sound", {
       numberOfInputs: 2, numberOfOutputs: 1, outputChannelCount: [2],
-      processorOptions: { wasm: bytes, config: { strips: o.strips, seed: o.seed, deckSeconds: o.deckSeconds, stripDecks: o.stripDecks, quality: o.quality } },
+      processorOptions: { wasm: bytes, config: { strips: o.strips, seed: o.seed, deckSeconds: o.deckSeconds, stripDecks: o.stripDecks, quality: this._quality, lateLimit: this._lateLimit } },
     });
     await new Promise((res, rej) => {
-      node.port.onmessage = (e) => this._onMessage(e.data, res);
-      node.onprocessorerror = (e) => rej(new Error("rk-sound: the audio worklet failed to start"));
+      this._booting = { res, rej };
+      node.port.onmessage = (e) => this._onMessage(e.data);
+      // Before the engine is ready this means it could not start. After, it means the audio thread has stopped calling it.
+      node.onprocessorerror = () => {
+        if (this._booting) this._booting.rej(new Error("the audio worklet failed to start"));
+        else this._fail(new Error("rk-sound: the sound engine has stopped after an error on the audio thread. Reload the page to get sound back"));
+      };
     });
     node.connect(o.destination || ctx.destination);
-    this.node = node;
     this._gotNode(node);
     this._ready = true;
     this._stateChanged();
     return this;
   }
-  _onMessage(m, onReady) {
-    if (m[0] === "ready") { this.latency = m[1] / this.context.sampleRate; this.version = m[2]; this.strips = m[3]; this._info = JSON.parse(m[4]); this.quality = m[5]; onReady(); }
+  // Sound cannot start, or has stopped for good: everything that is waiting is told why, and so is the page.
+  // Returns the error to reject with. After close() nothing is reported.
+  _fail(e) {
+    if (this._gone) return new Error(this._gone);
+    const text = String(e && e.message || e);
+    this.failed = /^rk-sound: /.test(text) ? text : "rk-sound: " + text;
+    this._shut(this.failed);
+    this._problems([this.failed]);
+    return new Error(this.failed);
+  }
+  // Ends everything that waits on the engine and lets the worklet go.
+  _shut(why) {
+    this._gone = why;
+    this._ready = false;
+    const error = () => new Error(why);
+    this._noNode(error());
+    if (this._booting) { const b = this._booting; this._booting = null; b.rej(error()); }
+    for (const p of this._pending.values()) p.reject(error());
+    this._pending.clear();
+    for (const reject of [...this._waiting]) reject(error());
+    this._waiting.clear();
+    this._queue = []; this._queued.clear(); this._missed = [];
+    for (const kind in this._counts) if (this._counts[kind].timer) clearTimeout(this._counts[kind].timer);
+    this._counts = {};
+    this._dropHelper();
+    const node = this.node;
+    if (node) {
+      try { node.port.postMessage(["close"]); } catch (e) {}   // the worklet frees the engine and stops
+      try { node.disconnect(); } catch (e) {}
+      node.port.onmessage = null;
+      node.onprocessorerror = null;
+    }
+  }
+  _onMessage(m) {
+    if (m[0] === "ready") {
+      const boot = this._booting;
+      if (!boot) return;
+      this._booting = null;
+      this.latency = m[1] / this.context.sampleRate; this.version = m[2]; this.strips = m[3]; this._info = JSON.parse(m[4]); this.quality = m[5];
+      // The three files are fetched one by one and a browser can keep an old copy of any of them. Old and
+      // new together fail in ways that say nothing (a call that never answers, a control that sets another).
+      const mixed = rkBuildsDiffer(RK_VERSION, m[6], m[2], m[7], this._info, m[8]);
+      if (mixed) boot.rej(new Error(mixed)); else boot.res();
+    }
+    else if (m[0] === "failed") { if (this._booting) this._booting.rej(new Error(m[1])); }
     else if (m[0] === "tape") this._tape = { at: m[1], lag: m[2], speed: m[3] };
     else if (m[0] === "tick") { if (this.ontick) this.ontick(m[1]); }
     else if (m[0] === "done") {
@@ -899,28 +1290,75 @@ class RKSound extends RKApi {
       if (p) { if (m[3]) p.reject(new Error(m[3])); else p.resolve(m[2]); }
     } else if (m[0] === "meter") {
       this._watched(m[6]);
-      if (this.onmeter) this.onmeter({ strips: m[1], master: m[2], reduction: m[3], voices: m[4], dropped: m[5] });
+      if (this.onmeter) this.onmeter({ strips: m[1], master: m[2], reduction: m[3], voices: m[4], dropped: m[5], recovered: m[7] });
     }
     else if (m[0] === "problems") this._problems(m[1]);
+    else if (m[0] === "counts") { if (m[1]) this._count("late", m[1]); if (m[2]) this._count("lost", m[2]); if (m[3]) this._count("cleared", m[3]); }
+    else if (m[0] === "error") this._problems(["rk-sound: the sound engine hit an error and left a moment of silence (" + m[1] + ")" + (m[2] > 1 ? "; this happened " + m[2] + " times" : "")]);
+    else if (m[0] === "stopped") this._fail(new Error("rk-sound: the sound engine has stopped: it failed " + m[2] + " times in a row (" + m[1] + "). Reload the page to get sound back"));
   }
-  get running() { return this._ready && this.context.state === "running"; }
+  // Late notes and lost events are counted, and the page is told how many at most once a second.
+  _count(kind, n) {
+    if (kind === "late") this.lateDropped += n; else if (kind === "lost") this.eventsDropped += n; else this.recovered += n;
+    const c = this._counts[kind] || (this._counts[kind] = { n: 0, timer: null, soon: false, last: -Infinity });
+    c.n += n;
+    if (c.timer || c.soon) return;
+    const say = () => {
+      c.timer = null; c.soon = false;
+      const k = c.n;
+      if (!k || this._gone) return;
+      c.n = 0; c.last = Date.now();
+      this._problems([kind === "cleared"
+        ? "rk-sound: the engine cleared a bad value" + (k === 1 ? "" : " " + k + " times") + "; sounding notes were dropped"
+        : kind === "late"
+        ? "rk-sound: " + k + (k === 1 ? " late note was" : " late notes were") + " dropped (by the time " + (k === 1 ? "it" : "each") + " could be played, its time was more than " + this._lateLimit + " s in the past; see lateLimit)"
+        : "rk-sound: " + k + (k === 1 ? " scheduled note or change was" : " scheduled notes or changes were") + " lost: the engine's list of things to come was full"]);
+    };
+    // The first is said as soon as this turn of the page's work is over, so that drops counted one by one
+    // in the same moment (a dozen taps let go together) are said as one number.
+    const wait = c.last + 1000 - Date.now();
+    if (wait <= 0) { c.soon = true; Promise.resolve().then(say); } else c.timer = setTimeout(say, wait);
+  }
+  get running() { return this._ready && !this.stalled && this.context.state === "running"; }
   // Everything that can be set, once ready: { params: [{ name, on, def, min, max, unit }], voices: [{ name,
   // about, params }], effects: [{ name, about, params }] }. Ranges and descriptions come from the engine.
   describe() { return this._info || null; }
   // The time to count from. It is the context's clock until speed() is used; then it is a place on the tape,
   // which stands still while the tape does. Times given to notes and settings are on this clock.
-  now() { return this.context.currentTime - this.lag; }
+  now() { return this.context ? this.context.currentTime - this.lag : 0; }
   // Seconds the tape has fallen behind the context's clock (below 0 when it has run ahead), and its speed now.
   get lag() { const t = this._tape; return t ? t.lag + (this.context.currentTime - t.at) * (1 - t.speed) : 0; }
   get tapeSpeed() { return this._tape ? this._tape.speed : 1; }
   // Runs the finished sound like a tape at `rate` times its speed, 0 (stopped) to 2. Everything bends together:
   // pitch, time, notes already ringing, echo and reverb. glide: how slowly it gets there, in seconds.
   // Plan notes against now() and they keep to the tape. In the browser only, not in RKOffline.
-  speed(rate, glide) { this._node.then((n) => n.port.postMessage(["speed", rate, glide == null ? 0.05 : glide])); }
+  speed(rate, glide) { if (!this._alive()) return; this._whenNode((n) => n.port.postMessage(["speed", rate, glide == null ? 0.05 : glide])); }
+  // Seconds from a note's `when` to the moment it leaves the speaker: the engine's own delay (rk.latency)
+  // plus what the browser says its buffer adds (baseLatency) and what the device adds (outputLatency:
+  // tens of milliseconds on a phone, 150 or more on Bluetooth headphones). To draw something in time with
+  // a note, draw it when now() reaches when + rk.outputLatency. Read it each time: it changes when
+  // headphones are connected. A browser that does not report a part has it counted as 0, so there the
+  // figure is too small. It is for the tape at normal speed (see speed()).
+  get outputLatency() {
+    const c = this.context || {}, part = (v) => (Number.isFinite(v) && v > 0 ? v : 0);
+    return this.latency + part(c.baseLatency) + part(c.outputLatency);
+  }
+  // How late a note may be and still play, in seconds (see the options). Can be changed at any time.
+  get lateLimit() { return this._lateLimit; }
+  set lateLimit(seconds) {
+    this._lateLimit = seconds >= 0 ? +seconds : 0.15;
+    if (!this._gone) this._whenNode((n) => n.port.postMessage(["late", this._lateLimit]));
+  }
   // Call from a tap or key handler if you want to start sound yourself; taps anywhere do it anyway.
   unlock() { this.unlocker.gesture(); return this.ready; }
 
+  // After close() every call says so. After a failed start they do nothing: the page has been told once.
+  _alive() {
+    if (this.closed) throw new Error(this._gone);
+    return !this._gone;
+  }
   _post(m) {
+    if (!this._alive() || !this._timeOk(m)) return;
     if (this.running) { this.node.port.postMessage(m); return; }
     // Not running yet (still loading, or waiting for the first tap). Settings are kept in order. A note
     // asked for "now" is kept briefly and replayed when sound starts, so a first tap is still heard.
@@ -941,6 +1379,16 @@ class RKSound extends RKApi {
     if (this._queue.length < 3000) this._queue.push(m);
     else this._problems(["rk-sound: too many commands are waiting for sound to start; one was dropped"]);
   }
+  // A note that waited for its instrument to load. One with a time goes on to the audio thread, which
+  // drops it if that time is too long past. One asked for "now" plays if the wait was short; after a long
+  // wait it is dropped, or every tap made while a kit was downloading would sound at once when it arrived.
+  // The wait is measured on the context's clock, which keeps going when the tape is slowed or stopped.
+  _clock() { return this.context ? this.context.currentTime : 0; }
+  _held(m, asked) {
+    const late = this._lateLimit > 0 && this._lateLimit < Infinity;
+    if (late && !(m[5] > 0) && this.running && this._clock() - asked > this._lateLimit) { this._count("late", 1); return; }
+    this._post(m);
+  }
   _stateChanged() {
     if (!this.running) return;
     const now = this.now(), port = this.node.port;
@@ -954,57 +1402,172 @@ class RKSound extends RKApi {
       const t0 = recent[0].t, span = Math.max(1, recent[recent.length - 1].t - t0), squeeze = Math.min(1, 400 / span);
       for (const x of recent) { const m = x.m.slice(); m[5] = now + 0.03 + ((x.t - t0) * squeeze) / 1000; port.postMessage(m); }
     }
-    if (this.onstart) this.onstart();
+    if (this.onstart && !this.stalled && !this._restarting) this.onstart();   // during a restart, onstart waits until the clock is seen to move
   }
-  async _call(type, args, transfer) {
-    const node = await this._node;
-    const id = this._seq++;
+  // The audio clock stopped though the context says "running", or started again.
+  _stalled(state) {
+    if (this._gone) return;
+    if (state === "restarting") { this._restarting = true; return; }   // the context is being stopped and started: say nothing yet
+    const back = !state && (this.stalled || this._restarting);
+    this._restarting = false;
+    if (state && !this.stalled) {
+      this.stalled = true;
+      if (this.onstop) this.onstop();
+      this._problems(["rk-sound: sound has stopped although the browser says it is running (an iPhone back from another app can do this). The next tap tries to start it again"]);
+    } else if (!state) {
+      this.stalled = false;
+      if (back && this._ready && this.context.state === "running" && this.onstart) this.onstart();
+    }
+  }
+  // A call the worklet answers. It rejects at once if the engine has failed or been closed, and is
+  // rejected if that happens while it waits.
+  _call(type, args, transfer) {
+    if (this._gone) return Promise.reject(new Error(this._gone));
     return new Promise((resolve, reject) => {
+      const id = this._seq++;
       this._pending.set(id, { resolve, reject });
-      node.port.postMessage([type, id].concat(args), transfer || []);
+      this._node.then((node) => { if (this._pending.has(id)) node.port.postMessage([type, id].concat(args), transfer || []); }, () => {});
     });
   }
-  _fetch(url) { return rkFetch((u) => this.env.window.fetch(u), url); }
-  _decode(buffer) { return this.context.decodeAudioData(buffer); }
+  // The same for work done on the page (a fetch, a decode).
+  _track(start) {
+    if (this._gone) return Promise.reject(new Error(this._gone));
+    return new Promise((resolve, reject) => {
+      this._waiting.add(reject);
+      let work;
+      try { work = Promise.resolve(start()); } catch (e) { work = Promise.reject(e); }
+      work.then((v) => { this._waiting.delete(reject); resolve(v); }, (e) => { this._waiting.delete(reject); reject(e); });
+    });
+  }
+  _whenNode(fn) { this._node.then(fn, () => {}); }
+  _fetch(url) { return this._track(() => rkFetch((u) => this.env.window.fetch(u), url)); }
+  _decode(buffer) { return this._track(() => this.context.decodeAudioData(buffer)); }
+
+  // Sound for a reel at a rate that is not the context's is converted here, on the page, by a second
+  // small engine made from the same engine file: it loads the sound into a reel of its own, which
+  // converts it, and the result is read back and sent to the audio thread already at its rate. The
+  // samples are the ones the audio thread's engine would have made, and the sound that is playing does not stop
+  // while a long file is converted (the page itself is busy for that time).
+  async _atEngineRate(sound, rate) {
+    await this._node;
+    if (rate === this.context.sampleRate || !(rate > 0)) return null;   // nothing to convert; or no rate, and the engine says what is wrong
+    const core = await this._helper();
+    try {
+      if (ArrayBuffer.isView(sound)) core.reelLoadWav(0, sound, 0);
+      else core.reelLoad(0, sound.channels.slice(0, 2), rate, 0);
+      return core.reelRead(0);
+    } finally {
+      // Empty the helper so it holds nothing between uses: the free takes effect in a rendered block.
+      try { core.reelFree(0); core.render(128); core.collect(); } catch (e) {}
+      this._restHelper();
+    }
+  }
+  async _helper() {
+    if (this._helperTimer) { clearTimeout(this._helperTimer); this._helperTimer = null; }
+    if (!this._helperCore) {
+      if (!this._module) this._module = this._wasm instanceof WebAssembly.Module ? Promise.resolve(this._wasm) : WebAssembly.compile(this._wasm);
+      const module = await this._module;
+      if (this._gone) throw new Error(this._gone);
+      if (!this._helperCore) this._helperCore = new RKCore(module, this.context.sampleRate, { strips: 1, quality: this._quality });
+    }
+    return this._helperCore;
+  }
+  // The helper is kept for ten seconds in case more sound follows (a set of slices), then let go. One
+  // that grew large converting a long file is let go at once, so its memory comes back.
+  _restHelper() {
+    const core = this._helperCore;
+    if (!core) return;
+    if (this._helperTimer) clearTimeout(this._helperTimer);
+    if (this._gone || core.x.memory.buffer.byteLength > 96 * 1048576) this._dropHelper();
+    else this._helperTimer = setTimeout(() => this._dropHelper(), 10000);
+  }
+  _dropHelper() {
+    if (this._helperTimer) { clearTimeout(this._helperTimer); this._helperTimer = null; }
+    if (this._helperCore) { try { this._helperCore.destroy(); } catch (e) {} this._helperCore = null; }
+  }
 
   // Sends meter readings to this.onmeter every `seconds` (0 turns them off).
-  meter(seconds) { this._meterOn = seconds > 0; this._node.then((n) => n.port.postMessage(["meter", seconds || 0])); }
+  meter(seconds) { if (!this._alive()) return; this._meterOn = seconds > 0; this._whenNode((n) => n.port.postMessage(["meter", seconds || 0])); }
   _watchChanged(bus, slot, on) {
+    if (!this._alive()) return;
     if (on && !this._meterOn) this.meter(1 / 30);
-    this._node.then((n) => n.port.postMessage(["watch", bus, slot, on]));
+    this._whenNode((n) => n.port.postMessage(["watch", bus, slot, on]));
   }
   // Calls this.ontick(time) from the audio thread's own clock every `seconds` (0 stops). Unlike a page
   // timer it keeps its pace when the page is in the background. The script clock runs on it.
-  tick(seconds) { this._node.then((n) => n.port.postMessage(["tick", seconds || 0])); }
+  tick(seconds) { if (!this._alive()) return; this._whenNode((n) => n.port.postMessage(["tick", seconds || 0])); }
   // Asks for the microphone and brings it in as outside sound. options: strip (a strip that should
   // listen to it, for a head there to record), monitor (true to also hear it straight in the mix),
   // level, constraints (extra getUserMedia audio settings). The browser's own echo cancelling, noise
   // suppression and automatic gain are turned off, so what is recorded is what came in.
   // Resolves to { stream, node, stop() }.
   async microphone(options) {
+    if (this._gone) throw new Error(this._gone);
     const o = options || {}, nav = this.env.navigator;
     if (!nav || !nav.mediaDevices || !nav.mediaDevices.getUserMedia) throw new Error("rk-sound: this browser gives pages no microphone");
     this.unlocker.session("play-and-record");
+    this._mics++;
+    const letGo = () => { if (--this._mics <= 0) { this._mics = 0; this.unlocker.session(null); } };   // back to playing only: an iPhone leaves its call-style output
+    try { return await this._microphone(o, nav, letGo); } catch (e) { letGo(); throw e; }
+  }
+  async _microphone(o, nav, letGo) {
     const audio = Object.assign({ echoCancellation: false, noiseSuppression: false, autoGainControl: false }, o.constraints || {});
     const stream = await nav.mediaDevices.getUserMedia({ audio });
+    if (this._gone) { for (const t of stream.getTracks()) t.stop(); throw new Error(this._gone); }
     const source = this.context.createMediaStreamSource(stream), node = this.input(0);
     if (o.level != null) node.gain.value = o.level;
     source.connect(node);
     this.master.inputLevel(o.monitor ? 1 : 0);
     if (o.strip != null) this.strip(o.strip).listen(1);
-    return { stream, node, stop: () => { source.disconnect(); for (const t of stream.getTracks()) t.stop(); } };
+    let stopped = false;
+    return { stream, node, stop: () => { if (stopped) return; stopped = true; source.disconnect(); for (const t of stream.getTracks()) t.stop(); letGo(); } };
   }
   // A node to connect other Web Audio sources to: they join the master bus (and so the tape, compressor
   // and limiter), and `wet` of them feeds the send effect (see master.sendTarget; the delay by default).
   input(wet) {
+    if (this._gone) throw new Error(this._gone);
     const g = this.context.createGain();
-    this._node.then((node) => {
+    this._inputs.push(g);
+    this._whenNode((node) => {
       g.connect(node, 0, 0);
-      if (wet > 0) { const s = this.context.createGain(); s.gain.value = wet; g.connect(s); s.connect(node, 0, 1); }
+      if (wet > 0) { const s = this.context.createGain(); s.gain.value = wet; this._inputs.push(s); g.connect(s); s.connect(node, 0, 1); }
     });
     return g;
   }
-  close() { this.unlocker.dispose(); if (this.node) this.node.disconnect(); }
+  // Ends this engine and gives back what it holds: the tap and page listeners come off, its nodes are
+  // disconnected, the worklet frees the engine and stops being called, calls that are waiting are
+  // rejected, and the AudioContext is closed if this engine made it (one passed in as options.context is
+  // left open). After this, calls throw, or reject if they return a promise; make a new engine to play again.
+  close() {
+    if (this.closed) return;
+    this.closed = true;
+    this.unlocker.dispose();
+    if (this.context) this.context.removeEventListener("statechange", this._onState);
+    this._shut("rk-sound: this engine was closed; make a new one to play again");
+    for (const g of this._inputs) { try { g.disconnect(); } catch (e) {} }
+    this._inputs = [];
+    const ctx = this.context;
+    if (this._ownContext && ctx && ctx.state !== "closed" && typeof ctx.close === "function") {
+      try { const p = ctx.close(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+    }
+  }
+}
+
+// Compares what the three files say of themselves when sound starts. Returns nothing if they agree, or
+// the message for the page if they do not.
+function rkBuildsDiffer(page, worklet, engine, workletParams, info, workletBuild) {
+  const said = (v) => (v == null ? "an older build that does not say" : String(v));
+  const end = ". Reload the page without the cache (hold Shift and press reload) so that they match";
+  if (worklet === page && engine === page && RK_BUILD && workletBuild !== RK_BUILD) {
+    return "the page script and the worklet file (rk-processor.js) are both " + said(page) + " but come from different builds (" + RK_BUILD + " and " + (workletBuild || "one that does not say") + ")" + end;
+  }
+  if (worklet !== page || engine !== page) {
+    return "the page has files from different builds: the page script is " + said(page) + ", the worklet file (rk-processor.js) is " + said(worklet) + " and the engine file (rk-sound.wasm) is " + said(engine) + end;
+  }
+  if (workletParams !== rkParamSum()) return "the page script and the worklet file (rk-processor.js) are both " + said(page) + " but number the engine's controls differently, so one is an older copy" + end;
+  const wrong = ((info && info.params) || []).find((q) => RK_PARAM[rkParamKey(q.name)] !== q.id);
+  if (wrong) return "the page script and the engine file (rk-sound.wasm) are both " + said(page) + " but number the engine's controls differently (" + wrong.name + "), so one is an older copy" + end;
+  return null;
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -1023,6 +1586,8 @@ class RKOffline extends RKApi {
     this.sampleRate = o.sampleRate || 48000;
     this.core = new RKCore(wasm, this.sampleRate, o);
     this.quality = this.core.quality;
+    this.strips = this.core.strips;
+    this._stripDecks = (o.stripDecks || []).map(Number);
     this.latency = this.core.latency / this.sampleRate;
     this.base = o.baseUrl || RK_BASE;
     this.presetBase = o.presetBase || this.base + "presets/";
@@ -1034,13 +1599,15 @@ class RKOffline extends RKApi {
   static async create(options) {
     const o = options || {};
     let wasm = o.wasm;
-    if (!wasm) { const r = await (o.fetch || fetch)((o.baseUrl || RK_BASE) + "rk-sound.wasm"); wasm = await r.arrayBuffer(); }
+    if (!wasm) wasm = await rkFetch(o.fetch || ((url) => fetch(url)), (o.baseUrl || RK_BASE) + "rk-sound.wasm");   // a missing file says so by name
     return new RKOffline(wasm, o);
   }
   now() { return this.core.time() / this.sampleRate; }
   describe() { return this._info || (this._info = this.core.describe()); }
   _post(m) {
+    if (!this._timeOk(m)) return;
     const when = m[RK_WHEN_INDEX[m[0]]];
+    if (m[0] === "x") this._timed = this._timed.filter((t) => t[0] !== "n" || (m[1] >= 0 && t[1] !== m[1]));   // the notes waiting here; the engine forgets its own
     if (when > this.now() + 0.25) this._timed.push(m);   // fed to the engine as the render reaches it
     else { rkDispatch(this.core, m, this._at); this._report(); }
   }
@@ -1939,5 +2506,5 @@ class RKScript {
 // rkScript(rk): the script layer for a running RKSound (or an RKOffline). One per rk.
 function rkScript(rk) { return rk._script || (rk._script = new RKScript(rk)); }
 
-Object.assign(window, { RKSound, RKOffline, RKCore, RK_PARAM, rkInstallUnlock, rkConvertSynth1, rkWidgetAudio, rkMono, rkScript, RK_ENGINES, RK_VERSION });
+Object.assign(window, { RKSound, RKOffline, RKCore, RK_PARAM, RK_COLOUR, rkInstallUnlock, rkConvertSynth1, rkWidgetAudio, rkMono, rkScript, RK_ENGINES, RK_VERSION });
 })();
