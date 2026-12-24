@@ -19,6 +19,13 @@ rk-spine:not([card]) { top: var(--bar); }
 /* Whose piece it is, when it is not Rodi's, cut the same way. It is longer, so it is given more room, to come out the same size; and its y hangs, so it moves down to stand on the same line. */
 .bar-by { --long: 1.162; --rk-name-height: 2rem; }
 .bar-by rk-name { margin-top: 3.7%; }
+/* What this is: beside the name of the page, in the same place on every one, and never under anything. */
+.bar-info { display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--rk-hit); height: var(--rk-hit); margin-left: calc(-1 * var(--rk-space-3)); padding: 0; border: 0; border-radius: var(--rk-radius); background: none; color: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.bar-info:active { background: var(--rk-wash); }
+.about { touch-action: pan-y; }
+.about .sheethead { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--rk-space-2); }
+.about .sheethead h2 { margin: 0; } .about .sheethead .rk-go { min-height: var(--rk-hit); }
+.about p { margin: 0 0 var(--rk-space-4); } .about p:last-child { margin-bottom: 0; }
 /* The name and the sound switch, at the right. The switch is last, so it is in the same place on every page. */
 .bar-end { margin-left: auto; display: flex; align-items: center; gap: var(--rk-space-5); }
 .sound { display: inline-flex; align-items: center; gap: var(--rk-space-3); min-height: var(--rk-hit); cursor: pointer; font-family: var(--rk-font-text); font-size: var(--rk-control-size); font-weight: 600; font-stretch: 88%; letter-spacing: 0.08em; text-transform: uppercase; }

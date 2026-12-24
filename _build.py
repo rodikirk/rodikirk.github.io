@@ -102,13 +102,22 @@ def bar(piece=None, up="", portfolio=False):
     if piece and piece.get("by"):
         name = f'\n  <span class="bar-name bar-by"><span class="sr-only">by</span><rk-name of="{piece["by"]}"></rk-name></span>'
     sound = "" if portfolio else '\n  <label class="sound"><span>sound</span><rk-symbol name="sound-on"></rk-symbol><rk-symbol name="sound-off"></rk-symbol><input type="checkbox" role="switch" class="rk-switch"></label>'
+    # What this is: the i beside the name opens a sheet with the words from site.json.
+    info = piece and piece.get("info")
+    i = '\n  <button class="bar-info" type="button" id="info" aria-haspopup="dialog"><rk-symbol name="info" label="about this sketch"></rk-symbol></button>' if info else ""
+    sheet = "" if not info else f"""
+<dialog autofocus tabindex="-1" class="rk-sheet about" id="about" aria-labelledby="about-title">
+  <div class="sheethead"><h2 class="rk-heading" id="about-title">{piece["name"]}</h2><button class="rk-go rk-go--line" type="button" id="aboutshut"><rk-symbol name="close" label="close"></rk-symbol></button></div>
+""" + "\n".join(f'  <p{" class=\"rk-lead\"" if n == 0 else ""}>{rich(t)}</p>' for n, t in enumerate(info)) + f"""
+  <p class="rk-label rk-dim">{piece["cat"]}</p>
+</dialog>"""
     rows = "\n".join(
         f'    <li><a href="{up}{p["id"]}.html" data-key="{int(p["cat"].split()[1])}"{" aria-current=\"page\"" if p is piece else ""}>{p["name"]}</a><rk-string quiet></rk-string></li>'
         for p in MENU)
     field = '<button class="fieldbtn" type="button" aria-label="Next colour"><rk-mark kind="rk"></rk-mark></button>'
     return f"""<nav class="bar" aria-label="site">
   {field}
-  <button class="bar-pick" type="button" popovertarget="set"><rk-symbol name="menu"></rk-symbol>{what}</button>
+  <button class="bar-pick" type="button" popovertarget="set"><rk-symbol name="menu"></rk-symbol>{what}</button>{i}
   <div class="bar-end">{name}{sound}
   </div>
   <rk-string quiet></rk-string>
@@ -118,7 +127,7 @@ def bar(piece=None, up="", portfolio=False):
 {rows}
   </ul>
   <div class="menu-foot">{field}<a class="rk-door menu-door" href="{up}portfolio/"{' aria-current="page"' if portfolio else ""}>portfolio</a></div>
-</div>"""
+</div>{sheet}"""
 
 
 def spine(cat="rk 001", name="rodi kirk"):

@@ -199,7 +199,7 @@ function hands() {
   board.addEventListener("contextmenu", (e) => e.preventDefault());
   // Every number is a hit here, so they do not open the other widgets.
   addEventListener("keydown", (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey || menu.matches(":popover-open")) return;
+    if (e.metaKey || e.ctrlKey || e.altKey || menu.matches(":popover-open") || e.target.closest?.("dialog")) return;
     if (e.key === " " && !e.target.matches("button:focus-visible, a:focus-visible, input[type=checkbox]:focus-visible")) { e.preventDefault(); if (!e.repeat) press(); return; }
     if (e.key === "ArrowUp" || e.key === "ArrowDown") {
       const keys = [...grabs.values()].filter((g) => g.key); if (!keys.length) return;

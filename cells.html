@@ -21,19 +21,19 @@
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="rk/rk.css?v=0.4.0">
-<link rel="stylesheet" href="bar.css?v=7204cca5">
+<link rel="stylesheet" href="bar.css?v=6c890840">
 <link rel="stylesheet" href="style.css?v=8d6d2e64">
 <link rel="stylesheet" href="scale-picker.css?v=8f555748">
-<link rel="stylesheet" href="cells.css?v=8643243f">
-<link rel="stylesheet" href="phone.css?v=6e5a6ac5">
-<script src="bar.js?v=db359a15" defer></script>
+<link rel="stylesheet" href="cells.css?v=d0f91ee6">
+<link rel="stylesheet" href="phone.css?v=5427189e">
+<script src="bar.js?v=1e747561" defer></script>
 <script src="p5.min.js?v=3af01ec8" defer></script>
 <script src="rk-sound/rk-sound.global.js?v=ea25cab8" defer></script>
 <script src="common.js?v=59ec8e30" defer></script>
 <script src="scales.js?v=244b8135" defer></script>
 <script src="scale-picker.js?v=91c733ab" defer></script>
 <script src="accents.js?v=c9ff7a34" defer></script>
-<script src="cells.js?v=f5825b35" defer></script>
+<script src="cells.js?v=aab6750d" defer></script>
 <script src="theme.js?v=6ee9d39c"></script>
 <script type="module" src="rk/start.js?v=0.4.0"></script>
 </head>
@@ -42,6 +42,7 @@
 <nav class="bar" aria-label="site">
   <button class="fieldbtn" type="button" aria-label="Next colour"><rk-mark kind="rk"></rk-mark></button>
   <button class="bar-pick" type="button" popovertarget="set"><rk-symbol name="menu"></rk-symbol><b>cells</b></button>
+  <button class="bar-info" type="button" id="info" aria-haspopup="dialog"><rk-symbol name="info" label="about this sketch"></rk-symbol></button>
   <div class="bar-end">
   <a class="bar-name" href="./" aria-label="Rodi Kirk, home"><rk-name of="rodi kirk"></rk-name></a>
   <label class="sound"><span>sound</span><rk-symbol name="sound-on"></rk-symbol><rk-symbol name="sound-off"></rk-symbol><input type="checkbox" role="switch" class="rk-switch"></label>
@@ -62,6 +63,13 @@
   </ul>
   <div class="menu-foot"><button class="fieldbtn" type="button" aria-label="Next colour"><rk-mark kind="rk"></rk-mark></button><a class="rk-door menu-door" href="portfolio/">portfolio</a></div>
 </div>
+<dialog autofocus tabindex="-1" class="rk-sheet about" id="about" aria-labelledby="about-title">
+  <div class="sheethead"><h2 class="rk-heading" id="about-title">cells</h2><button class="rk-go rk-go--line" type="button" id="aboutshut"><rk-symbol name="close" label="close"></rk-symbol></button></div>
+  <p class="rk-lead">Each bead is a living cell. When a new one is born, you hear a note.</p>
+  <p>The rules are from the Game of Life, by the mathematician John Conway. A cell with two or three neighbours lives. With fewer it dies of loneliness, with more it dies of crowding. An empty spot with exactly three neighbours gets a new cell.</p>
+  <p>Tap to add or remove cells, then press play. Notes get higher as you go up and to the right.</p>
+  <p class="rk-label rk-dim">rks 009</p>
+</dialog>
 <h1 class="sr-only">cells</h1>
 <p class="sr-only">The Game of Life as a sequencer: beads on strings are born, live and die, and every birth plays a note.</p>
 <div id="board" tabindex="0" role="application" aria-label="Board of cells" aria-describedby="boardhelp"></div>
@@ -76,7 +84,6 @@
       </div></div>
     <label class="group swing"><span class="rk-label rk-dim">swing <output id="swingout">54%</output></span><input type="range" class="rk-slide" id="swing" min="50" max="75" value="54" aria-label="swing"></label>
   </div>
-  <button class="rk-go rk-go--line" type="button" id="info" aria-haspopup="dialog"><rk-symbol name="info" label="how it works"></rk-symbol></button>
 </div>
 <div class="tray">
   <button class="rk-small rk-dim" type="button" id="who"></button>
@@ -102,21 +109,6 @@
 </div>
 <dialog autofocus tabindex="-1" class="rk-sheet" id="sheet" aria-label="settings">
   <div class="sheethead"><h2 class="rk-heading">settings</h2><button class="rk-go rk-go--line" type="button" id="shut"><rk-symbol name="close" label="close"></rk-symbol></button></div>
-</dialog>
-<dialog autofocus tabindex="-1" class="rk-sheet" id="about" aria-labelledby="about-title">
-  <div class="sheethead"><h2 class="rk-heading" id="about-title">how it works</h2><button class="rk-go rk-go--line" type="button" id="aboutshut"><rk-symbol name="close" label="close"></rk-symbol></button></div>
-  <p class="rk-lead">Every bead is a living cell. With two or three neighbours it lives on. With fewer it fades, with more it is crowded out. Where three gather round an empty place, a new one is born.</p>
-  <p>Each birth is a note. A generation is played from left to right, then gives way to the next, so the pattern writes its own tune. Further right and further up are higher. The creature in the corner is the scale: tap it to choose another. The edges meet: what leaves on one side comes back on the other.</p>
-  <p>Two rhythms of different lengths, say five steps and eight, turn underneath. Notes that land on their accents are louder, with a bigger bead. The board decides which lengths come next, so the accents keep moving.</p>
-  <ul class="key">
-    <li><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="var(--rk-ink)"/></svg>living</li>
-    <li><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="var(--rk-ink)"/></svg>born</li>
-    <li><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="none" stroke="var(--rk-ink)" stroke-width="1.5"/></svg>dying</li>
-    <li><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="var(--rk-spot)"/></svg>sounding</li>
-    <li><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="var(--rk-ink)"/><circle cx="12" cy="12" r="10" fill="none" stroke="var(--rk-ink)" stroke-width="1.5"/></svg>reborn, with exactly three neighbours</li>
-  </ul>
-  <p>Tap or drag on the strings to add a bead or take one away. Then press play, and hear what becomes of it.</p>
-  <p class="rk-small rk-dim rk-sig" data-cat="rks 009">After John Conway's Game of Life, and <a href="https://github.com/sarweiler/zellen">zellen</a> by Sven Arweiler</p>
 </dialog>
 </body>
 </html>

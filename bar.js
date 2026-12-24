@@ -30,6 +30,17 @@
   menu.addEventListener("keydown", (e) => { if (e.key !== "Escape") e.stopPropagation(); });
   bar.addEventListener("keydown", (e) => { if (e.key !== "Escape" && (menu.matches(":popover-open") || ["Enter", " ", "ArrowDown"].includes(e.key))) e.stopPropagation(); });
 
+  // The i beside the name says what this is. While it is open nothing behind it plays: no press, move or key gets past it.
+  const info = document.getElementById("info"), about = document.getElementById("about");
+  if (info) {
+    let byKey = false;
+    info.addEventListener("click", (e) => { byKey = e.detail === 0; if (menu.matches(":popover-open")) menu.hidePopover(); about.showModal(); });
+    document.getElementById("aboutshut").addEventListener("click", () => about.close());
+    about.addEventListener("click", (e) => { const r = about.getBoundingClientRect(); if (e.target === about && (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right)) about.close(); });
+    about.addEventListener("close", () => { if (byKey) info.focus({ preventScroll: true }); });   // Safari does not give focus back by itself. After a tap it would only leave a box round the button
+    for (const type of ["pointerdown", "pointermove", "mousedown", "touchstart", "keydown"]) about.addEventListener(type, (e) => e.stopPropagation(), { passive: true });
+  }
+
   // A widget's catalogue number is its key: 7 opens rks 007. Not on shapes, where every key plays.
   if (!links.find((a) => a.hasAttribute("aria-current") && a.getAttribute("href").endsWith("shapes.html"))) addEventListener("keydown", (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || (e.target.closest && e.target.closest("input, textarea, dialog"))) return;

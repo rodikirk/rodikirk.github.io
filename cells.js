@@ -203,7 +203,7 @@ const swayAt = (y, x) => { const s = strings[y], f = constrain((x - box.x) / box
 function layout() {
   // Wide: the pattern's controls sit beside the transport, the sound's in the top corner. Otherwise both are in the sheet.
   if (wide.matches !== ($("pattern").parentElement === tray)) {
-    if (wide.matches) { if ($("sheet").open) $("sheet").close(); tray.append($("pattern")); $("info").before($("feel")); }
+    if (wide.matches) { if ($("sheet").open) $("sheet").close(); tray.append($("pattern")); document.querySelector(".corner").append($("feel")); }
     else $("sheet").append($("feel"), $("pattern"));
   }
   const low = tray.getBoundingClientRect(), corner = document.querySelector(".corner").getBoundingClientRect(), spine = document.querySelector("rk-spine")?.offsetWidth || 0;
@@ -340,9 +340,8 @@ function controls() {
   press("new", () => { fresh(); say("New pattern."); });
   press("clear", () => { remember(); show(new Uint8Array(C * R)); setPlaying(false); if ($("sheet").open) $("sheet").close(); say("Board cleared. Back brings it back."); });
   press("tune", () => $("sheet").showModal());
-  press("info", () => $("about").showModal());
-  press("shut", () => $("sheet").close()); press("aboutshut", () => $("about").close());
-  for (const id of ["sheet", "about"]) $(id).addEventListener("click", (e) => { if (e.target === $(id)) $(id).close(); });
+  press("shut", () => $("sheet").close());
+  $("sheet").addEventListener("click", (e) => { if (e.target === $("sheet")) $("sheet").close(); });
   $("back").disabled = true;
   $("hold").addEventListener("change", (e) => (hold = e.target.checked));
   // The button says which voice is on; press it for the next. Paused, three notes let you hear it.

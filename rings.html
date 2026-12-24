@@ -21,12 +21,12 @@
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="rk/rk.css?v=0.4.0">
-<link rel="stylesheet" href="bar.css?v=7204cca5">
+<link rel="stylesheet" href="bar.css?v=6c890840">
 <link rel="stylesheet" href="style.css?v=8d6d2e64">
 <link rel="stylesheet" href="scale-picker.css?v=8f555748">
 <link rel="stylesheet" href="rings.css?v=bc035cc3">
-<link rel="stylesheet" href="phone.css?v=6e5a6ac5">
-<script src="bar.js?v=db359a15" defer></script>
+<link rel="stylesheet" href="phone.css?v=5427189e">
+<script src="bar.js?v=1e747561" defer></script>
 <script src="p5.min.js?v=3af01ec8" defer></script>
 <script src="rk-sound/rk-sound.global.js?v=ea25cab8" defer></script>
 <script src="common.js?v=59ec8e30" defer></script>
@@ -41,6 +41,7 @@
 <nav class="bar" aria-label="site">
   <button class="fieldbtn" type="button" aria-label="Next colour"><rk-mark kind="rk"></rk-mark></button>
   <button class="bar-pick" type="button" popovertarget="set"><rk-symbol name="menu"></rk-symbol><b>rings</b></button>
+  <button class="bar-info" type="button" id="info" aria-haspopup="dialog"><rk-symbol name="info" label="about this sketch"></rk-symbol></button>
   <div class="bar-end">
   <a class="bar-name" href="./" aria-label="Rodi Kirk, home"><rk-name of="rodi kirk"></rk-name></a>
   <label class="sound"><span>sound</span><rk-symbol name="sound-on"></rk-symbol><rk-symbol name="sound-off"></rk-symbol><input type="checkbox" role="switch" class="rk-switch"></label>
@@ -61,6 +62,13 @@
   </ul>
   <div class="menu-foot"><button class="fieldbtn" type="button" aria-label="Next colour"><rk-mark kind="rk"></rk-mark></button><a class="rk-door menu-door" href="portfolio/">portfolio</a></div>
 </div>
+<dialog autofocus tabindex="-1" class="rk-sheet about" id="about" aria-labelledby="about-title">
+  <div class="sheethead"><h2 class="rk-heading" id="about-title">rings</h2><button class="rk-go rk-go--line" type="button" id="aboutshut"><rk-symbol name="close" label="close"></rk-symbol></button></div>
+  <p class="rk-lead">Flick a ring to set it moving. It plays a note each time it passes a letter.</p>
+  <p>The rings go round at different speeds, like planets. They all follow the same beat, so they drift apart and then line up again.</p>
+  <p>Flick a ring again to speed it up. Hold it to slow it down, and the sound drops, like a record under your hand. Tap the ball to stop it.</p>
+  <p class="rk-label rk-dim">rks 006</p>
+</dialog>
 <h1 class="sr-only">rings</h1>
 <p class="sr-only">Rings that spell a name, or words of your own. Flick one and its ball plays the letters.</p>
 <input id="word" type="text" tabindex="-1" aria-label="your own words for the rings, up to 16 characters" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done">

@@ -21,12 +21,12 @@
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="rk/rk.css?v=0.4.0">
-<link rel="stylesheet" href="bar.css?v=7204cca5">
+<link rel="stylesheet" href="bar.css?v=6c890840">
 <link rel="stylesheet" href="style.css?v=8d6d2e64">
 <link rel="stylesheet" href="scale-picker.css?v=8f555748">
-<link rel="stylesheet" href="acid.css?v=970b73c6">
-<link rel="stylesheet" href="phone.css?v=6e5a6ac5">
-<script src="bar.js?v=db359a15" defer></script>
+<link rel="stylesheet" href="acid.css?v=9019c7c2">
+<link rel="stylesheet" href="phone.css?v=5427189e">
+<script src="bar.js?v=1e747561" defer></script>
 <script src="p5.min.js?v=3af01ec8" defer></script>
 <script src="rk-sound/rk-sound.global.js?v=ea25cab8" defer></script>
 <script src="common.js?v=59ec8e30" defer></script>
@@ -34,7 +34,7 @@
 <script src="scale-picker.js?v=91c733ab" defer></script>
 <script src="acid-line.js?v=76e0a233" defer></script>
 <script src="acid-sound.js?v=034a3ad3" defer></script>
-<script src="acid.js?v=8a9efe09" defer></script>
+<script src="acid.js?v=c3d3638c" defer></script>
 <script src="theme.js?v=6ee9d39c"></script>
 <script type="module" src="rk/start.js?v=0.4.0"></script>
 </head>
@@ -43,6 +43,7 @@
 <nav class="bar" aria-label="site">
   <button class="fieldbtn" type="button" aria-label="Next colour"><rk-mark kind="rk"></rk-mark></button>
   <button class="bar-pick" type="button" popovertarget="set"><rk-symbol name="menu"></rk-symbol><b>acid</b></button>
+  <button class="bar-info" type="button" id="info" aria-haspopup="dialog"><rk-symbol name="info" label="about this sketch"></rk-symbol></button>
   <div class="bar-end">
   <a class="bar-name" href="./" aria-label="Rodi Kirk, home"><rk-name of="rodi kirk"></rk-name></a>
   <label class="sound"><span>sound</span><rk-symbol name="sound-on"></rk-symbol><rk-symbol name="sound-off"></rk-symbol><input type="checkbox" role="switch" class="rk-switch"></label>
@@ -63,6 +64,13 @@
   </ul>
   <div class="menu-foot"><button class="fieldbtn" type="button" aria-label="Next colour"><rk-mark kind="rk"></rk-mark></button><a class="rk-door menu-door" href="portfolio/">portfolio</a></div>
 </div>
+<dialog autofocus tabindex="-1" class="rk-sheet about" id="about" aria-labelledby="about-title">
+  <div class="sheethead"><h2 class="rk-heading" id="about-title">acid</h2><button class="rk-go rk-go--line" type="button" id="aboutshut"><rk-symbol name="close" label="close"></rk-symbol></button></div>
+  <p class="rk-lead">Let’s roll the dice.</p>
+  <p>Each step looks at the one before it, then rolls to decide which note comes next. In maths this is called a Markov chain.</p>
+  <p>Drag a note up or down to change it. Tap it to turn it on or off. Tap the beads below to make a note louder or make it slide.</p>
+  <p class="rk-label rk-dim">rks 011</p>
+</dialog>
 <h1 class="sr-only">acid</h1>
 <p class="sr-only">Acid basslines that write themselves: a string bent into sixteen steps, and the odds that decide what comes next.</p>
 <div id="board" tabindex="0" role="application" aria-label="Bassline, sixteen steps" aria-describedby="boardhelp"></div>
@@ -79,7 +87,6 @@
       </div></div>
     <label class="group"><span class="rk-label rk-dim">drums</span><input type="checkbox" role="switch" class="rk-switch" id="drums" aria-label="drums"></label>
   </div>
-  <button class="rk-go rk-go--line" type="button" id="info" aria-haspopup="dialog"><rk-symbol name="info" label="how it works"></rk-symbol></button>
 </div>
 <div class="tray">
   <button class="rk-small rk-dim" type="button" id="who"></button>
@@ -112,21 +119,6 @@
   <div id="figure"><svg id="arcs" aria-hidden="true"></svg><div id="states" role="radiogroup" aria-label="after which state"></div></div>
   <p class="rk-label rk-dim" id="after"></p>
   <div id="leans"></div>
-</dialog>
-<dialog autofocus tabindex="-1" class="rk-sheet" id="about" aria-labelledby="about-title">
-  <div class="sheethead"><h2 class="rk-heading" id="about-title">how it works</h2><button class="rk-go rk-go--line" type="button" id="aboutshut"><rk-symbol name="close" label="close"></rk-symbol></button></div>
-  <p class="rk-lead">One string is bent into a bassline of sixteen steps. Two tunes are woven into it, a low one and a high one an octave up.</p>
-  <p>Drag a note up or down to change it. Tap it to take it out or put it back. Drag sideways to draw a new line. Below the string, tap a bead in the first row for an accent, again for a plain note, and again for a rest. The second row is slides.</p>
-  <p>Vary swaps a note or two. Press it quickly and it changes more. Back returns to the line before. The creature in the corner is the scale: tap it to choose another.</p>
-  <p>Nothing here remembers a tune. Each step looks only at the one before and rolls dice for what comes next. Open odds to load the dice, and the line changes as you do.</p>
-  <ul class="key">
-    <li><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M2 12h20" stroke="var(--rk-ink)" stroke-width="5"/></svg>note</li>
-    <li><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M2 12h20" stroke="var(--rk-ink)" stroke-width="12"/></svg>accent</li>
-    <li><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M1 18h7l8-12h7" fill="none" stroke="var(--rk-ink)" stroke-width="4"/></svg>slide</li>
-    <li><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M2 12h20" stroke="var(--rk-ink)" stroke-width="1"/></svg>rest</li>
-    <li><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="var(--rk-spot)"/></svg>sounding</li>
-  </ul>
-  <p class="rk-small rk-dim rk-sig" data-cat="rks 011">After <a href="https://github.com/schollz/acid-test">acid test</a> by Zack Scholl</p>
 </dialog>
 </body>
 </html>

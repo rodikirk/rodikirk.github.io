@@ -10,7 +10,6 @@
       </div></div>
     <label class="group swing"><span class="rk-label rk-dim">swing <output id="swingout">54%</output></span><input type="range" class="rk-slide" id="swing" min="50" max="75" value="54" aria-label="swing"></label>
   </div>
-  <button class="rk-go rk-go--line" type="button" id="info" aria-haspopup="dialog"><rk-symbol name="info" label="how it works"></rk-symbol></button>
 </div>
 <div class="tray">
   <button class="rk-small rk-dim" type="button" id="who"></button>
@@ -36,19 +35,4 @@
 </div>
 <dialog autofocus tabindex="-1" class="rk-sheet" id="sheet" aria-label="settings">
   <div class="sheethead"><h2 class="rk-heading">settings</h2><button class="rk-go rk-go--line" type="button" id="shut"><rk-symbol name="close" label="close"></rk-symbol></button></div>
-</dialog>
-<dialog autofocus tabindex="-1" class="rk-sheet" id="about" aria-labelledby="about-title">
-  <div class="sheethead"><h2 class="rk-heading" id="about-title">how it works</h2><button class="rk-go rk-go--line" type="button" id="aboutshut"><rk-symbol name="close" label="close"></rk-symbol></button></div>
-  <p class="rk-lead">Every bead is a living cell. With two or three neighbours it lives on. With fewer it fades, with more it is crowded out. Where three gather round an empty place, a new one is born.</p>
-  <p>Each birth is a note. A generation is played from left to right, then gives way to the next, so the pattern writes its own tune. Further right and further up are higher. The creature in the corner is the scale: tap it to choose another. The edges meet: what leaves on one side comes back on the other.</p>
-  <p>Two rhythms of different lengths, say five steps and eight, turn underneath. Notes that land on their accents are louder, with a bigger bead. The board decides which lengths come next, so the accents keep moving.</p>
-  <ul class="key">
-    <li><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="var(--rk-ink)"/></svg>living</li>
-    <li><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="var(--rk-ink)"/></svg>born</li>
-    <li><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="none" stroke="var(--rk-ink)" stroke-width="1.5"/></svg>dying</li>
-    <li><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="var(--rk-spot)"/></svg>sounding</li>
-    <li><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="var(--rk-ink)"/><circle cx="12" cy="12" r="10" fill="none" stroke="var(--rk-ink)" stroke-width="1.5"/></svg>reborn, with exactly three neighbours</li>
-  </ul>
-  <p>Tap or drag on the strings to add a bead or take one away. Then press play, and hear what becomes of it.</p>
-  <p class="rk-small rk-dim rk-sig" data-cat="rks 009">After John Conway's Game of Life, and <a href="https://github.com/sarweiler/zellen">zellen</a> by Sven Arweiler</p>
 </dialog>

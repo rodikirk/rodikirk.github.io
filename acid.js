@@ -132,7 +132,7 @@ function layout() {
   if (!tray) return;
   // What does not fit goes in the settings sheet.
   const place = (el, home, before) => { if (el.parentElement !== home) before ? home.insertBefore(el, before) : home.append(el); };
-  if (wide.matches && !small.matches) { place($("feel"), document.querySelector(".corner"), $("info")); place($("filter"), tray); place($("pattern"), tray); if ($("sheet").open) $("sheet").close(); }
+  if (wide.matches && !small.matches) { place($("feel"), document.querySelector(".corner")); place($("filter"), tray); place($("pattern"), tray); if ($("sheet").open) $("sheet").close(); }
   else { place($("feel"), $("sheet")); place($("pattern"), $("sheet")); small.matches ? place($("filter"), $("sheet"), $("feel")) : place($("filter"), tray); }
   $("tune").hidden = wide.matches && !small.matches;
   const top = corner.getBoundingClientRect(), low = tray.getBoundingClientRect(), spine = document.querySelector("rk-spine")?.offsetWidth || 0;
@@ -365,10 +365,10 @@ function controls() {
   boardEvents(); oddsSheet();
   const press = (id, fn) => $(id).addEventListener("click", fn), toggle = () => setPlaying(!playing);
   press("play", toggle); press("vary", pressVary); press("new", pressNew); press("back", pressBack);
-  press("tune", () => $("sheet").showModal()); press("info", () => $("about").showModal()); press("odds", () => { $("oddsheet").showModal(); drawChain(); });
-  press("shut", () => $("sheet").close()); press("aboutshut", () => $("about").close()); press("oddsshut", () => $("oddsheet").close());
+  press("tune", () => $("sheet").showModal()); press("odds", () => { $("oddsheet").showModal(); drawChain(); });
+  press("shut", () => $("sheet").close()); press("oddsshut", () => $("oddsheet").close());
   press("oddsreset", () => { remember(); const before = L.write(odds, throws, mode.scale.length); odds = L.odds(); steps = L.follow(steps, before, L.write(odds, throws, mode.scale.length)); drawChain(); strum(); });
-  for (const id of ["sheet", "about", "oddsheet"]) $(id).addEventListener("click", (e) => { if (e.target === $(id)) $(id).close(); });
+  for (const id of ["sheet", "oddsheet"]) $(id).addEventListener("click", (e) => { if (e.target === $(id)) $(id).close(); });
 
   // These buttons say what is on; press for the next.
   const cycle = (id, what, name, next) => { const show = () => { $(id).textContent = name(); $(id).setAttribute("aria-label", `${what}: ${name()}. Press for the next`); }; press(id, () => { next(); show(); }); show(); };

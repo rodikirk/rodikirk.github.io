@@ -51,6 +51,8 @@ Each has a catalogue number, `rks 001` and up, given in the order they were star
 
 **Search engines and shared links:** `_build.py` writes each page's title, description, address, the card a shared link shows, and the same facts as data, plus `sitemap.xml` (home, what is in the menu, the portfolio) and `robots.txt`. The words come from `site.json`: `short` and `description` for a widget, `person` for the front page. The site's address is `SITE` in `_build.py`; it has the www, because the one without forwards there. Every widget needs a picture in `assets/share/<id>.png`, 1200 by 630, or the build stops. The name Rodi Kirk is the only one shown; his other names are in `person`, for search engines.
 
+**What a widget is:** `info` in `site.json`, a paragraph each, the first set larger. `_build.py` puts an i beside the name in the bar, on every page in the same place, and the sheet it opens; `bar.js` opens and closes it and keeps presses and keys from reaching the widget behind. Leave `info` out and there is no i.
+
 **Which one opens:** `opening` in `site.json`. It is rings.
 
 ## Edit the portfolio
