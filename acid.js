@@ -26,12 +26,12 @@ let bpm = 124, swing = 50, voice = 0, drums = false, evolve = 0, tone = 0.48, sq
 // ---------- sound: a voice and a kit of rk-sound's, each on its own strip ----------
 RK_SOUND_OPTIONS.strips = 3;   // strip 0 is the site's own
 const ACID = 1, KIT = 2;
-let ready = false, clockOff = null, held = 0;   // held: the note still down, so a slide can move it
+let ready = false, clockOff = null, held = 0;   // held: a note left down to run into the next step, which slides from it
 function sound() {
   const rk = Audio.rk; if (!rk) return null;
   if (!ready) {
     ready = true;
-    rk.loadInstrument(AcidSound.KIT); patches();
+    rk.loadInstrument(AcidSound.KIT); for (const v of AcidSound.VOICES) rk.loadInstrument(AcidSound.patch(v, tone, squelch));
     rk.master.tempo(bpm);
     rk.master.delay({ sync: 0.75, feedback: 0.4, tone: 2000, pingpong: 0.6, level: 1 });
     rk.master.reverb({ size: 0.9, decay: 1.6, damp: 4500, lowcut: 250, level: 1 });
@@ -46,26 +46,26 @@ let patched = 0;
 function patches() {
   const rk = Audio.rk; if (!rk || !ready) return;
   const t = pageNow(), wander = 0.6 * Math.sin(t * 0.53) + 0.4 * Math.sin(t * 1.31 + 1); patched = t;
-  for (const hot of [false, true]) rk.loadInstrument(AcidSound.patch(AcidSound.VOICES[voice], hot, tone, squelch, wander));
+  const set = AcidSound.filter(tone, squelch, wander); for (const k in set) rk.setInstrument(instrument(), k, set[k]);
 }
 const pitchOf = (s) => L.BASE + Scales.pitch(mode.scale, s.d), nameOf = (s) => L.noteName(pitchOf(s), mode.sharp), topD = () => L.max(mode.scale.length);
-const instrument = (s) => `a-${AcidSound.VOICES[voice]}${s.accent ? "-hot" : ""}`;
+const instrument = () => `a-${AcidSound.VOICES[voice]}`, hard = (s) => (s.accent ? AcidSound.ACCENT : AcidSound.PLAIN);
 // Silence, including a note handed to the engine that has not started yet.
 function hush() { const rk = Audio.rk; if (rk && ready) { rk.allNotesOff(ACID); if (held) rk.noteOff(held, rk.now() + LOOKAHEAD + 0.05); } held = 0; }
 function release(when) { const rk = sound(); if (rk && held) rk.noteOff(held, when); held = 0; }
+// A step that carries on from the one before is played while that one is still down, and the voice slides to it.
 function playStep(i, T, step) {
   const rk = sound(); if (!rk || clockOff === null) return;
-  const s = steps[i], when = T + clockOff, joined = held && L.joins(steps, i);
-  if (held && !joined) release(when);
-  if (s.kind !== L.REST) {
-    if (joined) { rk.noteSet(held, "pitch", pitchOf(s), 0.075, when); rk.noteSet(held, "gain", s.accent ? 1.25 : 1, 0.02, when); }
-    else { held = rk.nextId(); rk.note({ id: held, strip: ACID, instrument: instrument(s), pitch: pitchOf(s), velocity: s.accent ? 1 : 0.68 + Math.random() * 0.06, when }); }
-    if (!L.joins(steps, (i + 1) % N)) release(when + step * (s.accent ? 0.72 : 0.56));   // let go before the next is struck
-  }
+  const s = steps[i], when = T + clockOff;
+  if (held && !L.joins(steps, i)) release(when);   // the line changed under a note that was going to run on
+  held = 0; if (s.kind === L.REST) return;
+  const on = L.joins(steps, (i + 1) % N), id = rk.nextId();
+  rk.note({ id, strip: ACID, instrument: instrument(), pitch: pitchOf(s), velocity: hard(s), when, duration: step * (on ? AcidSound.SLIDE : AcidSound.NOTE) });
+  if (on) held = id;
 }
 function hit(i, T) { const rk = sound(); if (rk && clockOff !== null) for (const [pitch, velocity] of AcidSound.drums(i)) rk.note({ strip: KIT, instrument: "a-kit", pitch, velocity, when: T + clockOff }); }
 // Heard when the line is stopped and a hand changes it.
-function preview(i) { const rk = sound(), s = steps[i]; if (rk && !playing && s.kind !== L.REST) rk.note({ strip: ACID, instrument: instrument(s), pitch: pitchOf(s), velocity: s.accent ? 1 : 0.7, duration: 0.16 }); }
+function preview(i) { const rk = sound(), s = steps[i]; if (rk && !playing && s.kind !== L.REST) rk.note({ strip: ACID, instrument: instrument(), pitch: pitchOf(s), velocity: hard(s), duration: 0.16 }); }
 
 // ---------- changing the line ----------
 const snapshot = () => ({ steps: L.copy(steps), odds, throws, oct: mode.scale.length });
