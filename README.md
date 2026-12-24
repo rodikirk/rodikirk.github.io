@@ -53,7 +53,7 @@ Each has a catalogue number, `rks 001` and up, given in the order they were star
 
 **What a widget is:** `info` in `site.json`, a paragraph each, the first set larger. `_build.py` puts an i beside the name in the bar, on every page in the same place, and the sheet it opens; `bar.js` opens and closes it and keeps presses and keys from reaching the widget behind. Leave `info` out and there is no i.
 
-**Tilt:** `tilt.js` says how far a phone leans from upright, for any widget that lists it in `scripts`. Call `Tilt.start()` from a tap: an iPhone asks permission first. Acid uses it as the speed of the tape. Neither the simulator nor a desktop browser has the sensor, so try it on a phone.
+**Tilt:** `tilt.js` says how far a phone leans from upright, for any widget that lists it in `scripts`. Call `Tilt.start()` from a tap: an iPhone asks permission first. Which lean is which speed is set there, once, for every page. `Tilt.mount()` puts the button in a tray (`tilt.css`). On cells, in c and amen it is the speed of the tape, by rk-sound's `speed()`: count time there with `Tilt.lag` or `rk.now()`. Acid bends its own notes. On ticker it is the speed of the clock only, and the notes keep their pitch. Neither the simulator nor a desktop browser has the sensor, so try it on a phone.
 
 **Which one opens:** `opening` in `site.json`. It is rings.
 

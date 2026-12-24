@@ -851,6 +851,7 @@ class RKSound extends RKApi {
     this.context = o.context || new AC({ latencyHint: "interactive" });
     this.latency = 0;            // seconds between a note's time and when it is heard, from the engine itself
     this.onmeter = null;         // set to (m) => {} and call meter(seconds): m = { strips: [...], master, reduction, voices, dropped }
+    this._tape = null;           // how the tape was running when last heard from: { at, lag, speed }
     this.onstart = null;         // called each time sound actually starts running
     this._ready = false;
     this._queue = [];
@@ -890,6 +891,7 @@ class RKSound extends RKApi {
   }
   _onMessage(m, onReady) {
     if (m[0] === "ready") { this.latency = m[1] / this.context.sampleRate; this.version = m[2]; this.strips = m[3]; this._info = JSON.parse(m[4]); this.quality = m[5]; onReady(); }
+    else if (m[0] === "tape") this._tape = { at: m[1], lag: m[2], speed: m[3] };
     else if (m[0] === "tick") { if (this.ontick) this.ontick(m[1]); }
     else if (m[0] === "done") {
       const p = this._pending.get(m[1]);
@@ -905,7 +907,16 @@ class RKSound extends RKApi {
   // Everything that can be set, once ready: { params: [{ name, on, def, min, max, unit }], voices: [{ name,
   // about, params }], effects: [{ name, about, params }] }. Ranges and descriptions come from the engine.
   describe() { return this._info || null; }
-  now() { return this.context.currentTime; }
+  // The time to count from. It is the context's clock until speed() is used; then it is a place on the tape,
+  // which stands still while the tape does. Times given to notes and settings are on this clock.
+  now() { return this.context.currentTime - this.lag; }
+  // Seconds the tape has fallen behind the context's clock (below 0 when it has run ahead), and its speed now.
+  get lag() { const t = this._tape; return t ? t.lag + (this.context.currentTime - t.at) * (1 - t.speed) : 0; }
+  get tapeSpeed() { return this._tape ? this._tape.speed : 1; }
+  // Runs the finished sound like a tape at `rate` times its speed, 0 (stopped) to 2. Everything bends together:
+  // pitch, time, notes already ringing, echo and reverb. glide: how slowly it gets there, in seconds.
+  // Plan notes against now() and they keep to the tape. In the browser only, not in RKOffline.
+  speed(rate, glide) { this._node.then((n) => n.port.postMessage(["speed", rate, glide == null ? 0.05 : glide])); }
   // Call from a tap or key handler if you want to start sound yourself; taps anywhere do it anyway.
   unlock() { this.unlocker.gesture(); return this.ready; }
 
@@ -932,7 +943,7 @@ class RKSound extends RKApi {
   }
   _stateChanged() {
     if (!this.running) return;
-    const now = this.context.currentTime, port = this.node.port;
+    const now = this.now(), port = this.node.port;
     for (const m of this._queue) { if (m[0] === "n" && m[5] < now - 0.05) continue; port.postMessage(m); }
     this._queue = [];
     this._queued.clear();
@@ -1137,7 +1148,7 @@ function rkWidgetAudio(options) {
       if (this.rk) this.rk.master.gain(m ? 0 : 0.8);
       if (this.onchange) this.onchange();
     },
-    now() { return this.ctx.currentTime; },
+    now() { return this.rk.now(); },
     // A node for a widget's own Web Audio sources. They go through the engine's compressor and limiter,
     // and `wet` of them into its delay, as before.
     dest(wet = 0.3) { return this.rk.input(wet * 0.35); },
@@ -1228,7 +1239,7 @@ function rkMono(options) {
       rk.unlock();
       return rk.context;
     },
-    now() { return M.audio().currentTime; },
+    now() { M.audio(); return rk.now(); },
     midiToFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); },
     // A plain tone for clicks and blips. opts: { time, dur, freq, type, vol }
     tone(opts) {

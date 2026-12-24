@@ -49,3 +49,4 @@ output { font-variant-numeric: tabular-nums; }
   .transport { flex: 1; }
   .tray .transport .rk-go { flex: 1 1 0; padding: 0; }
 }
+@media (max-width: 720px) { .tray.tilts { gap: var(--rk-space-3); } }

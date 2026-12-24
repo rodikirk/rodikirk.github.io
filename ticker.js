@@ -108,13 +108,16 @@ function sound() {
 // A hard note rings on into the next, a soft one is let go early.
 function play(i, bead, vel, when) {
   const rk = sound(); if (!rk) return;
-  rk.note({ strip: STRIP, instrument: ready(st.code), pitch: pitchOf(notes[i].deg, bead), velocity: vel, duration: sixteenth() * (0.45 + 0.75 * vel) * Math.min(3, bead.every), pan: (i / (st.steps - 1) - 0.5) * 0.8, when });
+  rk.note({ strip: STRIP, instrument: ready(st.code), pitch: pitchOf(notes[i].deg, bead), velocity: vel, duration: sixteenth() / Math.max(0.3, speed) * (0.45 + 0.75 * vel) * Math.min(3, bead.every), pan: (i / (st.steps - 1) - 0.5) * 0.8, when });
 }
 
 // ---------- the clock ----------
 const sixteenth = () => 60 / st.bpm / 4;
 const wall = () => performance.now() / 1000;
 const clock = () => (Audio.running ? Audio.ctx.currentTime : wall());
+// Tilt changes how fast the clock runs, and nothing else: the notes keep their pitch. `beat` is where the music has got to, in
+// seconds at normal speed, and `nextAt` is where the next step falls in it.
+let speed = 1, beat = 0, read = 0, held = 0;   // read: when the clock was last read. held: since when the speed has been steady
 let pulse = 0, nextAt = 0, onAudio = false, waitUntil = 0, due = [];
 const at = BEADS.map(() => -1);          // the step each bead is on
 // How hard: the accents are a polymeter that evolves (accents.js), and the price itself picks what comes next. On top of that,
@@ -122,26 +125,38 @@ const at = BEADS.map(() => -1);          // the step each bead is on
 let accents = Accents.make();
 const inFigures = (i) => Math.round(priceAt(i / (st.steps - 1)) * 10 ** places());   // the price at a step, without its point
 const force = (bead, lean, i) => { const [lo, hi] = bead.loud; return lo + (hi - lo) * clamp((lean - 0.3) / 0.7 + 0.16 * notes[i].move - 0.04, 0, 1); };
-function start() { st.playing = true; pulse = 0; accents = Accents.make(); at.fill(-1); due = []; onAudio = Audio.running; waitUntil = wall() + 1.5; nextAt = 0; showPlay(); }
+function start() { st.playing = true; pulse = 0; accents = Accents.make(); at.fill(-1); due = []; onAudio = Audio.running; waitUntil = wall() + 1.5; begin(); showPlay(); }
+const begin = () => { read = clock(); beat = 0; nextAt = 0.05; };
 function stop() { st.playing = false; due = []; if (Audio.rk) Audio.rk.allNotesOff(STRIP); showPlay(); }
 function tick() {
   if (!st.playing || document.hidden) return;
   // The first press also starts the sound engine: give it a moment, so the first note is heard and not only seen.
   if (!Audio.running && wall() < waitUntil) return;
-  if (Audio.running !== onAudio) { onAudio = Audio.running; nextAt = 0; due = []; }
-  const now = clock();
-  if (nextAt < now - 0.03) nextAt = now + 0.05;   // at the start, and after the page has slept
-  while (nextAt < now + LOOKAHEAD) {
+  if (Audio.running !== onAudio) { onAudio = Audio.running; begin(); due = []; }
+  const now = clock(), dt = now - read; read = now;
+  turn(now, dt); beat += dt * speed;
+  if (nextAt < beat - 0.03) nextAt = beat + 0.05;   // after the page has slept
+  while (nextAt < beat + LOOKAHEAD * speed) {
+    const when = now + (nextAt - beat) / speed;
     const lean = accents.lean(pulse, inFigures(Math.max(0, at[0])));
     for (let k = 0; k < st.beads; k++) {
       const b = BEADS[k]; if (pulse % b.every) continue;
       at[k] = (at[k] + 1) % st.steps;
       const vel = force(b, lean, at[k]);
-      if (onAudio) play(at[k], b, vel, nextAt);
-      due.push({ when: nextAt, k, i: at[k], vel });
+      if (onAudio) play(at[k], b, vel, when);
+      due.push({ when, k, i: at[k], vel });
     }
     pulse++; nextAt += sixteenth();
   }
+}
+// The echo keeps time with the clock, but only once the speed has settled: moving it bends what is in it.
+let echoAt = 1;
+function turn(now, dt) {
+  const want = Tilt.speed; let to = speed + (want - speed) * (1 - Math.exp(-dt / Tilt.MOTOR));
+  if (Math.abs(want - to) < 0.003 || (to < 0.05 && want === 0)) to = want;
+  if (Math.abs(to - speed) > 0.002) held = now;
+  speed = to;
+  if (now - held > 0.4 && speed > 0.3 && Math.abs(speed - echoAt) > 0.01 && Audio.rk) Audio.rk.master.tempo(st.bpm * (echoAt = speed));
 }
 setInterval(tick, 25);
 
@@ -278,7 +293,7 @@ $("fewer").addEventListener("click", () => setSteps(st.steps - 1)); $("more").ad
 $("reroll").addEventListener("click", reroll);
 $("play").addEventListener("click", () => { touched = true; st.playing ? stop() : start(); });
 const tempo = $("tempo");
-function setTempo() { st.bpm = +tempo.value; $("bpm").textContent = st.bpm; tempo.style.setProperty("--at", ((st.bpm - tempo.min) / (tempo.max - tempo.min)) * 100 + "%"); document.documentElement.style.setProperty("--rk-bpm", st.bpm); if (Audio.rk) Audio.rk.master.tempo(st.bpm); }
+function setTempo() { st.bpm = +tempo.value; $("bpm").textContent = st.bpm; tempo.style.setProperty("--at", ((st.bpm - tempo.min) / (tempo.max - tempo.min)) * 100 + "%"); document.documentElement.style.setProperty("--rk-bpm", st.bpm); if (Audio.rk) Audio.rk.master.tempo(st.bpm * echoAt); }
 tempo.value = st.bpm; tempo.addEventListener("input", setTempo); setTempo();
 const sheet = $("sheet");
 let byKey = false;
@@ -295,7 +310,7 @@ window.addEventListener("keydown", (e) => {
   else if (e.key === "n" && !e.repeat) reroll();
 });
 
-chrome();
+chrome(); Tilt.mount(document.querySelector(".tk-controls"), { playing: () => st.playing });
 refresh(); requestAnimationFrame(draw); topUp();
 // No instructions: until someone touches it, the line shows that it is a string.
 for (const ms of [1100, 9000]) setTimeout(() => { if (!touched) pluck(0.5, 5); }, ms);

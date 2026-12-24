@@ -251,7 +251,7 @@ function cellAt(x, y) {
 function setup() {
   pixelDensity(Math.min(2, window.devicePixelRatio || 1));
   createCanvas(windowWidth, windowHeight).elt.setAttribute("aria-hidden", "true");
-  chrome(); layout(); hands(); say(); Audio.unlock();
+  chrome(); Tilt.mount(document.querySelector(".tray"), { tape: true, playing: () => playing }); layout(); hands(); say(); Audio.unlock();
 }
 function windowResized() { resizeCanvas(windowWidth, windowHeight); layout(); }
 

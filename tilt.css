@@ -1,0 +1,7 @@
+/* The tilt button, at the end of a tray (tilt.js puts it there), and what it says for a moment, over itself and its neighbours. */
+.tilt { position: relative; flex: none; margin-left: auto; }
+.tilt button { min-width: var(--rk-hit); min-height: var(--rk-hit); padding: 0; border: 0; background: none; text-align: right; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
+.tilt button[aria-pressed="true"] { color: var(--rk-ink); }
+.tilt span { position: absolute; z-index: 1; right: 0; bottom: 0; height: var(--rk-hit); display: flex; align-items: center; padding-left: var(--rk-space-4); background: var(--rk-ground); white-space: nowrap; pointer-events: none; }
+.tilt span:empty { padding: 0; }
+@media (max-width: 720px) { .tilt { margin-right: var(--rk-space-1); } }

@@ -21,7 +21,7 @@ const CELL = 44, LOOKAHEAD = 0.15, POINTS = 72, HISTORY = 256;
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const sideways = matchMedia("(orientation: landscape) and (max-height: 480px)");
 const wide = matchMedia("(min-width: 1240px)");
-const now = () => performance.now() / 1000;
+const now = () => performance.now() / 1000 - Tilt.lag;   // tape time: it slows and stops with the tape
 const $ = (id) => document.getElementById(id);
 
 // ---------- sound: rk-sound's presets, struck and plucked ----------
@@ -233,18 +233,18 @@ function setup() {
   const c = createCanvas(windowWidth, windowHeight); c.elt.setAttribute("aria-hidden", "true");
   tray = document.querySelector(".tray");
   chrome();
-  controls(); layout();
+  controls(); Tilt.mount(tray, { tape: true, playing: () => playing }); layout();
   new ResizeObserver(layout).observe(tray);
   if (document.fonts) document.fonts.ready.then(layout);
-  last = now();
+  last = performance.now() / 1000;
   // On arrival the strings are strummed once, without sound: these can be played.
   strings.forEach((s, y) => setTimeout(() => !head && pluckString(y, 0.5, 0.7), 500 + y * 70));
 }
 function windowResized() { resizeCanvas(windowWidth, windowHeight); layout(); }
 
 function draw() {
-  const t = now(), dt = Math.min(0.1, t - last); last = t;
-  if (Audio.ctx) { const d = Audio.ctx.currentTime - t; clockOff = clockOff === null || Math.abs(d - clockOff) > 0.05 ? d : clockOff + (d - clockOff) * 0.02; }
+  const t = now(), real = performance.now() / 1000, dt = Math.min(0.1, real - last); last = real;
+  if (Audio.ctx) { const d = Audio.rk.now() - t; clockOff = clockOff === null || Math.abs(d - clockOff) > 0.05 ? d : clockOff + (d - clockOff) * 0.02; }
   run(t); settle(t); moveStrings(dt);
   const f = theme(), rest = color(f.line), ink = color(f.fg), unit = Math.min(cw, ch);
   background(f.bg);

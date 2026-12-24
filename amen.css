@@ -18,3 +18,10 @@ canvas { position: fixed; left: 0; top: 0; }
 /* A phone held upright: the word stands on its slide, so the slide has the width. */
 @media (max-width: 599px) and (orientation: portrait) { .tray .group { position: relative; flex: 1; width: auto; } .tray .group .rk-label { position: absolute; left: 0; bottom: calc(100% - var(--rk-space-3)); } }
 @media (max-height: 480px) { #say { top: calc(var(--bar) + 2px); } }
+/* With the tilt button (tilt.js), a phone held upright has two rows: play and the tempo, then the slide and tilt. */
+.tray .tilt { margin-left: 0; }
+@media (max-width: 599px) and (orientation: portrait) {
+  .tray.tilts { flex-wrap: wrap; row-gap: var(--rk-space-1); }
+  .tray.tilts .rk-number { margin-left: auto; }
+  .tray.tilts .group { flex: 1 1 60%; } .tray.tilts .group .rk-label { position: static; }
+}

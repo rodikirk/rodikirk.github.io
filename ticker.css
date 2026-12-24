@@ -85,3 +85,6 @@
 @media (max-height: 480px) and (min-width: 560px) and (max-width: 720px) { .tk-name, .tk-steps .rk-label { display: none; } .tk-ranges { right: var(--rk-space-4); gap: var(--rk-space-3); } }
 /* The smallest: the creature stands alone, its name only read out. */
 @media (max-height: 480px) and (min-width: 560px) and (max-width: 660px) { .tk .who { padding-right: 0; } .tk .who span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+/* With the tilt button beside them (tilt.js), the steps give up their word on a phone. */
+.tk .tilt { margin-left: 0; }
+@media (max-width: 440px) { .tilts .tk-steps .rk-label { display: none; } }

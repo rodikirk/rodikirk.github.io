@@ -13,7 +13,7 @@
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const sideways = matchMedia("(orientation: landscape) and (max-height: 480px)");
   const wide = matchMedia("(min-width: 1100px)");
-  const page = () => performance.now() / 1000;
+  const wall = () => performance.now() / 1000, page = () => wall() - Tilt.lag;   // page: tape time, which slows and stops with the tape
   const $ = (id) => document.getElementById(id);
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
   RK_SOUND_OPTIONS.strips = SEATS;                 // a strip to each player; the site's own voices are not used here
@@ -30,7 +30,7 @@
   // What is seen and heard of each player. `at` and `on` follow the band, at the moment the sound does.
   const seats = band.players.map((p, i) => ({ i, voice: i, at: p.at, on: p.on, held: false, level: p.on ? 1 : 0, speed: 0.5, pan: p.pan, shownPan: p.pan, grow: 1, k: -1, until: 0, struck: 0, amp: 0, sent: { gain: -1, pan: 9 }, phase: i * 1.7 }));
   let bpm = 112, playing = false, started = false, startedAt = 0, over = false;
-  let anchor = { beat: 0, t: 0 }, queue = [], clockOff = null, last = page();
+  let anchor = { beat: 0, t: 0 }, queue = [], clockOff = null, last = wall();
   const spb = () => 60 / bpm, beatAt = (t) => anchor.beat + (t - anchor.t) / spb(), timeOf = (b) => anchor.t + (b - anchor.beat) * spb();
 
   // ---------- sound ----------
@@ -67,7 +67,7 @@
     if (Audio.rk && !(Audio.running && ready) && t - startedAt < 2) { anchor = { beat: band.done, t: t + 0.06 }; return; }
     if (timeOf(band.done) < t - 0.1) anchor = { beat: band.done, t: t + 0.05 };   // after a stall, carry on from where it stopped
     for (const e of band.advance(beatAt(t + LOOKAHEAD))) {
-      const T = timeOf(e.beat), when = clockOff === null ? undefined : Math.max(T + clockOff, Audio.ctx ? Audio.ctx.currentTime : 0);
+      const T = timeOf(e.beat), when = clockOff === null ? undefined : Math.max(T + clockOff, Audio.rk ? Audio.rk.now() : 0);
       if (e.type === "note" && when !== undefined) sing(seats[e.who], e, when);
       if (e.cut && when !== undefined && Audio.rk) Audio.rk.allNotesOff(e.who, when);
       queue.push({ ...e, T });
@@ -169,8 +169,8 @@
     if (hover >= 0) { g.strokeStyle = c.fg; g.lineWidth = 1; g.beginPath(); g.moveTo(map.x + (hover + 0.5) * cell, map.y); g.lineTo(map.x + (hover + 0.5) * cell, map.y + MAP - 2); g.stroke(); }
   }
   function frame() {
-    const t = page(), dt = Math.min(0.1, t - last); last = t;
-    if (Audio.ctx && Audio.running) { const d = Audio.ctx.currentTime - t; clockOff = clockOff === null || Math.abs(d - clockOff) > 0.05 ? d : clockOff + (d - clockOff) * 0.02; }
+    const t = page(), real = wall(), dt = Math.min(0.1, real - last); last = real;
+    if (Audio.ctx && Audio.running) { const d = Audio.rk.now() - t; clockOff = clockOff === null || Math.abs(d - clockOff) > 0.05 ? d : clockOff + (d - clockOff) * 0.02; }
     if (Audio.rk) sound();
     run(t); settle(t);
     for (const s of seats) {
@@ -269,9 +269,9 @@
   // ---------- p5 ----------
   window.setup = () => {
     const c = createCanvas(windowWidth, windowHeight); c.elt.setAttribute("aria-hidden", "true"); tray = document.querySelector(".tray");
-    chrome(); seats.forEach(seat); controls(); mapEvents(); layout();
+    chrome(); seats.forEach(seat); controls(); mapEvents(); Tilt.mount(tray, { tape: true, playing: () => playing }); layout();
     new ResizeObserver(layout).observe(tray); if (document.fonts) document.fonts.ready.then(layout);
-    last = page();
+    last = wall();
     seats.forEach((s, n) => setTimeout(() => { if (!started && !calm.matches) { s.struck = page(); s.amp = 1; } }, 600 + n * 80));   // on arrival the strings are strummed once, in silence
   };
   window.windowResized = () => { resizeCanvas(windowWidth, windowHeight); layout(); };

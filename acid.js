@@ -100,17 +100,12 @@ function wake() {
 }
 
 // ---------- tilt: how the phone leans is how fast the tape runs ----------
-// From straight up to leaning back as a phone is usually held is normal speed. Laying it further back slows it, to a stop at
-// FLAT_AT; tipping it past upright, towards you, speeds it up, to FASTEST. Both start gently at the edge. The
-// clock, the pitch, the envelopes and the filter all go by the one speed, and the echo follows the tempo, so it slides too.
-const EASY = 52, UPRIGHT = -6, FLAT_AT = 80, OVER_AT = -45, FASTEST = 1.5, MOTOR = 0.07;   // degrees from upright. EASY to UPRIGHT: where nothing changes, wide enough for any ordinary grip
+// Which lean is which speed is in tilt.js. The clock, the pitch, the envelopes and the filter all go by the one speed, and the echo follows the tempo, so it slides too.
 let speed = 1, rest = 0, lastT = 0, sounding = [], bent = 0;   // rest: music left before the next step, kept while the tape is stopped. lastT: the last step handed over
 const bend = () => Math.max(-36, 12 * Math.log2(speed || 0.01));   // the speed, in semitones
-const beyond = (lean, from, to) => constrain((lean - from) / (to - from), 0, 1) ** 1.4;   // how far past an edge it is, 0 to 1
-const speedAt = (lean) => 1 - beyond(lean, EASY, FLAT_AT) + (FASTEST - 1) * beyond(lean, UPRIGHT, OVER_AT);
 function turnTape(t, dt) {
   if (wound) return;   // it is already stopping
-  const want = Tilt.on ? speedAt(Tilt.lean) : 1; let to = speed + (want - speed) * (1 - Math.exp(-dt / MOTOR));
+  const want = Tilt.speed; let to = speed + (want - speed) * (1 - Math.exp(-dt / Tilt.MOTOR));
   if (Math.abs(want - to) < 0.003) to = want; if (to < 0.05 && want < 0.05) to = 0;
   if (to === speed) return;
   const was = speed; speed = to;

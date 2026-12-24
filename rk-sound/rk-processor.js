@@ -362,6 +362,11 @@ function rkDispatch(c, m, at) {
 // The audio worklet: owns the engine and renders it. The page talks to it with short array messages.
 // Times arrive as seconds on the AudioContext clock and are turned into engine sample times here, on
 // the audio thread, where both clocks can be read together.
+//
+// Tape speed: the finished sound can be played faster or slower than it is made, as tape is, down to a stop.
+// Everything bends together: notes that are ringing, the echo, the reverb. The engine then renders more or
+// fewer frames than the browser asks for, and they are read back at the speed wanted. Times keep meaning
+// places on the tape: they are seconds on the context clock less the `lag`, how far the tape has fallen behind.
 
 class RKProcessor extends AudioWorkletProcessor {
   constructor(options) {
@@ -376,12 +381,16 @@ class RKProcessor extends AudioWorkletProcessor {
     this.watched = [];        // [bus, slot] pairs whose effects' readings go out with the meters
     this.tickEvery = 0;       // frames between "tick" messages, the script clock's heartbeat; 0 = off
     this.tickCount = 0;
+    this.speed = 1; this.speedTo = 1; this.glide = 0.05;   // the tape's speed now, where it is going, and how slowly (seconds)
+    this.lag = 0;             // frames the tape is behind the context clock; below 0 when it has run ahead
+    this.tape = null;         // frames rendered and not yet played: { l, r, have, pos }. Made when the speed first changes
+    this.lastL = 0; this.lastR = 0; this.told = 0;
     this._at = (when) => this.at(when);
     this.port.onmessage = (e) => this.onMessage(e.data);
     this.port.postMessage(["ready", this.core.latency, this.core.version(), this.core.strips, this.core.describeText(), this.core.quality]);
   }
 
-  // Seconds on the context clock -> engine sample time. Nothing given, or the past, means now (0).
+  // Seconds on the context clock, less the lag -> engine sample time. Nothing given, or the past, means now (0).
   at(when) {
     if (!(when > 0)) return 0;
     const t = Math.round(when * sampleRate) - this.offset;
@@ -394,6 +403,7 @@ class RKProcessor extends AudioWorkletProcessor {
       // Notes and settings wait for the start of the next block, where the two clocks are read together.
       default: this.pending.push(m); break;
       case "meter": this.meterEvery = m[1] > 0 ? Math.max(128, Math.round(m[1] * sampleRate)) : 0; break;
+      case "speed": this.speedTo = Math.min(2, Math.max(0, +m[1] || 0)); if (m[2] >= 0) this.glide = m[2]; break;
       case "tick": this.tickEvery = m[1] > 0 ? Math.max(128, Math.round(m[1] * sampleRate)) : 0; break;
       case "watch": {
         this.watched = this.watched.filter((w) => !(w[0] === m[1] && w[1] === m[2]));
@@ -427,20 +437,21 @@ class RKProcessor extends AudioWorkletProcessor {
     const c = this.core, out = outputs[0];
     if (!out || !out.length) return true;
     const n = out[0].length;
-    this.offset = currentFrame - c.time();
-    const p = this.pending;
-    if (p.length) { for (let i = 0; i < p.length; i++) rkDispatch(c, p[i], this._at); p.length = 0; }
+    const t = this.tape, stopped = this.speed === 0 && this.speedTo === 0;
+    this.offset = t ? Math.round(currentFrame - this.lag - (c.time() - t.have + t.pos)) : currentFrame - c.time();
+    const p = this.pending, told = p.length > 0;
+    // A note asked for now on a tape that has stopped is let go: it would only pile up with the others and sound when it starts.
+    if (told) { for (let i = 0; i < p.length; i++) if (!(stopped && p[i][0] === "n" && !(p[i][5] > 0))) rkDispatch(c, p[i], this._at); p.length = 0; }
     if (c.problems.length) { this.port.postMessage(["problems", c.problems.slice()]); c.problems.length = 0; }
     const dry = inputs[0], send = inputs[1];
     const hasIn = dry && dry.length > 0, hasSend = send && send.length > 0;
-    if (hasIn || hasSend) {
-      c.inputs(n);
-      if (hasIn) { c.inL.set(dry[0]); c.inR.set(dry[1] || dry[0]); }
-      if (hasSend) { c.sendL.set(send[0]); c.sendR.set(send[1] || send[0]); }
-      c.renderEx(n, hasIn, hasSend);
-    } else c.render(n);
-    out[0].set(c.outL.subarray(0, n));
-    if (out[1]) out[1].set(c.outR.subarray(0, n));
+    if (t || this.speedTo !== 1) this.playTape(out, n, hasIn && dry, hasSend && send, told);
+    else {
+      this.make(n, n, hasIn && dry, hasSend && send);
+      out[0].set(c.outL.subarray(0, n));
+      if (out[1]) out[1].set(c.outR.subarray(0, n));
+      this.lastL = c.outL[n - 1]; this.lastR = c.outR[n - 1];
+    }
     if (this.pendingCollect || c.needsCollect) { this.pendingCollect = false; c.needsCollect = false; c.collect(); }   // frees a replaced instrument, after the block that stopped using it
     if (this.meterEvery) {
       this.meterCount += n;
@@ -454,9 +465,65 @@ class RKProcessor extends AudioWorkletProcessor {
     }
     if (this.tickEvery) {
       this.tickCount += n;
-      if (this.tickCount >= this.tickEvery) { this.tickCount = 0; this.port.postMessage(["tick", (currentFrame + n) / sampleRate]); }
+      if (this.tickCount >= this.tickEvery) { this.tickCount = 0; this.port.postMessage(["tick", (currentFrame + n - this.lag) / sampleRate]); }
     }
     return true;
+  }
+
+  // Renders k engine frames. Outside sound arrives n frames at a time whatever the tape does, so it is stretched to fit.
+  make(k, n, dry, send) {
+    const c = this.core;
+    if (!dry && !send) { c.render(k); return; }
+    c.inputs(k);
+    const fit = (to, from) => {
+      if (k === n) { to.set(from); return; }
+      for (let i = 0; i < k; i++) { const x = (i * n) / k, j = Math.floor(x), a = from[j]; to[i] = a + (from[Math.min(n - 1, j + 1)] - a) * (x - j); }
+    };
+    if (dry) { fit(c.inL, dry[0]); fit(c.inR, dry[1] || dry[0]); }
+    if (send) { fit(c.sendL, send[0]); fit(c.sendR, send[1] || send[0]); }
+    c.renderEx(k, !!dry, !!send);
+  }
+
+  // One block with the tape running at some other speed, or on its way there.
+  playTape(out, n, dry, send, told) {
+    const c = this.core;
+    if (!this.tape) {
+      this.tape = { l: new Float32Array(n * 2 + 8), r: new Float32Array(n * 2 + 8), have: 1, pos: 1 };   // one frame already heard, to curve from
+      this.tape.l[0] = this.lastL; this.tape.r[0] = this.lastR;
+    }
+    const t = this.tape, from = this.speed;
+    let to = from + (this.speedTo - from) * (this.glide > 0 ? 1 - Math.exp(-n / (this.glide * sampleRate)) : 1);
+    if (Math.abs(this.speedTo - to) < 0.0005) to = this.speedTo;
+    let a = from, step = (to - from) / n, moved = n * from + (step * n * (n + 1)) / 2;
+    // Back at normal speed the tape may be stopped between two frames. Lean on it for one block, so that from then on every frame is played as it was made.
+    const settle = from === 1 && to === 1 && t.pos % 1 !== 0;
+    if (settle) { moved = n + Math.ceil(t.pos) - t.pos; a = moved / n; }
+    if (from === 0 && to === 0) moved = told ? 1 : 0;   // stopped, it creeps when there is something for the engine to take in
+    const end = settle ? Math.ceil(t.pos) + n : t.pos + moved, k = Math.floor(end) + 3 - t.have;
+    if (k > 0) {
+      if (t.have + k > t.l.length) for (const s of ["l", "r"]) { const b = new Float32Array((t.have + k) * 2); b.set(t[s].subarray(0, t.have)); t[s] = b; }
+      this.make(k, n, dry, send);
+      t.l.set(c.outL.subarray(0, k), t.have); t.r.set(c.outR.subarray(0, k), t.have); t.have += k;
+    }
+    for (const [o, x] of [[out[0], t.l], [out[1], t.r]]) {
+      if (!o) continue;
+      if (from === 0 && to === 0) { o.fill(0); continue; }
+      let p = t.pos, v = a;
+      for (let i = 0; i < n; i++) {
+        const j = Math.floor(p), f = p - j, y0 = x[j - 1], y1 = x[j], y2 = x[j + 1], y3 = x[j + 2];
+        let y = y1;
+        if (f > 0) y += f * (0.5 * (y2 - y0) + f * (y0 - 2.5 * y1 + 2 * y2 - 0.5 * y3 + f * (0.5 * (y3 - y0) + 1.5 * (y1 - y2))));
+        v += step; p += v;
+        if (v < 0.12) { const g = Math.max(0, v / 0.12); y *= g * g * (3 - 2 * g); }   // a head hears less and less of a tape that is stopping
+        o[i] = y;
+      }
+    }
+    const drop = Math.floor(end) - 1;
+    t.l.copyWithin(0, drop, t.have); t.r.copyWithin(0, drop, t.have); t.have -= drop; t.pos = end - drop;
+    this.lag += n - moved; this.speed = to;
+    // The page works the lag out for itself while the speed holds, so it only has to hear about changes.
+    if (from !== to || settle) { if (this.told++ % 4 === 0 || to === this.speedTo) this.port.postMessage(["tape", (currentFrame + n) / sampleRate, this.lag / sampleRate, to]); }
+    else this.told = 0;
   }
 }
 registerProcessor("rk-sound", RKProcessor);
