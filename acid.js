@@ -100,12 +100,14 @@ function wake() {
 }
 
 // ---------- tilt: how the phone leans is how fast the tape runs ----------
-// Straight up is normal speed. Leaning back slows it, to a stop at FLAT_AT; tipping it forward speeds it up, to FASTEST. The
+// From straight up to leaning back as a phone is usually held is normal speed. Laying it further back slows it, to a stop at
+// FLAT_AT; tipping it past upright, towards you, speeds it up, to FASTEST. Both start gently at the edge. The
 // clock, the pitch, the envelopes and the filter all go by the one speed, and the echo follows the tempo, so it slides too.
-const STEADY = 8, FLAT_AT = 70, OVER_AT = 50, FASTEST = 1.5, MOTOR = 0.07;   // STEADY: degrees either side of upright that change nothing, so it is easy to stay in tune
+const EASY = 52, UPRIGHT = -6, FLAT_AT = 80, OVER_AT = -45, FASTEST = 1.5, MOTOR = 0.07;   // degrees from upright. EASY to UPRIGHT: where nothing changes, wide enough for any ordinary grip
 let speed = 1, rest = 0, lastT = 0, sounding = [], bent = 0;   // rest: music left before the next step, kept while the tape is stopped. lastT: the last step handed over
 const bend = () => Math.max(-36, 12 * Math.log2(speed || 0.01));   // the speed, in semitones
-const speedAt = (lean) => (lean > 0 ? 1 - constrain((lean - STEADY) / (FLAT_AT - STEADY), 0, 1) : 1 + (FASTEST - 1) * constrain((-lean - STEADY) / (OVER_AT - STEADY), 0, 1));
+const beyond = (lean, from, to) => constrain((lean - from) / (to - from), 0, 1) ** 1.4;   // how far past an edge it is, 0 to 1
+const speedAt = (lean) => 1 - beyond(lean, EASY, FLAT_AT) + (FASTEST - 1) * beyond(lean, UPRIGHT, OVER_AT);
 function turnTape(t, dt) {
   if (wound) return;   // it is already stopping
   const want = Tilt.on ? speedAt(Tilt.lean) : 1; let to = speed + (want - speed) * (1 - Math.exp(-dt / MOTOR));
@@ -118,12 +120,12 @@ function turnTape(t, dt) {
   const rk = Audio.rk; if (!rk || !ready) return;
   const now = rk.now(), level = Math.min(1, to * 2.5);   // the last of it fades, as on a tape
   if (level < 1 || was * 2.5 < 1) { for (const s of [ACID, KIT]) rk.strip(s).gain(level); rk.master.delay({ level }).reverb({ level }); }
-  if (!to) { hush(); sounding = []; if (playing) say("stand it up to play"); return; }
+  if (!to) { hush(); sounding = []; if (playing) say("lift it up to play"); return; }
   for (const n of sounding) rk.noteSet(n.id, "pitch", n.pitch + bend(), 0.03, n.when > now ? n.when + 0.001 : undefined);
   rk.master.tempo(bpm * to); if (t - bent > 0.03 || to === want) { bent = t; patches(); }
 }
 async function pressTilt() {
-  const b = $("tilt"); if (Tilt.on) Tilt.stop(); else { b.disabled = true; const got = await Tilt.start(); say(got === "on" ? "upright: full speed" : got === "refused" ? "motion is turned off" : "no motion sensor"); b.disabled = false; }
+  const b = $("tilt"); if (Tilt.on) Tilt.stop(); else { b.disabled = true; const got = await Tilt.start(); say(got === "on" ? "lay it back to slow it" : got === "refused" ? "motion is turned off" : "no motion sensor"); b.disabled = false; }
   b.setAttribute("aria-pressed", Tilt.on); b.textContent = Tilt.on ? "tilt on" : "tilt"; b.classList.toggle("rk-dim", !Tilt.on);
 }
 
