@@ -1,6 +1,6 @@
 # rodikirk.com (rk 001)
 
-Static site, served by GitHub Pages from `master`. A push to `master` is a public deploy: work on a branch and let Rodi review first.
+Static site, served by GitHub Pages from `master`. A push to `master` is a public deploy. Rodi tests in production: when he asks for a change, build it, check it (the build, `node rk/check.mjs`, and the page in a browser) and push it to `master` without asking first. Other sessions work here too, so fetch first and never force a push.
 
 Look: this site uses rk-design (~/dev/rk-design). Read its DESIGN.md and this site's sleeve sheet (catalogue/sheets/rk-001.md) before any UI work.
 Use only rk-design tokens, type styles and parts. No new colours, fonts, radii, shadows or gradients; if something is missing, add it to rk-design first.
