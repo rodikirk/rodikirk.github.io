@@ -30,7 +30,7 @@ Audio.onchange = () => soundSwitch.update();
   Audio.unlock = function () {
     const first = !this.rk, ctx = start.call(this);
     if (first && this.rk) {
-      this.rk.loadPresets(["nylon", "vibes"]); this.rk.strip(0).sends({ room: 0.2, reverb: 0.12 });
+      this.rk.loadPresets(["nylon", "vibes", KIT]); this.rk.strip(0).sends({ room: 0.2, reverb: 0.12 });   // the kit too, so a first drum hit does not wait for a download (the engine drops a tap that waited over 0.15 s)
       // Every page's mix goes through a desk channel and onto a tape machine (rk-sound's house settings).
       // To hear the site without it, take this line out; one page can turn it off with rk.master.colour(false).
       this.rk.master.colour();

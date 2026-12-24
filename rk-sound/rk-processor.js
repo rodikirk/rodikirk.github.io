@@ -20,7 +20,7 @@ const RK_CORE_VERSION = "0.2.0";
 // engine file, so two builds with the same version number can still be told apart. The page also puts
 // it on the addresses of the worklet and engine files, so a browser cannot hand back an older copy.
 // Empty when run straight from the sources.
-const RK_BUILD = "394e0c0c5e";
+const RK_BUILD = "5693f94f19";
 // A short fingerprint of the parameter numbers this text was built with. Two builds can carry the same
 // version and still number the controls differently; the page compares its own with the worklet's.
 function rkParamSum() {
