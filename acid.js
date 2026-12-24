@@ -26,7 +26,7 @@ let bpm = 124, swing = 50, voice = 0, drums = false, evolve = 0, tone = 0.48, sq
 
 // ---------- sound: a voice and a kit of rk-sound's, each on its own strip ----------
 RK_SOUND_OPTIONS.strips = 3;   // strip 0 is the site's own
-const ACID = 1, KIT = 2;
+const ACID = 1, KIT = 2, ECHO = 0.4, PLATE = 0.9;   // ECHO: how much the echo feeds back. PLATE: the size of the reverb
 let ready = false, clockOff = null, held = 0;   // held: a note left down to run into the next step, which slides from it
 function sound() {
   const rk = Audio.rk; if (!rk) return null;
@@ -34,8 +34,8 @@ function sound() {
     ready = true;
     rk.loadInstrument(AcidSound.KIT); for (const v of AcidSound.VOICES) rk.loadInstrument(AcidSound.patch(v, tone, squelch));
     rk.master.tempo(bpm);
-    rk.master.delay({ sync: 0.75, feedback: 0.4, tone: 2000, pingpong: 0.6, level: 1 });
-    rk.master.reverb({ size: 0.9, decay: 1.6, damp: 4500, lowcut: 250, level: 1 });
+    rk.master.delay({ sync: 0.75, feedback: ECHO, tone: 2000, pingpong: 0.6, level: 1 });
+    rk.master.reverb({ size: PLATE, decay: 1.6, damp: 4500, lowcut: 250, level: 1 });
     rk.master.tape({ drive: 0.35, wow: 0.04, flutter: 0.03 });
     rk.strip(ACID).drive(0.4).lift(1).sends({ delay: 0.16, reverb: 0.06, room: 0.05 });
     rk.strip(KIT).drive(0.15).sends({ room: 0.1 });
@@ -66,7 +66,37 @@ function playStep(i, T, step) {
 }
 function hit(i, T) { const rk = sound(); if (rk && clockOff !== null) for (const [pitch, velocity] of AcidSound.drums(i)) rk.note({ strip: KIT, instrument: "a-kit", pitch, velocity, when: T + clockOff }); }
 // Heard when the line is stopped and a hand changes it.
-function preview(i) { const rk = sound(), s = steps[i]; if (rk && !playing && s.kind !== L.REST) rk.note({ strip: ACID, instrument: instrument(), pitch: pitchOf(s), velocity: hard(s), duration: 0.16 }); }
+function preview(i) {
+  const rk = sound(), s = steps[i]; if (!rk || playing || s.kind === L.REST) return;
+  wake(); rk.note({ strip: ACID, instrument: instrument(), pitch: pitchOf(s), velocity: hard(s), when: rk.now() + Math.max(0, readyAt - pageNow()), duration: 0.16 });
+}
+
+// ---------- stop: the tape slows to a halt with the line still running on it ----------
+const STOP = 0.9;   // seconds the tape takes to stop
+let wound = 0, still = false, hushed = false, winding = 0, readyAt = 0;   // wound: when stop was pressed, while the tape slows. still: the deck is stopped. readyAt: when it can be heard again
+// Where the tape has got to at page time t. Its speed falls as rk-sound's deck does: fast at first, then friction
+// stops it dead, STOP seconds on. By then it has played about a third of STOP of the music.
+const TAPE = [0.578257, 0.156518], REACH = TAPE[0] * (1 - Math.exp(-2)) - TAPE[1];
+const tape = (t) => { if (!wound) return t; const d = Math.min(Math.max(t - wound, 0), STOP); return wound + TAPE[0] * STOP * (1 - Math.exp((-2 * d) / STOP)) - TAPE[1] * d; };
+function windDown() {
+  const rk = Audio.rk; wound = pageNow(); still = true; rk.deck("master").stop(STOP);
+  // Once it is still, let the notes go and empty the echo and the plate, while nothing can be heard. Then start the motor.
+  winding = setTimeout(() => {
+    wound = 0; queue = []; head = null; hush(); rk.allNotesOff(KIT); $("now").textContent = ""; liveChain(null);
+    rk.master.delay({ feedback: 0 }).reverb({ size: PLATE * 0.98 }); hushed = true;   // a new size starts with an empty plate
+    winding = setTimeout(wake, 900);
+  }, STOP * 1000 + 60);
+}
+// Start the motor again. The deck gives out a moment of the old music as it does, so that moment is silent.
+function wake() {
+  const rk = Audio.rk; if (!rk || !still) return;
+  const late = wound ? LOOKAHEAD + 0.1 : 0, t = rk.now();   // stopped short: notes already handed over are still to come
+  clearTimeout(winding); winding = 0; still = false; wound = 0; queue = []; head = null;
+  hush(); rk.allNotesOff(KIT);
+  if (hushed) { hushed = false; rk.master.delay({ feedback: ECHO }).reverb({ size: PLATE }); }
+  rk.master.gain(0, t); rk.deck("master").start(0.02, t + 0.03); rk.master.gain(Audio.muted ? 0 : 0.8, t + 0.13 + late); readyAt = pageNow() + 0.14 + late;   // 0.8 is the site's level, set in rkWidgetAudio
+  setTimeout(() => { if (Audio.muted) rk.master.gain(0); }, 200 + late * 1000);   // in case the sound was turned off meanwhile
+}
 
 // ---------- changing the line ----------
 const snapshot = () => ({ steps: L.copy(steps), odds, throws, oct: mode.scale.length });
@@ -89,24 +119,24 @@ function pressBack() {
 }
 // Stopped, a new line is played once through, so you hear what you got.
 let left = 0;   // steps still to play of that once through
-function strum() { if (playing || !sound() || clockOff === null) return; hush(); queue = []; left = N; nextT = pageNow() + 0.06; count = bar = 0; }
+function strum() { if (playing || !sound() || clockOff === null) return; wake(); hush(); queue = []; left = N; nextT = Math.max(pageNow() + 0.06, readyAt); count = bar = 0; }
 
 // ---------- the clock ----------
 let playing = false, startedAt = 0, nextT = 0, count = 0, bar = 0, queue = [], head = null;
 function run(t) {
-  if (!playing && !left) return;
+  if (!playing && !left && !wound) return;
   // The first tap is still starting the sound: wait for it (but not for ever), so the opening notes are heard.
   if (Audio.rk && !Audio.running && t - startedAt < 1) { nextT = t + 0.06; return; }
   const step = 60 / bpm / 4;
   // After a stall or a hidden tab, skip the steps that were missed, so the beat stays where it was.
   if (nextT < t - 0.1) { const missed = Math.ceil((t + 0.01 - nextT) / step); nextT += missed * step; count += missed; release(); }
-  while (nextT - t < LOOKAHEAD && (playing || left > 0)) {
+  while (nextT - t < LOOKAHEAD && (playing || left > 0 || (wound && nextT < wound + STOP * (REACH + 0.03)))) {   // a stopping tape plays no further than that
     const i = count % N, late = ((swing - 50) / 50) * step, T = nextT + (count % 2 ? late : 0), long = step + (count % 2 ? -late : late);
     const b = Math.floor(count / N); if (b !== bar) { bar = b; if (playing && evolve && b % evolve === 0) vary(1, true); }
-    playStep(i, T, long); if (drums && playing) hit(i, T);
+    playStep(i, T, long); if (drums && (playing || wound)) hit(i, T);
     if (count % 2 === 0) patches();
     queue.push({ T, i, step: long }); nextT += step; count++;
-    if (!playing && --left === 0) { release(T + long + (clockOff || 0)); queue.push({ T: T + long, end: true }); }
+    if (!playing && !wound && --left === 0) { release(T + long + (clockOff || 0)); queue.push({ T: T + long, end: true }); }
   }
 }
 function settle(t) {
@@ -119,10 +149,14 @@ function settle(t) {
   }
 }
 function setPlaying(on) {
-  playing = on; queue = []; head = null;
-  hush(); left = 0;
-  if (on) { startedAt = pageNow(); nextT = startedAt + 0.06; count = bar = 0; }
-  else { $("now").textContent = ""; liveChain(null); }
+  const slow = !on && playing && ready && Audio.running && clockOff !== null && !still;
+  playing = on; left = 0;
+  if (slow) windDown();   // the line runs on while the tape slows
+  else {
+    wake(); queue = []; head = null; hush();
+    if (on) { startedAt = pageNow(); nextT = Math.max(startedAt + 0.06, readyAt); count = bar = 0; }
+    else { $("now").textContent = ""; liveChain(null); }
+  }
   const s = $("play").querySelector("rk-symbol"); s.setAttribute("name", on ? "stop" : "play"); s.setAttribute("label", on ? "stop" : "play");
 }
 
@@ -200,7 +234,7 @@ function draw() {
   if (Audio.ctx && Audio.running) { const d = Audio.ctx.currentTime - t; clockOff = clockOff === null || Math.abs(d - clockOff) > 0.05 ? d : clockOff + (d - clockOff) * 0.02; }
   if (saidAt && t - saidAt > 3) { $("say").textContent = ""; saidAt = 0; }
   if (strings.length !== rows) strings = Array.from({ length: rows }, () => ({ u: new Float32Array(cols * PER + 1), v: new Float32Array(cols * PER + 1), heat: 0, side: 1 }));
-  run(t); settle(t); moveStrings(dt);
+  run(t); settle(tape(t)); moveStrings(dt);
   const ease = calm.matches ? 1 : 1 - Math.exp(-dt * 22); for (let i = 0; i < N; i++) eased[i] += (steps[i].d - eased[i]) * ease;
   const f = theme(), rest = color(f.line), ink = color(f.fg), dim = color(f.dim);
   background(f.bg); picker.draw(); strokeJoin(ROUND);
@@ -228,7 +262,7 @@ function draw() {
   }
   // The bead: the one spot-coloured thing. It runs along the string, and sits small on a rest.
   if (head) {
-    const s = steps[head.i], r = Math.floor(head.i / cols), go = calm.matches ? 0.3 : constrain((t - head.T) / head.step, 0, 1), q = at(head.i + go * 0.98 + 0.02, r);
+    const s = steps[head.i], r = Math.floor(head.i / cols), go = calm.matches ? 0.3 : constrain((tape(t) - head.T) / head.step, 0, 1), q = at(head.i + go * 0.98 + 0.02, r);
     noStroke(); fill(f.spot); circle(q.x, q.y, s.kind === L.REST ? 10 : s.accent ? 26 : 20);
   }
 }
