@@ -18,6 +18,7 @@ portfolio/            built. Music, education and design, a section each on one 
 music/ education/ design/ sketches.html   built. Redirects from the old addresses
 
 bar.css / bar.js      the bar along the top of every page, and the menu that drops from it (the widgets, then the portfolio)
+place.js              going from one widget to the next without loading a page
 common.js             for widgets: the sound engine, the sound switch, barH
 scales.js             the twelve scales the widgets share, and how to climb them
 scale-picker.js/.css  the creature that is the scale, and the pop-up to choose another (every widget in the menu but in c)
@@ -56,6 +57,8 @@ Each has a catalogue number, `rks 001` and up, given in the order they were star
 **What a widget is:** `info` in `site.json`, a paragraph each, the first set larger. `_build.py` puts an i beside the name in the bar, on every page in the same place, and the sheet it opens; `bar.js` opens and closes it and keeps presses and keys from reaching the widget behind. Leave `info` out and there is no i.
 
 **Tilt:** `tilt.js` says how far a phone leans from upright, for any widget that lists it in `scripts`. Call `Tilt.start()` from a tap: an iPhone asks permission first. Which lean is which speed is set there, once, for every page. `Tilt.mount()` puts the button in a tray (`tilt.css`). On cells, in c and amen it is the speed of the tape, by rk-sound's `speed()`: count time there with `Tilt.lag` or `rk.now()`. Acid bends its own notes. On ticker it is the speed of the clock only, and the notes keep their pitch. Neither the simulator nor a desktop browser has the sensor, so try it on a phone.
+
+**One place:** choosing a widget from the menu does not load a page. `place.js` fetches the next page, sweeps up what the last widget started (listeners, timers, observers), swaps the markup and the styles, and runs the next one's scripts inside a function. What was sounding rings on and fades (`Audio.leave()` in `common.js`), the audio output stays open so the first touch sounds at once, and the lines of one turn into the lines of the next. Every widget still opens by itself at its own address, and if a change fails the page is loaded. For this a widget needs a function `outline()` that says what it looks like: `{ lines: [[x, y, x, y, ...], ...], dots: [[x, y, r], ...] }`. It must not wait for "load" or "DOMContentLoaded". It can listen for "place-leave" on the document if it has something of its own to put away.
 
 **Which one opens:** `opening` in `site.json`. It is rings.
 

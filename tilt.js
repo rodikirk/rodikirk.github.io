@@ -54,12 +54,15 @@ const Tilt = (() => {
     else { button.disabled = true; const got = await start(); button.disabled = false; if (on) moved(); say(got === "on" ? "lay it back to slow it" : got === "refused" ? "motion is turned off" : "no motion sensor"); }
     button.setAttribute("aria-pressed", on); button.textContent = on ? "tilt on" : "tilt"; button.classList.toggle("rk-dim", !on);
   }
+  // It goes with you from sketch to sketch.
+  document.addEventListener("place-leave", () => { window.tiltOn = on || (!tray && window.tiltOn); stop(); });
   function mount(el, options) {
     if (!me.can) return;
     tray = { tape: false, playing: () => true, ...options };
     const box = document.createElement("div"); box.className = "tilt";
     box.innerHTML = '<button class="rk-small rk-dim" type="button" aria-pressed="false" aria-label="tilt the phone to change the speed">tilt</button><span class="rk-small" role="status"></span>';
     [button, note] = box.children; button.addEventListener("click", press); el.append(box); el.classList.add("tilts");
+    if (window.tiltOn) press().then(() => { note.textContent = ""; });
   }
   return me;
 })();

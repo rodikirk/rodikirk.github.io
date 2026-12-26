@@ -183,7 +183,7 @@ const ScalePicker = (() => {
       e.preventDefault(); e.stopPropagation(); turn(by);
     });
     document.addEventListener("rk-field", () => { if (isOpen()) portraits(); });
-    const own = window.p5 ? null : button.insertBefore(newCanvas(), label);   // no p5, no page canvas to borrow
+    const own = (window.Place ? Place.drawn : window.p5) ? null : button.insertBefore(newCanvas(), label);   // no p5, no page canvas to borrow
     set(start);
     return {
       set, turn, get open() { return isOpen(); }, get scale() { return scale; },

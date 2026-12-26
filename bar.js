@@ -42,9 +42,10 @@
   }
 
   // A widget's catalogue number is its key: 7 opens rks 007. Not on shapes, where every key plays.
-  if (!links.find((a) => a.hasAttribute("aria-current") && a.getAttribute("href").endsWith("shapes.html"))) addEventListener("keydown", (e) => {
+  addEventListener("keydown", (e) => {
+    if (links.find((a) => a.hasAttribute("aria-current") && a.getAttribute("href").endsWith("shapes.html"))) return;
     if (e.metaKey || e.ctrlKey || e.altKey || (e.target.closest && e.target.closest("input, textarea, dialog"))) return;
-    const to = links.find((a) => a.dataset.key === e.key); if (to) location.href = to.href;
+    const to = links.find((a) => a.dataset.key === e.key); if (to && window.Place) Place.go(to.href); else if (to) location.href = to.href;
   });
 
   // Touch: a sheet or the strip of scales follows the finger down, and goes if you pull it far enough or flick it. A sheet is

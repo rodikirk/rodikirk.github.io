@@ -388,6 +388,11 @@ function draw() {
     x.beginPath(); x.arc(at.x + b * Math.cos(g.theta), at.y + b * Math.sin(g.theta), Math.max(10, s * Math.min(0.022, gap * 0.4)) / 2, 0, TAU); x.fill();
   }
 }
+// What it looks like now, for place.js: each ring a line, opened at its left letter.
+function outline() {
+  const point = (g, a) => { const r = g.r + uAt(g, a); return [at.x + r * Math.cos(a), at.y + r * Math.sin(a)]; };
+  return { lines: rings.map((g) => Array.from({ length: 73 }, (_, i) => point(g, Math.PI + (i / 72) * TAU)).flat()), dots: rings.map((g) => [...point(g, g.theta), Math.max(10, at.s * Math.min(0.022, gap * 0.4)) / 2]) };
+}
 // Part of a ring, from one angle to another. `lift`: start a new line rather than carry on from the last.
 function bow(x, g, from, till, lift) {
   const put = (a, how) => { const r = g.r + uAt(g, a); x[how](at.x + r * Math.cos(a), at.y + r * Math.sin(a)); };

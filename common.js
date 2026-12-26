@@ -17,7 +17,11 @@ function scaleFreq(step, base = 146.83) { // D3
 // on phones only the finger lifting counts; the engine keeps notes asked for in that gap and replays them,
 // with their rhythm, the moment sound starts.
 // A page may add engine options (more strips, decks) to RK_SOUND_OPTIONS before the first tap.
+// The site has one audio output for as long as it is open. Each sketch has an engine of its own on it (see Audio.leave).
 const RK_SOUND_OPTIONS = { baseUrl: "rk-sound/" };
+try { RK_SOUND_OPTIONS.context = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: "interactive" }); } catch (e) {}
+function ownDoor() { const c = RK_SOUND_OPTIONS.context; if (c) (RK_SOUND_OPTIONS.destination = c.createGain()).connect(c.destination); }
+ownDoor();
 const Audio = rkWidgetAudio(RK_SOUND_OPTIONS);
 Audio.onchange = () => soundSwitch.update();
 
@@ -26,9 +30,9 @@ Audio.onchange = () => soundSwitch.update();
 // that plays them must leave that strip alone. `wet` is how much goes to the echo; `pan` is -1 (left) to 1.
 {
   const start = Audio.unlock, KIT = "boom-bap-kit", key = (hz) => 69 + 12 * Math.log2(hz / 440), hard = (vel) => Math.sqrt(Math.min(1, Math.max(0, vel)));
-  let kit = false;
+  let kit = null;   // the engine that has the drums
   Audio.unlock = function () {
-    const first = !this.rk, ctx = start.call(this);
+    const first = !this.rk, ctx = window.Place ? Place.core(() => start.call(this)) : start.call(this);   // the engine is the site's, not the sketch's
     if (first && this.rk) {
       this.rk.loadPresets(["nylon", "vibes", KIT]); this.rk.strip(0).sends({ room: 0.2, reverb: 0.12 });   // the kit too, so a first drum hit does not wait for a download (the engine drops a tap that waited over 0.15 s)
       // Every page's mix goes through a desk channel and onto a tape machine (rk-sound's house settings).
@@ -41,7 +45,7 @@ Audio.onchange = () => soundSwitch.update();
   Audio.bell = function (freq, vel = 0.6, dur = 1.2, wet = 0.35, when, pan = 0) { if (this.rk) this.rk.note({ strip: 0, instrument: "vibes", pitch: key(freq), velocity: hard(vel), duration: dur, send: wet * 0.35, pan, when }); };
   const hit = (pitch, vel, when, tune = 0, pan = 0) => {
     const rk = Audio.rk; if (!rk) return;
-    if (!kit) { kit = true; rk.loadPreset(KIT); rk.strip(1).use(KIT); }
+    if (kit !== rk) { kit = rk; rk.loadPreset(KIT); rk.strip(1).use(KIT); }
     rk.note({ strip: 1, instrument: KIT, pitch, velocity: hard(vel), tune, pan, when });
   };
   Audio.kick = (vel = 0.9, when) => hit(36, vel, when);
@@ -52,6 +56,25 @@ Audio.onchange = () => soundSwitch.update();
 // Fetch and start the engine as the page opens, silently, so that the first touch has only to switch it on. A page sets its
 // options in its own script, which runs after this one, so this waits for them all.
 addEventListener("DOMContentLoaded", () => Audio.unlock());
+// Leaving a sketch: no more notes, but what is sounding rings on into a longer room and fades while the next one opens.
+{
+  const plain = Object.getOwnPropertyDescriptors(Audio), base = { ...RK_SOUND_OPTIONS };
+  Audio.leave = function () {
+    const rk = this.rk, door = RK_SOUND_OPTIONS.destination, wasm = rk && rk._wasm;
+    if (rk) {
+      try { rk.cancelNotes(); rk.master.reverb({ decay: 5 }); for (let i = 0; i < rk.strips; i++) rk.strip(i).sends({ reverb: 0.5 }); } catch (e) {}
+      rk.onstart = rk.onstop = null;
+      if (door) { const t = door.context.currentTime; door.gain.setValueAtTime(1, t); door.gain.setTargetAtTime(0, t + 0.6, 0.7); }
+      Place.core(() => setTimeout(() => { rk.close(); if (door) door.disconnect(); }, 4600));
+    }
+    const { muted } = this;
+    for (const k of Object.keys(RK_SOUND_OPTIONS)) delete RK_SOUND_OPTIONS[k];
+    Object.assign(RK_SOUND_OPTIONS, base, wasm ? { wasm } : {}); ownDoor();
+    for (const k of Object.keys(this)) if (!(k in plain) && k !== "leave") delete this[k];
+    for (const k in plain) if ("value" in plain[k] && typeof plain[k].value === "function") this[k] = plain[k].value;
+    this.rk = null; this.ctx = null; this.muted = muted;
+  };
+}
 window.siteAudio = Audio;   // for bar.js, which also runs on pages without sound
 
 // Start audio from any gesture the browser accepts: mouse press, finger lift, key press.

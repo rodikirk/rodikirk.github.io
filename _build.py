@@ -153,8 +153,8 @@ def piece_body(p, heading="", says=""):
 
 
 # The colour has to be set before the page paints, so these do not wait.
-def early(up=""):
-    return "\n".join([js("theme.js", up, ""), f'<script type="module" src="{up}{v("rk/start.js")}"></script>'])
+def early(up="", place=False):
+    return "\n".join([js("theme.js", up, "")] + ([js("place.js", up, "")] if place else []) + [ f'<script type="module" src="{up}{v("rk/start.js")}"></script>'])
 
 
 def opens(p):
@@ -170,7 +170,7 @@ for p in SHOWN:
 {about(f'{p["name"]} · {p["short"]} · Rodi Kirk', p["description"], p["id"] + ".html", p["id"], {"@type": "WebApplication", "name": p["name"], "url": SITE + p["id"] + ".html", "description": p["description"], "applicationCategory": "MultimediaApplication", "operatingSystem": "Any", "isAccessibleForFree": True, "creator": ME})}
 {icons()}
 {piece_head(p)}
-{early()}
+{early(place=True)}
 </head>
 <body>
 {piece_body(p)}</body>
@@ -186,7 +186,7 @@ write("index.html", f"""<!doctype html>
 {about(WHO["title"], WHO["description"], data={"@graph": [{"@type": "WebSite", "@id": SITE + "#site", "name": "Rodi Kirk", "url": SITE, "publisher": {"@id": ME["@id"]}}, {**ME, **{k: WHO[k] for k in ("description", "jobTitle", "alternateName", "sameAs")}, "worksFor": {"@type": "Organization", "name": "Melodics", "url": "https://melodics.com"}, "address": {"@type": "PostalAddress", "addressLocality": "Auckland", "addressCountry": "NZ"}}]})}
 {icons()}
 {piece_head(HOME)}
-{early()}
+{early(place=True)}
 </head>
 <body>
 {piece_body(HOME, "Rodi Kirk", WHO["description"])}</body>
