@@ -132,7 +132,8 @@ const Place = (() => {
   let special = document.documentElement.getAttribute("data-rk-open");
   function field(name) {
     if (!window.RKField) return;
-    if (name) RKField.set(name, false);
+    // Each has a colour of its own. If the last one had turned to the same, take the next along, so a change always shifts.
+    if (name) RKField.set(name === RKField.name ? RKField.names[(RKField.names.indexOf(name) + 1) % RKField.names.length] : name, false);
     else if (special) { let mine = null; try { mine = localStorage.getItem("rk-field"); } catch (e) {} RKField.set(mine || HOME_FIELD, false); }
     special = name;
   }
