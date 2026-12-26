@@ -5,8 +5,10 @@
 // here. What carries over: pick a company (a currency), pick a time span, pick how many steps, and every
 // company has a sound of its own that you can throw again.
 //
-// Hands: drag along the line to play it yourself; it bends to the finger and rings when let go.
-// Keys: space plays, left and right change currency, up and down change the steps, n is a new sound.
+// Hands: a finger anywhere takes the beads to it. Move and you hear the prices you pass, hold still and that price is
+// repeated, let go and it plays on from there. The figure at the top is the price under the bead, with its day.
+// Keys: space plays, left and right change currency, up and down change the steps, n is a new sound. With the line itself
+// chosen (tab), left and right go along it a step at a time.
 (() => {
 const NAMES = {
   AUD: "Australian dollar", BRL: "Brazilian real", CAD: "Canadian dollar", CHF: "Swiss franc", CNY: "Chinese yuan", CZK: "Czech koruna",
@@ -48,6 +50,7 @@ function cutNotes() {
   const most = Math.max(1e-6, ...Array.from({ length: st.steps }, (_, i) => moved(i)));   // the biggest move from one step to the next
   notes = Array.from({ length: st.steps }, (_, i) => { const deg = Math.round(price(i) * top); return { deg, h: deg / top, glow: 0, move: moved(i) / most }; });
 }
+const degreeAt = (p) => Math.round(heightOf(priceAt(p)) * st.scale.length * st.octaves);
 const pitchOf = (deg, bead) => ROOT + 12 * bead.oct + Scales.pitch(st.scale, deg + (bead.up || 0));
 // The page carries a year of rates. Ask only for the days since; if that fails, the date under the line still says how old they are.
 async function topUp() {
@@ -91,7 +94,7 @@ function ready(code) {
   if (rk && !s.id) { const id = "ticker-" + (slot = (slot + 1) % 8); for (const o of Object.values(sounds)) if (o.id === id) o.id = null; s.id = id; rk.loadInstrument({ ...s.patch, id }); }
   return s.id;
 }
-let wired = false;
+let wired = false;   // the first call loads the sound and sets the room: as the page opens, before any touch
 function sound() {
   const rk = Audio.rk; if (!rk) return null;
   if (!wired) {
@@ -106,9 +109,9 @@ function sound() {
   return rk;
 }
 // A hard note rings on into the next, a soft one is let go early.
-function play(i, bead, vel, when) {
+function play(i, bead, vel, when, deg = notes[i].deg) {
   const rk = sound(); if (!rk) return;
-  rk.note({ strip: STRIP, instrument: ready(st.code), pitch: pitchOf(notes[i].deg, bead), velocity: vel, duration: sixteenth() / Math.max(0.3, speed) * (0.45 + 0.75 * vel) * Math.min(3, bead.every), pan: (i / (st.steps - 1) - 0.5) * 0.8, when });
+  rk.note({ strip: STRIP, instrument: ready(st.code), pitch: pitchOf(deg, bead), velocity: vel, duration: sixteenth() / Math.max(0.3, speed) * (0.45 + 0.75 * vel) * Math.min(3, bead.every), pan: (i / (st.steps - 1) - 0.5) * 0.8, when });
 }
 
 // ---------- the clock ----------
@@ -117,19 +120,25 @@ const wall = () => performance.now() / 1000;
 const clock = () => (Audio.running ? Audio.ctx.currentTime : wall());
 // Tilt changes how fast the clock runs, and nothing else: the notes keep their pitch. `beat` is where the music has got to, in
 // seconds at normal speed, and `nextAt` is where the next step falls in it.
-let speed = 1, beat = 0, read = 0, held = 0;   // read: when the clock was last read. held: since when the speed has been steady
-let pulse = 0, nextAt = 0, onAudio = false, waitUntil = 0, due = [];
-const at = BEADS.map(() => -1);          // the step each bead is on
+let speed = 0, beat = 0, read = 0, held = 0, rousing = false;   // read: when the clock was last read. held: since when the speed has been steady. rousing: winding up from a start
+let pulse = 0, nextAt = 0, onAudio = false, waitUntil = 0, due = [], touchedAt = -9;   // touchedAt: when a finger last made a note, on this clock
+const at = BEADS.map(() => st.steps - 1);   // the step each bead is on. They open on today, so play goes round to the start
 // How hard: the accents are a polymeter that evolves (accents.js), and the price itself picks what comes next. On top of that,
 // the further the price moved to reach a step, the harder that step is played.
 let accents = Accents.make();
 const inFigures = (i) => Math.round(priceAt(i / (st.steps - 1)) * 10 ** places());   // the price at a step, without its point
 const force = (bead, lean, i) => { const [lo, hi] = bead.loud; return lo + (hi - lo) * clamp((lean - 0.3) / 0.7 + 0.16 * notes[i].move - 0.04, 0, 1); };
-function start() { st.playing = true; pulse = 0; accents = Accents.make(); at.fill(-1); due = []; onAudio = Audio.running; waitUntil = wall() + 1.5; begin(); showPlay(); }
-const begin = () => { read = clock(); beat = 0; nextAt = 0.05; };
-function stop() { st.playing = false; due = []; if (Audio.rk) Audio.rk.allNotesOff(STRIP); showPlay(); }
+// It winds up to speed from where it stands, and winds down to a stop with its last notes ringing.
+function start() { if (st.playing) return; st.playing = true; stir(); if (!speed) { speed = 0.3; rousing = true; pulse = 0; accents = Accents.make(); due = []; onAudio = Audio.running; waitUntil = wall() + 1.5; begin(); } showPlay(); }
+const begin = () => { read = clock(); beat = 0; nextAt = 0.01; };
+function stop() { st.playing = false; stir(); showPlay(); }
+// A finger has come or gone: forget the notes planned but not yet heard, and plan them again.
+function takeBack() {
+  const now = clock(), i = due.findIndex((e) => e.when > now + 0.003); if (i < 0) return;
+  ({ pulse, beat: nextAt } = due[i]); due.length = i; if (Audio.rk) Audio.rk.cancelNotes(STRIP);
+}
 function tick() {
-  if (!st.playing || document.hidden) return;
+  if ((!st.playing && !speed) || document.hidden) return;
   // The first press also starts the sound engine: give it a moment, so the first note is heard and not only seen.
   if (!Audio.running && wall() < waitUntil) return;
   if (Audio.running !== onAudio) { onAudio = Audio.running; begin(); due = []; }
@@ -141,10 +150,11 @@ function tick() {
     const lean = accents.lean(pulse, inFigures(Math.max(0, at[0])));
     for (let k = 0; k < st.beads; k++) {
       const b = BEADS[k]; if (pulse % b.every) continue;
-      at[k] = (at[k] + 1) % st.steps;
-      const vel = force(b, lean, at[k]);
+      at[k] = finger ? finger.i : (at[k] + 1) % st.steps;   // under a finger every bead stays with it
+      if (finger && !k && when - touchedAt < sixteenth() * 0.7) continue;   // it has just made that note itself
+      const vel = force(b, lean, at[k]) * (st.playing ? 1 : 0.35 + 0.65 * speed);
       if (onAudio) play(at[k], b, vel, when);
-      due.push({ when, k, i: at[k], vel });
+      due.push({ when, k, i: at[k], vel, pulse, beat: nextAt });
     }
     pulse++; nextAt += sixteenth();
   }
@@ -152,8 +162,8 @@ function tick() {
 // The echo keeps time with the clock, but only once the speed has settled: moving it bends what is in it.
 let echoAt = 1;
 function turn(now, dt) {
-  const want = Tilt.speed; let to = speed + (want - speed) * (1 - Math.exp(-dt / Tilt.MOTOR));
-  if (Math.abs(want - to) < 0.003 || (to < 0.05 && want === 0)) to = want;
+  const want = st.playing ? Tilt.speed : 0; let to = speed + (want - speed) * (1 - Math.exp(-dt / (!st.playing ? 0.5 : rousing ? 0.16 : Tilt.MOTOR)));
+  if (Math.abs(want - to) < 0.003 || (to < 0.05 && want === 0)) { to = want; rousing = false; }
   if (Math.abs(to - speed) > 0.002) held = now;
   speed = to;
   if (now - held > 0.4 && speed > 0.3 && Math.abs(speed - echoAt) > 0.01 && Audio.rk) Audio.rk.master.tempo(st.bpm * (echoAt = speed));
@@ -161,40 +171,51 @@ function turn(now, dt) {
 setInterval(tick, 25);
 
 // ---------- the string ----------
-const canvas = $("canvas"), g2 = canvas.getContext("2d"), box = $("graph"), plot = $("plot");
+const canvas = $("canvas"), g2 = canvas.getContext("2d"), main = document.querySelector(".tk"), box = $("graph"), plot = $("plot");
 let W = 0, H = 0; const PAD = 20;
 const base = new Float32Array(N).fill(0.5), u = new Float32Array(N), v = new Float32Array(N);   // resting height (0 to 1), and how far it is off it in pixels
-const beads = BEADS.map(() => ({ i: 0, x: null, h: 0.5, big: 0.5 }));   // big: how hard it last played, falling back to the middle
+const beads = BEADS.map(() => ({ i: st.steps - 1, x: null, h: 0.5, big: 0.5 }));   // big: how hard it last played, falling back to the middle
 const xOf = (p) => PAD + p * (W - 2 * PAD), yOf = (h) => H - PAD - h * (H - 2 * PAD);
 const stepX = (i) => xOf(i / (st.steps - 1));
-new ResizeObserver(() => { W = plot.clientWidth; H = plot.clientHeight; const q = Math.min(3, devicePixelRatio || 1); canvas.width = W * q; canvas.height = H * q; g2.setTransform(q, 0, 0, q, 0, 0); }).observe(plot);
-function pluck(p, amp) { if (calm.matches) return; const c = p * (N - 1); for (let j = 1; j < N - 1; j++) v[j] += amp * Math.exp(-(((j - c) / 7) ** 2)); }
+function measure() { W = plot.clientWidth; H = plot.clientHeight; const q = Math.min(2, devicePixelRatio || 1); canvas.width = W * q; canvas.height = H * q; g2.setTransform(q, 0, 0, q, 0, 0); for (const b of beads) b.x = null; stir(); }
+let awake = 0, moving = true;            // nothing is drawn while nothing moves
+function stir() { awake = wall() + 4; }  // long enough for the creature to stop shaking
+function pluck(p, amp) { stir(); if (calm.matches) return; const c = p * (N - 1); for (let j = 1; j < N - 1; j++) v[j] += amp * Math.exp(-(((j - c) / 7) ** 2)); }
 
-let lastDraw = 0;
+// Before a touch the bead runs the line once, silently, from the first day to today, and the price goes with it.
+let lastDraw = 0, sweepAt = calm.matches ? -9 : wall() + 0.4; const SWEEP = 1.2;
 function draw() {
+  if (!canvas.isConnected) return;       // the page has gone on to another sketch
   requestAnimationFrame(draw);
-  const t = wall(), dt = Math.min(0.1, t - lastDraw); lastDraw = t; if (!W) return;
+  const t = wall(), dt = Math.min(0.1, t - lastDraw); lastDraw = t;
+  if (plot.clientWidth !== W || plot.clientHeight !== H) measure();
+  if (!W || (!moving && !finger && !due.length && !speed && t > awake)) return;
   // Beads and glows follow the sound as it leaves the speaker, not when it was planned.
   const heard = clock() - (onAudio ? (Audio.rk.latency || 0) + (Audio.ctx.outputLatency || 0) : 0);
   while (due.length && due[0].when <= heard) {
     const e = due.shift(); if (e.i >= st.steps) continue;
     beads[e.k].i = e.i; beads[e.k].big = e.vel; heardNote(e.i, BEADS[e.k], e.vel); pluck(e.i / (st.steps - 1), (e.k ? 2.6 : 4) * e.vel);
+    if (!e.k && !finger) tellPrice(e.i / (st.steps - 1));
   }
+  const s = (t - sweepAt) / SWEEP, sweep = !touched && s < 1 ? clamp(s, 0, 1) ** 2 * (3 - 2 * clamp(s, 0, 1)) : null;
+  if (sweep !== null) { tellPrice(sweep); if (s > 0) pluck(sweep, 0.5); } else if (sweepAt > 0) { sweepAt = -9; if (!touched) tellPrice(1); }
   // The line eases to a new currency or span, then rings about where it rests.
-  const ease = calm.matches ? 1 : 1 - Math.exp(-dt * 11);
-  for (let j = 0; j < N; j++) base[j] += (heightOf(priceAt(j / (N - 1))) - base[j]) * ease;
+  const ease = calm.matches ? 1 : 1 - Math.exp(-dt * 11); let most = 0;
+  for (let j = 0; j < N; j++) { const by = heightOf(priceAt(j / (N - 1))) - base[j]; base[j] += by * ease; most = Math.max(most, Math.abs(by) * 100); }
   for (let n = Math.max(1, Math.round(dt * 120)); n--;) {
     for (let j = 1; j < N - 1; j++) v[j] += 0.38 * (u[j - 1] + u[j + 1] - 2 * u[j]);
     for (let j = 1; j < N - 1; j++) { v[j] = (v[j] - 0.02 * u[j]) * 0.982; u[j] += v[j] * 0.33; }
   }
   if (finger && !calm.matches) {
-    const c = finger.p * (N - 1), pull = clamp(finger.y - yOf(base[Math.round(c)]), -30, 30);
+    const c = finger.p * (N - 1), pull = clamp((finger.y - yOf(base[Math.round(c)])) * 0.5, -40, 40);
     for (let j = 1; j < N - 1; j++) { const w = Math.exp(-(((j - c) / 12) ** 2)); u[j] = u[j] * (1 - w) + pull * w; v[j] *= 1 - w; }
   }
+  for (let j = 0; j < N; j++) most = Math.max(most, Math.abs(u[j]) + Math.abs(v[j]));
+  moving = most > 0.03 || sweep !== null; if (!moving) { u.fill(0); v.fill(0); }
 
   picker.draw();
   const c = theme(); g2.clearRect(0, 0, W, H); g2.lineCap = g2.lineJoin = "round";
-  g2.strokeStyle = c.fg; g2.lineWidth = finger ? 2 : 1.5; g2.beginPath();
+  g2.strokeStyle = c.fg; g2.lineWidth = finger ? 2.5 : 2; g2.beginPath();
   for (let j = 0; j < N; j++) g2.lineTo(xOf(j / (N - 1)), yOf(base[j]) + u[j]);
   g2.stroke();
   // Each step's note: a short bar at the height of the nearest note, off the line by as much as it was moved.
@@ -203,46 +224,80 @@ function draw() {
     n.glow *= Math.exp(-dt * 6); const x = stepX(i), y = yOf(n.h);
     g2.strokeStyle = n.glow > 0.15 ? c.fg : c.dim; g2.lineWidth = 2 + 2 * n.glow; g2.beginPath(); g2.moveTo(x - half, y); g2.lineTo(x + half, y); g2.stroke();
   });
+  const by = finger ? finger.p : sweep;   // where the beads are led along the line itself, if they are
   for (let k = st.beads - 1; k >= 0; k--) {
-    const b = beads[k], n = notes[Math.min(b.i, st.steps - 1)], x = stepX(Math.min(b.i, st.steps - 1));
-    const jump = b.x === null || calm.matches || x < b.x - 1, f = 1 - Math.exp(-dt * 32);   // back to the start is a jump, not a slide
-    b.x = jump ? x : b.x + (x - b.x) * f; b.h = jump ? n.h : b.h + (n.h - b.h) * f;
-    const y = yOf(b.h), r = (k ? 5 : 8) * (0.6 + 0.8 * b.big); b.big += (0.5 - b.big) * (1 - Math.exp(-dt * 5));
+    const b = beads[k], i = Math.min(b.i, st.steps - 1), x = by === null ? stepX(i) : xOf(by), h = by === null ? notes[i].h : base[Math.round(by * (N - 1))];
+    const jump = b.x === null || calm.matches || sweep !== null || (!finger && x < b.x - 1), f = 1 - Math.exp(-dt * 32);   // back to the start is a jump, not a slide
+    b.x = jump ? x : b.x + (x - b.x) * f; b.h = jump ? h : b.h + (h - b.h) * f;
+    const y = yOf(b.h) + (by === null ? 0 : u[Math.round(by * (N - 1))]), r = (k ? 5 : 8) * (0.6 + 0.8 * b.big); b.big += (0.5 - b.big) * (1 - Math.exp(-dt * 5)); b.y = y;
     g2.fillStyle = c.bg; g2.beginPath(); g2.arc(b.x, y, r + 3, 0, 7); g2.fill();
     g2.beginPath(); g2.arc(b.x, y, r, 0, 7);
     if (k) { g2.strokeStyle = c.fg; g2.lineWidth = 2; g2.stroke(); } else { g2.fillStyle = c.spot; g2.fill(); }
   }
 }
+// What is on screen now, as plain lines and dots.
+window.outline = () => {
+  const r = plot.getBoundingClientRect(), out = [];
+  for (let j = 0; j < N; j += 2) out.push(r.left + PAD + (j / (N - 2)) * (r.width - 2 * PAD), r.top + r.height - PAD - base[j] * (r.height - 2 * PAD) + u[j]);
+  return { lines: [out], dots: beads.slice(0, st.beads).filter((b) => b.x !== null).map((b, k) => [r.left + b.x, r.top + b.y, k ? 5 : 8]) };
+};
 
 // ---------- hands on the line ----------
 let finger = null, touched = false;
 const where = (e) => { const r = canvas.getBoundingClientRect(); return { p: clamp((e.clientX - r.left - PAD) / (W - 2 * PAD), 0, 1), y: e.clientY - r.top }; };
 const stepAt = (p) => Math.round(p * (st.steps - 1));
-function heardNote(i, bead, vel) { notes[i].glow = 0.4 + 0.8 * vel; picker.answer(pitchOf(notes[i].deg, bead) - ROOT, box.getBoundingClientRect().top + yOf(notes[i].h)); }
-function touch(i, vel) { play(i, BEADS[0], vel); heardNote(i, BEADS[0], vel); }
-box.addEventListener("pointerdown", (e) => {
-  if (finger || picker.open || (e.pointerType === "mouse" && e.button)) return;   // a tap outside the pop-up only closes it
-  touched = true; try { box.setPointerCapture(e.pointerId); } catch (x) {}
-  finger = { id: e.pointerId, t: wall(), fast: 1, ...where(e) }; finger.i = stepAt(finger.p); touch(finger.i, 0.75); pluck(finger.p, 3);
+function heardNote(i, bead, vel, deg = notes[i].deg) { notes[i].glow = 0.4 + 0.8 * vel; stir(); picker.answer(pitchOf(deg, bead) - ROOT, box.getBoundingClientRect().top + yOf(notes[i].h)); }
+function touch(i, vel, deg) { play(i, BEADS[0], vel, undefined, deg); heardNote(i, BEADS[0], vel, deg); beads[0].big = vel; touchedAt = clock(); }
+// The further from the line it is taken hold of, the further the line is pulled, and the louder.
+const pulled = (f) => Math.min(1, Math.abs(f.y - yOf(heightOf(priceAt(f.p)))) / 160);
+main.addEventListener("pointerdown", (e) => {
+  if (finger || picker.open || (e.pointerType === "mouse" && e.button) || e.target.closest("button, .tk-controls")) return;   // a tap outside the pop-up only closes it
+  touched = true; stir(); try { main.setPointerCapture(e.pointerId); } catch (x) {}
+  finger = { id: e.pointerId, t: wall(), fast: 0, ...where(e) }; finger.i = stepAt(finger.p); finger.deg = degreeAt(finger.p); tellPrice(finger.p);
+  // On a phone the very first touch can only sound as it lifts: lift() sees to that.
+  if (!Audio.running) { finger.late = true; return; }
+  takeBack(); touch(finger.i, 0.45 + 0.45 * pulled(finger), finger.deg);
+  if (!st.playing) { start(); nextAt = Math.max(nextAt, beat + sixteenth() * 0.5); }
 });
-box.addEventListener("pointermove", (e) => {
+main.addEventListener("pointermove", (e) => {
   if (!finger || e.pointerId !== finger.id) return;
-  // The faster the finger, the harder it plays.
-  const w = where(e), to = stepAt(w.p), dir = Math.sign(to - finger.i), t = wall(), fast = Math.abs(w.p - finger.p) / Math.max(0.004, t - finger.t);
-  finger.fast += (fast - finger.fast) * 0.4;
-  while (finger.i !== to) { finger.i += dir; touch(finger.i, clamp(0.35 + 0.3 * finger.fast, 0.35, 1)); }
-  finger.t = t; finger.p = w.p; finger.y = w.y;
+  // The faster the finger, the harder it plays. Between two steps it plays any price that is a new note.
+  const w = where(e), to = stepAt(w.p), dir = Math.sign(to - finger.i), t = wall(), fast = Math.abs(w.p - finger.p) / Math.max(0.004, t - finger.t), was = finger.i;
+  finger.fast += (fast - finger.fast) * 0.4; finger.t = t; finger.p = w.p; finger.y = w.y; tellPrice(w.p); stir();
+  const vel = clamp(0.38 + 0.3 * finger.fast + 0.25 * pulled(finger), 0.38, 1), deg = degreeAt(w.p);
+  if (finger.i !== to && !finger.late) takeBack();
+  while (finger.i !== to) { finger.i += dir; if (!finger.late) touch(finger.i, vel); finger.deg = notes[to].deg; }
+  if (was === to && deg !== finger.deg && clock() - touchedAt > 0.05) { finger.deg = deg; if (!finger.late) touch(to, vel * 0.85, deg); }
 });
-const lift = (e) => { if (finger && e.pointerId === finger.id) finger = null; };
-box.addEventListener("pointerup", lift); box.addEventListener("pointercancel", lift); box.addEventListener("lostpointercapture", lift);
+const lift = (e) => {
+  if (!finger || e.pointerId !== finger.id) return;
+  const f = finger; finger = null; stir(); for (const b of beads) b.i = f.i;
+  if (!f.late) { takeBack(); at.fill(f.i); return; }
+  at.fill((f.i + st.steps - 1) % st.steps); if (e.type === "pointerup") start();   // from here, with this note first
+};
+for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) main.addEventListener(type, lift);
+box.addEventListener("keydown", (e) => {
+  const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!by || e.metaKey || e.ctrlKey || e.altKey) return;
+  e.preventDefault(); e.stopPropagation(); touched = true; takeBack();
+  const i = clamp(beads[0].i + by, 0, st.steps - 1); at.fill(i); for (const b of beads) b.i = i; tellPrice(i / (st.steps - 1)); touch(i, 0.6); pluck(i / (st.steps - 1), 3);
+});
+document.addEventListener("visibilitychange", () => { stir(); if (document.hidden && finger) lift({ pointerId: finger.id }); });
+document.addEventListener("rk-field", stir);
 
 // ---------- controls ----------
 const fmt = (n, dp) => n.toLocaleString("en-NZ", { minimumFractionDigits: dp, maximumFractionDigits: dp });
 const day = (s) => new Date(s + "T00:00:00Z").toLocaleDateString("en-NZ", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+// The price at a place along the line, and its day.
+let toldP = 1;
+function tellPrice(p) {
+  toldP = p; const price = fmt(priceAt(p), places()), date = day(data.days[data.days.length - view.prices.length + Math.round(p * (view.prices.length - 1))]);
+  if ($("price").textContent !== price) $("price").textContent = price; if ($("date").textContent !== date) $("date").textContent = date;
+  box.setAttribute("aria-valuenow", Math.round(p * 100)); box.setAttribute("aria-valuetext", `${price} ${NAMES[st.code] || st.code}, ${date}`);
+}
 const latest = () => data.rates[st.code][data.days.length - 1];
 const places = () => clamp(3 - Math.floor(Math.log10(latest())), 0, 5);   // four figures, whatever the currency
 function refresh() {
-  slice(); cutNotes();
+  slice(); cutNotes(); stir(); moving = true; tellPrice(toldP);
   const dp = places();
   $("code").textContent = st.code.toLowerCase(); $("name").textContent = NAMES[st.code] || st.code;
   $("high").textContent = fmt(view.hi, dp); $("low").textContent = fmt(view.lo, dp);
@@ -250,13 +305,13 @@ function refresh() {
   $("steps").textContent = st.steps;
   box.setAttribute("aria-label", `What 1 New Zealand dollar buys in ${NAMES[st.code] || st.code}, ${day(view.from)} to ${day(view.to)}: from ${fmt(view.prices[0], dp)} to ${fmt(latest(), dp)}, lowest ${fmt(view.lo, dp)}, highest ${fmt(view.hi, dp)}. Played as ${st.steps} notes.`);
 }
-function showPlay() { const b = $("play"); b.querySelector("rk-symbol").setAttribute("name", st.playing ? "pause" : "play"); b.querySelector("span").textContent = st.playing ? "pause" : "play"; }
+function showPlay() { const s = $("play").querySelector("rk-symbol"), is = st.playing ? "pause" : "play"; s.setAttribute("name", is); s.setAttribute("label", is); }
 function go(by) {   // a currency has its own sound; the page steps to the next colour with it, and back again
   touched = true; st.code = codes[(codes.indexOf(st.code) + by + codes.length) % codes.length]; setTheme(themeIndex + by); refresh(); ready(st.code);
   $("say").textContent = `${NAMES[st.code] || st.code}. 1 New Zealand dollar buys ${fmt(latest(), places())}.`;
-  if (!st.playing) touch(0, 0.6);
+  if (!st.playing) touch(beads[0].i, 0.6);
 }
-function setSteps(n) { n = clamp(n, 2, 32); if (n === st.steps) return; st.steps = n; at.forEach((a, k) => (at[k] = a % n)); refresh(); }
+function setSteps(n) { n = clamp(n, 2, 32); if (n === st.steps) return; touched = true; const was = st.steps - 1, same = (i) => Math.round((i / was) * (n - 1)); st.steps = n; at.forEach((a, k) => (at[k] = same(a))); for (const b of beads) b.i = same(b.i); refresh(); }
 function reroll() { const s = soundOf(st.code); s.turn++; s.patch = throwSound(st.code, s.turn); s.id = null; ready(st.code); $("say").textContent = "New sound."; if (!st.playing) notes.slice(0, 5).forEach((n, i) => play(i, BEADS[0], 0.65, Audio.running ? Audio.ctx.currentTime + 0.05 + i * sixteenth() : undefined)); }
 
 // Doors: one of a few words. Arrow keys move between them, as radio buttons do.
@@ -282,7 +337,7 @@ const picker = ScalePicker.mount({ button: $("who"), start: "pent minor", choose
   if (!st.playing) next();
 } });
 number("oct-less", "octaves", "oct-more", "octaves", 1, 3, refresh);
-number("bead-less", "beads", "bead-more", "beads", 1, BEADS.length, () => { for (let k = st.beads; k < BEADS.length; k++) { at[k] = -1; beads[k].x = null; beads[k].i = 0; } });
+number("bead-less", "beads", "bead-more", "beads", 1, BEADS.length, () => { for (let k = st.beads; k < BEADS.length; k++) { at[k] = at[0]; beads[k].x = null; beads[k].i = beads[0].i; } stir(); });
 // The other currencies stay out of the way until the unit is pressed; a press anywhere else, or escape, puts them back.
 const unit = $("unit"), pick = $("pick");
 function showPick(on) { if (!on && pick.contains(document.activeElement)) unit.focus({ preventScroll: true }); pick.hidden = !on; unit.setAttribute("aria-expanded", on); }
@@ -312,6 +367,8 @@ window.addEventListener("keydown", (e) => {
 
 chrome(); Tilt.mount(document.querySelector(".tk-controls"), { playing: () => st.playing });
 refresh(); requestAnimationFrame(draw); topUp();
-// No instructions: until someone touches it, the line shows that it is a string.
-for (const ms of [1100, 9000]) setTimeout(() => { if (!touched) pluck(0.5, 5); }, ms);
+const warm = () => { sound(); ready(st.code); };
+if (Audio.rk) warm(); else addEventListener("DOMContentLoaded", warm);
+// Still untouched after a while, the line shows again that it is a string.
+setTimeout(() => { if (!touched) pluck(0.5, 5); }, 9000);
 })();

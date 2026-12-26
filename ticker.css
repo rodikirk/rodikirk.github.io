@@ -4,15 +4,14 @@
 .tk-icon { width: var(--rk-hit); height: var(--rk-hit); display: grid; place-items: center; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; flex: none; -webkit-tap-highlight-color: transparent; }
 .tk-icon:active { background: var(--rk-wash); }
 
-/* What the line measures, over its axis. Press it and the arrows for the other currencies come out beside it. */
-.tk-head { display: flex; align-items: center; gap: var(--rk-space-2); min-height: var(--rk-hit); padding-left: var(--rk-space-3); }
-.tk-unit { min-height: var(--rk-hit); min-width: 6.5rem; padding: 0; border: 0; background: none; color: var(--rk-dim); text-align: left; white-space: nowrap; cursor: pointer; flex: none; -webkit-tap-highlight-color: transparent; }
+/* What a New Zealand dollar buys, at the place on the line where the bead is, with its day under it. Press the currency and the arrows for the others come out. */
+.tk-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--rk-space-2); padding-left: var(--rk-space-3); user-select: none; -webkit-user-select: none; touch-action: none; white-space: nowrap; }
+.tk-price { display: flex; align-items: baseline; gap: var(--rk-space-2); margin: 0; }
+.tk-unit { min-width: var(--rk-hit); min-height: var(--rk-hit); padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; flex: none; -webkit-tap-highlight-color: transparent; }
 .tk-unit span { text-decoration: underline; text-underline-offset: 0.3em; text-decoration-thickness: var(--rk-stroke); }
-.tk-unit[aria-expanded="true"] { color: var(--rk-ink); }
-@media (hover: hover) { .tk-unit:hover { color: var(--rk-ink); } }
-.tk-pick { display: flex; align-items: center; min-width: 0; }
+.tk-pick { display: flex; align-items: center; }
 .tk-pick[hidden] { display: none; }
-.tk-name { padding-left: var(--rk-space-2); line-height: 1.2; }
+.tk-of { flex: 1 0 100%; display: flex; gap: var(--rk-space-3); margin: 0; font-variant-numeric: tabular-nums; }
 /* The highest and lowest price sit level with the top and bottom of the line (20px in, as PAD in ticker.js). */
 .tk-graph { position: relative; min-height: 0; cursor: pointer; touch-action: none; }
 .tk-plot { position: absolute; inset: 0 0 0 var(--tk-axis); }
@@ -21,16 +20,15 @@
 .tk-high { top: 20px; transform: translateY(-50%); } .tk-low { bottom: 20px; transform: translateY(50%); }
 .tk-dates { display: flex; justify-content: space-between; padding: 0 var(--rk-space-3) var(--rk-space-2) calc(var(--tk-axis) + var(--rk-space-3)); }
 
-/* The bottom row: the scale at the left, as on every page, then the buttons, then what the line is cut into. */
-.tk-controls { display: flex; align-items: center; gap: var(--rk-space-2) var(--rk-space-5); margin-left: calc(var(--rk-space-3) - var(--rk-space-5)); white-space: nowrap; }
+/* The bottom row: the scale at the left, as on every page, then the buttons, then the time span. */
+.tk-controls { display: flex; align-items: center; gap: var(--rk-space-2); margin-left: calc(var(--rk-space-3) - var(--rk-space-5)); white-space: nowrap; }
 .tk-controls > * { flex: none; }
-.tk-controls .who { min-width: 9.5rem; }
-.tk-transport { display: flex; gap: var(--rk-space-2); }
-.tk-transport .rk-go { min-height: var(--rk-hit); }
-.tk-play { min-width: 7.5rem; }
+.tk-controls .who { min-width: 11rem; }
+.tk-controls > .rk-go { min-height: var(--rk-hit); min-width: var(--rk-hit); }
+.tk-play { width: 5rem; }
 .tk-ranges { flex-wrap: nowrap; margin-left: auto; }
 .tk-ranges > * { justify-content: center; white-space: nowrap; }
-.tk-steps { display: flex; align-items: center; gap: var(--rk-space-3); }
+.tk-controls .tilt { margin-left: var(--rk-space-5); }
 
 .tk-sheet { touch-action: pan-y; overscroll-behavior: contain; }
 .sheethead { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--rk-space-2); }
@@ -43,48 +41,38 @@
 .tk-credit { margin: var(--rk-space-4) 0 0; }
 .tk-credit a { white-space: nowrap; }
 
-/* Tablet, and a narrow window: the time span goes above, under the dates it sets. */
-@media (max-width: 1199px) {
+@media (max-width: 900px) { .tk-controls .who { min-width: 0; } .tk-play { width: var(--rk-hit); padding: 0; } .tk-controls > .tk-sound { padding: 0 var(--rk-space-3); } .tk-ranges { gap: var(--rk-space-3); } }
+
+/* A phone or tablet held upright: play and the time span, then the bottom row with the scale and the rest. */
+@media (max-width: 900px) and (min-height: 481px), (max-width: 559px) {
   .tk-controls { flex-wrap: wrap; }
-  .tk-ranges { order: -1; flex: 1 0 100%; margin: 0; padding-left: var(--rk-space-3); }
-  .tk-steps { margin-left: auto; }
+  .tk-play { order: -2; }
+  .tk-ranges { order: -1; flex: 1 1 calc(100% - var(--rk-hit) - var(--rk-space-2)); min-width: 0; box-sizing: border-box; justify-content: space-between; gap: 0; padding: 0 var(--rk-space-1) 0 var(--rk-space-2); }
+  .tk-sound { margin-left: auto; }
 }
-
-@media (max-width: 900px) { .tk-controls { column-gap: var(--rk-space-3); } .tk-transport .rk-go { min-width: var(--rk-hit); padding: 0 var(--rk-space-3); } }
-
-/* Phone: the time span, then the buttons, then the bottom row with the scale and the steps. */
 @media (max-width: 720px) {
   .tk { left: 0; padding: var(--rk-space-2) var(--rk-space-4) var(--low); }
   .tk { --tk-axis: 2.5rem; }
   .tk-head { padding-left: 0; }
   .tk-high, .tk-low { left: 0; }
   .tk-dates { padding: 0 var(--rk-space-2) var(--rk-space-1) calc(var(--tk-axis) + var(--rk-space-3)); }
-  .tk-controls { column-gap: var(--rk-space-2); margin: 0 calc(var(--rk-space-3) - var(--rk-space-4)); }
-  .tk-controls .who { min-width: 0; }
-  .tk-steps { gap: var(--rk-space-2); } .tk-steps .rk-number { gap: var(--rk-space-1); } .tk-steps output { min-width: 2.2ch; }
-  .tk-ranges { order: -2; justify-content: space-between; gap: 0; padding: 0 var(--rk-space-1); }
-  .tk-transport { order: -1; flex: 1 0 100%; }
-  .tk-transport .rk-go { flex: 1 1 0; min-width: 0; padding: 0; }
-  .tk-transport #tune { flex: 0 0 calc(var(--rk-hit) + var(--rk-space-5)); }
+  .tk-controls { margin: 0 calc(var(--rk-space-3) - var(--rk-space-4)); }
+  .tk-controls > .tk-sound, .tk-controls > #tune { padding: 0 var(--rk-space-2); }
+  .tk-controls .tilt { margin-left: 0; }
+  .tk-controls .who { flex: 0 1 auto; }
 }
-@media (max-width: 400px) { .tk-head { gap: 0; } .tk-unit { min-width: 5.75rem; } .tk-name { padding-left: 0; } }
-@media (max-width: 380px) { .tk-steps .rk-label { display: none; } }
+@media (max-width: 430px) { .tk-controls { column-gap: var(--rk-space-1); } .tk-controls > .tk-sound { font-size: var(--rk-label-size); } }
+@media (max-width: 380px) { .tk-controls .who { padding-right: 0; } }
+/* The narrowest: the creature stands alone, its name only read out. */
+@media (max-width: 350px) { .tk .who { padding-right: 0; } .tk .who span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .tk-ranges > * { font-size: var(--rk-label-size); } .tk-head:has(#pick:not([hidden])) .rk-dim:first-child { display: none; } }
 /* A phone on its side: one line above, with the time span at its end, and one below. */
 @media (max-height: 480px) and (min-width: 560px) {
-  .tk { padding-top: var(--rk-space-1); }
+  .tk { padding-top: 0; }
+  .tk-price .rk-readout { font-size: var(--rk-heading-size); }
+  .tk-of { flex: none; }
   .tk-dates { padding-bottom: 0; }
-  .tk-controls { flex-wrap: nowrap; gap: var(--rk-space-3); }
-  .tk-ranges { position: absolute; top: var(--rk-space-1); right: var(--rk-space-5); gap: var(--rk-space-4); padding: 0; }
-  .tk-transport { order: 0; flex: none; }
-  .tk-transport .rk-go { flex: none; padding: 0 var(--rk-space-3); }
-  .tk-transport .tk-play { min-width: calc(var(--rk-hit) + var(--rk-space-4)); }
-  .tk-transport #tune { flex: none; width: var(--rk-hit); }
-  /* Play is its symbol only (the word is still there for screen readers). */
-  .tk-play span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tk-controls .who { min-width: 9.5rem; }
+  .tk-ranges { position: absolute; top: 0; right: var(--rk-space-5); flex: none; gap: var(--rk-space-4); padding: 0; }
+  .tk-controls .tilt { margin-left: auto; }
 }
-@media (max-height: 480px) and (min-width: 560px) and (max-width: 720px) { .tk-name, .tk-steps .rk-label { display: none; } .tk-ranges { right: var(--rk-space-4); gap: var(--rk-space-3); } }
-/* The smallest: the creature stands alone, its name only read out. */
-@media (max-height: 480px) and (min-width: 560px) and (max-width: 660px) { .tk .who { padding-right: 0; } .tk .who span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
-/* With the tilt button beside them (tilt.js), the steps give up their word on a phone. */
-.tk .tilt { margin-left: 0; }
-@media (max-width: 440px) { .tilts .tk-steps .rk-label { display: none; } }
+@media (max-height: 480px) and (min-width: 560px) and (max-width: 720px) { .tk-of { display: none; } .tk-ranges { right: var(--rk-space-4); gap: var(--rk-space-3); } }
