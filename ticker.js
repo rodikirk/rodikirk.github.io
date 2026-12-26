@@ -366,7 +366,8 @@ window.addEventListener("keydown", (e) => {
 });
 
 chrome(); Tilt.mount(document.querySelector(".tk-controls"), { playing: () => st.playing });
-refresh(); requestAnimationFrame(draw); topUp();
+refresh(); base.forEach((_, j) => { base[j] = heightOf(priceAt(j / (N - 1))); });   // it opens in its shape
+requestAnimationFrame(draw); topUp();
 const warm = () => { sound(); ready(st.code); };
 if (Audio.rk) warm(); else addEventListener("DOMContentLoaded", warm);
 // Still untouched after a while, the line shows again that it is a string.

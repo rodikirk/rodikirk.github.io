@@ -85,7 +85,7 @@ const Place = (() => {
   let shown = location.href.split("#")[0], outlineOf = () => window.outline && window.outline();
   const picture = () => { try { return outlineOf() || null; } catch (e) { return null; } };
   function swap(to, change, back) {
-    const from = picture(), ground = theme(), cover = curtain(from, ground);
+    const from = picture(), ground = theme(), veil = curtain(from, ground);
     // The one that is leaving.
     document.dispatchEvent(new Event("place-leave"));
     open.gone = true; open.end.abort(); for (const w of open.watches) w.disconnect(); open.ticks.forEach(clearInterval);
@@ -113,7 +113,7 @@ const Place = (() => {
       window.setup = idle; start(); window.draw = each;
     } else window.draw = undefined;
     owner = null; if (window.siteAudio) siteAudio.unlock();
-    cover.lift(picture());
+    veil.lift();
     raw.later(() => { owner = open; });   // as at the start: from here on it is the sketch's
   }
   // What the bar, the menu, the sheet and the browser say.
@@ -138,7 +138,7 @@ const Place = (() => {
   }
 
   // ---------- the lines of one become the lines of the other ----------
-  const POINTS = 96, TIME = 620;
+  const POINTS = 96, TIME = 800;
   // The same line as POINTS points, evenly spaced along it.
   function even(line) {
     const out = new Float32Array(POINTS * 2), far = [0]; for (let i = 2; i < line.length; i += 2) far.push(far[far.length - 1] + Math.hypot(line[i] - line[i - 2], line[i + 1] - line[i - 1]));
@@ -148,28 +148,41 @@ const Place = (() => {
   }
   // Each one in the longer list gets a partner in the shorter: a line can split in two, or two become one.
   const pair = (a, b) => { const n = Math.max(a.length, b.length); return a.length && b.length ? Array.from({ length: n }, (_, i) => [a[Math.floor((i * a.length) / n)], b[Math.floor((i * b.length) / n)]]) : []; };
-  function curtain(from, was) {
-    const c = Object.assign(document.createElement("canvas"), { className: "crossing", ariaHidden: "true" }), q = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+  // The colours turn on the same clock as the lines, and on the page itself: the bar, the controls and the strips Safari tints
+  // round the page all read these. `shade` is where they have got to, so a change begun in the middle of another goes on from there.
+  const TINTS = { ground: "bg", ink: "fg", dim: "dim", line: "line" }, rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), css = (c) => `rgb(${c.map(Math.round)})`;
+  const shades = (t) => Object.fromEntries(Object.values(TINTS).map((k) => [k, rgb(t[k])]));
+  let shade = null, cover = null;
+  function tint(to) {
+    shade = to; const root = document.documentElement.style, meta = document.querySelector('meta[name="theme-color"]');
+    for (const name in TINTS) if (to) root.setProperty("--rk-" + name, css(to[TINTS[name]])); else root.removeProperty("--rk-" + name);
+    if (meta && to) meta.content = "#" + to.bg.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
+  }
+  function curtain(from, ground) {
+    const was = shade || shades(ground); if (cover) cover.remove(); if (!calm.matches) tint(was);
+    const c = cover = Object.assign(document.createElement("canvas"), { className: "crossing", ariaHidden: "true" }), q = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
     c.width = W * q; c.height = H * q; document.body.append(c); const x = c.getContext("2d"); x.scale(q, q); x.lineCap = x.lineJoin = "round";
-    const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), mix = (a, b, k) => { const p = rgb(a), r = rgb(b); return `rgb(${p.map((v, i) => Math.round(v + (r[i] - v) * k))})`; };
     const path = (p, r, k, s) => { x.beginPath(); for (let i = 0; i < POINTS; i++) { const wave = s * Math.sin((i / (POINTS - 1)) * Math.PI * 3), X = p[2 * i] + (r[2 * i] - p[2 * i]) * k, Y = p[2 * i + 1] + (r[2 * i + 1] - p[2 * i + 1]) * k + wave; if (i) x.lineTo(X, Y); else x.moveTo(X, Y); } x.stroke(); };
-    const paint = (lines, dots, bg, fg, k) => {
-      x.fillStyle = bg; x.fillRect(0, 0, W, H); x.strokeStyle = x.fillStyle = fg; x.lineWidth = 1.4; x.globalAlpha = 0.7;
+    const paint = (lines, dots, t, k) => {
+      x.fillStyle = css(t.bg); x.fillRect(0, 0, W, H); x.strokeStyle = x.fillStyle = css(t.fg); x.lineWidth = 1.4; x.globalAlpha = 0.7;
       lines.forEach(([p, r], i) => path(p, r, k, k > 0 && k < 1 ? 7 * Math.sin(k * Math.PI) * (i % 2 ? 1 : -1) : 0));   // they shake a little on the way, as strings do
       x.globalAlpha = 1; for (const [p, r] of dots) { x.beginPath(); x.arc(p[0] + (r[0] - p[0]) * k, p[1] + (r[1] - p[1]) * k, Math.max(0, p[2] + (r[2] - p[2]) * k), 0, 7); x.fill(); }
     };
-    const a = from ? { lines: from.lines.map(even), dots: from.dots || [] } : { lines: [], dots: [] };
-    paint(a.lines.map((l) => [l, l]), a.dots.map((d) => [d, d]), was.bg, was.fg, 0);
-    return { lift(to) {
-      const now = theme(), b = to ? { lines: to.lines.map(even), dots: to.dots || [] } : { lines: [], dots: [] };
-      const away = () => { c.style.opacity = 0; raw.later(() => c.remove(), 240); };
-      if (calm.matches || !a.lines.length || !b.lines.length) { away(); return; }
-      // Dots with no partner grow from nothing, or go to nothing.
-      const lines = pair(a.lines, b.lines), dots = a.dots.length && b.dots.length ? pair(a.dots, b.dots) : [...a.dots.map((d) => [d, [d[0], d[1], 0]]), ...b.dots.map((d) => [[d[0], d[1], 0], d])];
+    const drawn = (o) => ({ lines: o ? o.lines.map(even) : [], dots: (o && o.dots) || [] }), a = drawn(from);
+    paint(a.lines.map((l) => [l, l]), a.dots.map((d) => [d, d]), was, 0);
+    return { lift() {
+      const now = shades(theme()), away = () => { c.style.opacity = 0; raw.later(() => { c.remove(); if (cover === c) cover = null; }, 240); };
+      if (calm.matches) { away(); return; }
       let t0 = null; const step = (t) => {
+        if (cover !== c) return;   // another change has begun
         t0 ??= t; const u = Math.min(1, (t - t0) / TIME), k = u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2;
-        paint(lines, dots, mix(was.bg, now.bg, Math.min(1, u * 1.6)), mix(was.fg, now.fg, Math.max(0, Math.min(1, (u - 0.28) * 12))), k);
-        if (u < 1) raw.frame(step); else away();   // the ink turns quickly, half way, or for a moment it would be the colour of the page
+        // The ground turns all the way through. The ink flips half way, or for a while it would be the colour of the ground.
+        const slow = u * u * (3 - 2 * u), quick = Math.max(0, Math.min(1, (u - 0.48) * 25)), turned = {};
+        for (const part in was) turned[part] = was[part].map((v, i) => v + (now[part][i] - v) * (part === "bg" ? slow : quick));
+        // Where the next one is now, not where it was at first: it may still be finding its shape. Dots with no partner grow from nothing, or go to nothing.
+        const b = drawn(picture()), dots = a.dots.length && b.dots.length ? pair(a.dots, b.dots) : [...a.dots.map((d) => [d, [d[0], d[1], 0]]), ...b.dots.map((d) => [[d[0], d[1], 0], d])];
+        paint(pair(a.lines, b.lines), dots, turned, k);
+        if (u < 1) { tint(turned); raw.frame(step); } else { tint(now); tint(null); away(); }
       };
       raw.frame(step);
     } };
