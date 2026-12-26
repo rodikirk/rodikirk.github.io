@@ -56,6 +56,10 @@ Each has a catalogue number, `rks 001` and up, given in the order they were star
 
 **Stopping like tape:** on cells and in c, play winds the sound up and stop runs it down with rk-sound's `speed()` (`reel` in both files). While the tilt is on it leaves the tape alone. If a page is left while the tape is stopping, set `speed(1)` and the master level back.
 
+**acid** (rks 011) is a bassline you hold by its line. The line's shape is the filter's: `bendString` in `acid.js` runs the steps through the same kind of filter, so it is round when closed, square when open, and rings with squelch. Pull it anywhere off its notes for tone (up and down) and squelch (left and right). Drag a note to move it, tap it to go round louder, silent and back, stroke from one note to the next to slide. The rest is behind the settings button. By keyboard: tab to the line; the keys are in the hidden help in `_pieces/acid.html`.
+
+**ticker** (rks 007) plays the price of the New Zealand dollar. A finger on the line takes the beads to it: move to hear the prices, hold to repeat one, let go and it plays on from there. The figure at the top is the price under the bead, and its day. Tab to the line and the arrow keys go along it.
+
 **rings** (rks 006) spells rodi kirk, or what you type: press "type", and up to 16 characters go straight onto up to eight rings. What is typed is not kept. A ring at rest sounds as you touch it, and a faster stroke is louder and brighter. Tap the empty middle, or press space, to start them all or stop them; a letter key plucks its ring. The rules are at the top of `rings.js`: half the words go left of the middle and half right (`halves`), and a space is a rest.
 
 **strings** (rks 001) is six strings. One sounds as the finger lands; anywhere between two brushes the nearer one. Pull and let go and it snaps, louder the further it was pulled; a faster strum is louder. A bead stays where each was last plucked, and space strums them from their beads, or stops them. The strings move in steps of 1/180 s whatever the screen's rate.

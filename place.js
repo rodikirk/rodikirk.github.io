@@ -18,7 +18,7 @@ const Place = (() => {
   const raw = { on: EventTarget.prototype.addEventListener, later: window.setTimeout.bind(window), every: window.setInterval.bind(window), frame: window.requestAnimationFrame.bind(window), Watch: window.ResizeObserver };
 
   // ---------- whose is it ----------
-  const sketch = () => ({ gone: false, end: new AbortController(), watches: [] });
+  const sketch = () => ({ gone: false, end: new AbortController(), watches: [], ticks: [] });
   let open = sketch(), owner = null, booting = true, usesP5 = false;
   // While the page loads, a script that is not one of the site's own is the sketch.
   const whose = () => { if (!booting) return owner; const s = document.currentScript; return owner || (s && s.src && !isCore(s.src) ? open : null); };
@@ -29,7 +29,7 @@ const Place = (() => {
   };
   const only = (who, fn) => (who && typeof fn === "function" ? (...a) => { if (!who.gone) as(who, () => fn(...a)); } : fn);   // and what that starts is its own too
   window.setTimeout = (fn, ...a) => raw.later(only(whose(), fn), ...a);
-  window.setInterval = (fn, ...a) => raw.every(only(whose(), fn), ...a);
+  window.setInterval = (fn, ...a) => { const who = whose(), id = raw.every(only(who, fn), ...a); if (who) who.ticks.push(id); return id; };
   window.requestAnimationFrame = (fn) => raw.frame(window.p5 && p5.instance && fn === p5.instance._draw ? fn : only(whose(), fn));   // p5's own loop goes on from one sketch to the next
   if (raw.Watch) window.ResizeObserver = class extends raw.Watch { constructor(fn) { super(fn); const who = whose(); if (who) who.watches.push(this); } };
   // From its setup on, everything is the sketch's unless it is run through core().
@@ -88,11 +88,11 @@ const Place = (() => {
     const from = picture(), ground = theme(), cover = curtain(from, ground);
     // The one that is leaving.
     document.dispatchEvent(new Event("place-leave"));
-    open.gone = true; open.end.abort(); for (const w of open.watches) w.disconnect();
+    open.gone = true; open.end.abort(); for (const w of open.watches) w.disconnect(); open.ticks.forEach(clearInterval);
     if (window.siteAudio) siteAudio.leave();
     window.setup = idle; window.draw = window.windowResized = window.outline = undefined;
     // Its page, for the next one's. The bar, the menu and the sheet stay, with new words; so does p5's canvas.
-    const { page } = to, stays = (el) => el === stage || el.matches(".bar, #set, #about, script, .place");
+    const { page } = to, stays = (el) => el === stage || el.matches(".bar, #set, #about, script, .crossing");
     // p5 puts its canvas in the first main there is, which may be a sketch's own. It gets one to itself.
     const drawn = document.querySelector(".p5Canvas"); if (drawn) { stage ||= document.createElement("main"); stage.append(drawn); document.body.prepend(stage); stage.hidden = !to.p5; }
     if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
@@ -149,7 +149,7 @@ const Place = (() => {
   // Each one in the longer list gets a partner in the shorter: a line can split in two, or two become one.
   const pair = (a, b) => { const n = Math.max(a.length, b.length); return a.length && b.length ? Array.from({ length: n }, (_, i) => [a[Math.floor((i * a.length) / n)], b[Math.floor((i * b.length) / n)]]) : []; };
   function curtain(from, was) {
-    const c = Object.assign(document.createElement("canvas"), { className: "place", ariaHidden: "true" }), q = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+    const c = Object.assign(document.createElement("canvas"), { className: "crossing", ariaHidden: "true" }), q = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
     c.width = W * q; c.height = H * q; document.body.append(c); const x = c.getContext("2d"); x.scale(q, q); x.lineCap = x.lineJoin = "round";
     const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), mix = (a, b, k) => { const p = rgb(a), r = rgb(b); return `rgb(${p.map((v, i) => Math.round(v + (r[i] - v) * k))})`; };
     const path = (p, r, k, s) => { x.beginPath(); for (let i = 0; i < POINTS; i++) { const wave = s * Math.sin((i / (POINTS - 1)) * Math.PI * 3), X = p[2 * i] + (r[2 * i] - p[2 * i]) * k, Y = p[2 * i + 1] + (r[2 * i + 1] - p[2 * i + 1]) * k + wave; if (i) x.lineTo(X, Y); else x.moveTo(X, Y); } x.stroke(); };

@@ -22,10 +22,10 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="rk/rk.css?v=0.4.0">
 <link rel="stylesheet" href="bar.css?v=6c890840">
-<link rel="stylesheet" href="style.css?v=2ed449b0">
+<link rel="stylesheet" href="style.css?v=2fef0b36">
 <link rel="stylesheet" href="scale-picker.css?v=8f555748">
 <link rel="stylesheet" href="tilt.css?v=48d5174d">
-<link rel="stylesheet" href="ticker.css?v=dd1ec813">
+<link rel="stylesheet" href="ticker.css?v=3763c1b8">
 <link rel="stylesheet" href="phone.css?v=5427189e">
 <script src="bar.js?v=6b315e0a" defer></script>
 <script src="rk-sound/rk-sound.global.js?v=bdc38c0e" defer></script>
@@ -35,9 +35,9 @@
 <script src="tilt.js?v=0fb6acf1" defer></script>
 <script src="accents.js?v=c9ff7a34" defer></script>
 <script src="ticker-rates.js?v=3585d7ce" defer></script>
-<script src="ticker.js?v=71ee6e43" defer></script>
+<script src="ticker.js?v=56f5b7c2" defer></script>
 <script src="theme.js?v=6ee9d39c"></script>
-<script src="place.js?v=234c1490"></script>
+<script src="place.js?v=ad36861f"></script>
 <script type="module" src="rk/start.js?v=0.4.0"></script>
 </head>
 <body>
@@ -77,29 +77,24 @@
   <header class="tk-head" id="head">
     <h1 class="rk-hide">ticker</h1>
 <p class="sr-only">Play the New Zealand dollar: a year of exchange rates as a string, stepped through as an arpeggio.</p>
-    <button class="tk-unit rk-label" id="unit" type="button" aria-expanded="false" aria-controls="pick">1 nzd in <span id="code">usd</span></button>
+    <p class="tk-price"><span class="rk-label rk-dim">1 nzd =</span><span class="rk-readout" id="price"></span>
+      <button class="tk-unit rk-label" id="unit" type="button" aria-expanded="false" aria-controls="pick"><span id="code">usd</span></button></p>
     <div class="tk-pick" id="pick" hidden>
       <button class="tk-icon" id="prev" type="button" aria-label="Previous currency"><rk-symbol name="arrow-left"></rk-symbol></button>
       <button class="tk-icon" id="next" type="button" aria-label="Next currency"><rk-symbol name="arrow-right"></rk-symbol></button>
-      <span class="tk-name rk-small rk-dim" id="name">US dollar</span>
     </div>
+    <p class="tk-of rk-small rk-dim"><span class="tk-name" id="name">US dollar</span><span id="date"></span></p>
   </header>
 
-  <div class="tk-graph" id="graph" role="img"><div class="tk-plot" id="plot"><canvas id="canvas" aria-hidden="true"></canvas></div><span class="tk-high rk-label rk-dim" id="high"></span><span class="tk-low rk-label rk-dim" id="low"></span></div>
+  <div class="tk-graph" id="graph" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100"><div class="tk-plot" id="plot"><canvas id="canvas" aria-hidden="true"></canvas></div><span class="tk-high rk-label rk-dim" id="high"></span><span class="tk-low rk-label rk-dim" id="low"></span></div>
   <div class="tk-dates rk-label rk-dim"><span id="from"></span><span id="to"></span></div>
 
   <div class="tk-controls tray">
     <button class="rk-small rk-dim" type="button" id="who"></button>
-    <div class="tk-transport" role="group" aria-label="transport">
-      <button class="rk-go tk-play" id="play" type="button"><rk-symbol name="play"></rk-symbol><span>play</span></button>
-      <button class="rk-go rk-go--line tk-sound" id="reroll" type="button">new sound</button>
-      <button class="rk-go rk-go--line" id="tune" type="button" aria-haspopup="dialog"><rk-symbol name="tune" label="settings: tempo, octaves, beads"></rk-symbol></button>
-    </div>
+    <button class="rk-go tk-play" id="play" type="button"><rk-symbol name="play" label="play"></rk-symbol></button>
+    <button class="rk-go rk-go--line tk-sound" id="reroll" type="button">new sound</button>
+    <button class="rk-go rk-go--line" id="tune" type="button" aria-haspopup="dialog"><rk-symbol name="tune" label="settings: steps, tempo, octaves, beads"></rk-symbol></button>
     <div class="rk-doors tk-ranges" id="ranges" role="radiogroup" aria-label="Time span"></div>
-    <div class="tk-steps" role="group" aria-label="Steps">
-      <span class="rk-label rk-dim">steps</span>
-      <div class="rk-number"><button type="button" id="fewer" aria-label="Fewer steps"><rk-symbol name="minus"></rk-symbol></button><output id="steps">16</output><button type="button" id="more" aria-label="More steps"><rk-symbol name="add"></rk-symbol></button></div>
-    </div>
   </div>
   <p class="rk-hide" id="say" role="status"></p>
 </main>
@@ -107,6 +102,7 @@
 <dialog autofocus tabindex="-1" class="rk-sheet tk-sheet" id="sheet" aria-labelledby="sheet-title">
   <div class="sheethead"><h2 class="rk-heading" id="sheet-title">settings</h2><button class="rk-go rk-go--line" type="button" id="done"><rk-symbol name="close" label="close"></rk-symbol></button></div>
   <div class="panel">
+    <div class="group"><span class="rk-label rk-dim">steps</span><div class="rk-number" role="group" aria-label="Steps"><button type="button" id="fewer" aria-label="Fewer steps"><rk-symbol name="minus"></rk-symbol></button><output id="steps">16</output><button type="button" id="more" aria-label="More steps"><rk-symbol name="add"></rk-symbol></button></div></div>
     <div class="group"><label class="rk-label rk-dim" for="tempo">bpm <output id="bpm" for="tempo"></output></label><input class="rk-slide" id="tempo" type="range" min="60" max="160" step="1"></div>
     <div class="group"><span class="rk-label rk-dim">octaves</span><div class="rk-number" role="group" aria-label="Octaves"><button type="button" id="oct-less" aria-label="Fewer octaves"><rk-symbol name="minus"></rk-symbol></button><output id="octaves"></output><button type="button" id="oct-more" aria-label="More octaves"><rk-symbol name="add"></rk-symbol></button></div></div>
     <div class="group"><span class="rk-label rk-dim">beads</span><div class="rk-number" role="group" aria-label="Beads"><button type="button" id="bead-less" aria-label="Fewer beads"><rk-symbol name="minus"></rk-symbol></button><output id="beads"></output><button type="button" id="bead-more" aria-label="More beads"><rk-symbol name="add"></rk-symbol></button></div></div>

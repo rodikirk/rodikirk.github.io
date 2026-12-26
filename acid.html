@@ -22,9 +22,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="rk/rk.css?v=0.4.0">
 <link rel="stylesheet" href="bar.css?v=6c890840">
-<link rel="stylesheet" href="style.css?v=2ed449b0">
+<link rel="stylesheet" href="style.css?v=2fef0b36">
 <link rel="stylesheet" href="scale-picker.css?v=8f555748">
-<link rel="stylesheet" href="acid.css?v=5295f1dc">
+<link rel="stylesheet" href="acid.css?v=8b8372d6">
 <link rel="stylesheet" href="phone.css?v=5427189e">
 <script src="bar.js?v=6b315e0a" defer></script>
 <script src="p5.min.js?v=3af01ec8" defer></script>
@@ -35,9 +35,9 @@
 <script src="tilt.js?v=0fb6acf1" defer></script>
 <script src="acid-line.js?v=76e0a233" defer></script>
 <script src="acid-sound.js?v=ff32fb17" defer></script>
-<script src="acid.js?v=3c300f85" defer></script>
+<script src="acid.js?v=2063bef5" defer></script>
 <script src="theme.js?v=6ee9d39c"></script>
-<script src="place.js?v=234c1490"></script>
+<script src="place.js?v=ad36861f"></script>
 <script type="module" src="rk/start.js?v=0.4.0"></script>
 </head>
 <body>
@@ -76,45 +76,36 @@
 <h1 class="sr-only">acid</h1>
 <p class="sr-only">Acid basslines that write themselves: a string bent into sixteen steps, and the odds that decide what comes next.</p>
 <div id="board" tabindex="0" role="application" aria-label="Bassline, sixteen steps" aria-describedby="boardhelp"></div>
-<p id="boardhelp" class="sr-only">Left and right choose a step. Up and down change its note. Enter turns it on or off, A gives it an accent, S makes it slide. Space plays and stops.</p>
-<div id="lanes" aria-hidden="true"></div>
+<p id="boardhelp" class="sr-only">Left and right choose a step. Up and down change its note. Enter turns it on or off, A gives it an accent, S makes the note before slide into it. Hold shift for the filter: up and down for tone, left and right for squelch. Space plays and stops.</p>
 <div class="readout rk-figure rk-dim"><span id="now" aria-hidden="true"></span><span id="say" role="status"></span></div>
 <p id="told" class="sr-only" role="status"></p>
-<div class="corner">
-  <div class="panel" id="feel">
+<div class="tray">
+  <button class="rk-small rk-dim" type="button" id="who"></button>
+  <div class="transport" role="group" aria-label="transport">
+    <button class="rk-go" type="button" id="play"><rk-symbol name="play" label="play"></rk-symbol></button>
+    <button class="rk-go rk-go--line" type="button" id="vary">vary</button>
+    <button class="rk-go rk-go--line" type="button" id="new">new</button>
+    <button class="rk-go rk-go--line" type="button" id="back" disabled><rk-symbol name="back" label="back to the line before"></rk-symbol></button>
+    <button class="rk-go rk-go--line" type="button" id="tune" aria-haspopup="dialog"><rk-symbol name="tune" label="settings"></rk-symbol></button>
+  </div>
+  <button class="rk-small rk-dim" type="button" id="tilt" aria-pressed="false" aria-label="tilt the phone to change the speed of the tape" hidden>tilt</button>
+</div>
+<dialog autofocus tabindex="-1" class="rk-sheet" id="sheet" aria-label="settings">
+  <div class="sheethead"><h2 class="rk-heading">settings</h2><button class="rk-go rk-go--line" type="button" id="shut"><rk-symbol name="close" label="close"></rk-symbol></button></div>
+  <div class="panel">
     <div class="group"><span class="rk-label rk-dim">voice</span><button class="rk-go rk-go--line" type="button" id="voice">saw</button></div>
     <div class="group"><span class="rk-label rk-dim" id="l-tempo">bpm</span>
       <div class="rk-number" role="group" aria-labelledby="l-tempo">
         <button type="button" id="slower"><rk-symbol name="minus" label="slower"></rk-symbol></button><output id="bpm" aria-live="polite">124</output><button type="button" id="faster"><rk-symbol name="add" label="faster"></rk-symbol></button>
       </div></div>
     <label class="group"><span class="rk-label rk-dim">drums</span><input type="checkbox" role="switch" class="rk-switch" id="drums" aria-label="drums"></label>
-  </div>
-</div>
-<div class="tray">
-  <button class="rk-small rk-dim" type="button" id="who"></button>
-  <div class="transport" role="group" aria-label="transport">
-    <button class="rk-go" type="button" id="play"><rk-symbol name="play" label="play"></rk-symbol></button>
-    <button class="rk-go rk-go--line" type="button" id="back" disabled><rk-symbol name="back" label="back to the line before"></rk-symbol></button>
-    <button class="rk-go rk-go--line" type="button" id="vary">vary</button>
-    <button class="rk-go rk-go--line" type="button" id="new">new</button>
-    <button class="rk-go rk-go--line" type="button" id="odds" aria-haspopup="dialog">odds</button>
-    <button class="rk-go rk-go--line" type="button" id="tune" aria-haspopup="dialog"><rk-symbol name="tune" label="settings"></rk-symbol></button>
-  </div>
-  <button class="rk-small rk-dim" type="button" id="tilt" aria-pressed="false" aria-label="tilt the phone to change the speed of the tape" hidden>tilt</button>
-  <div class="panel" id="filter">
-    <label class="group"><span class="rk-label rk-dim">tone</span><input type="range" class="rk-slide" id="tone" min="0" max="100" value="48" aria-label="tone: how far the filter is open"></label>
-    <label class="group"><span class="rk-label rk-dim">squelch</span><input type="range" class="rk-slide" id="squelch" min="0" max="100" value="68" aria-label="squelch: how much the filter sings"></label>
-  </div>
-  <div class="panel" id="pattern">
     <label class="group swing"><span class="rk-label rk-dim">swing <output id="swingout">50%</output></span><input type="range" class="rk-slide" id="swing" min="50" max="75" value="50" aria-label="swing"></label>
     <div class="group"><span class="rk-label rk-dim" id="l-evolve">varies itself</span>
       <div class="rk-doors" role="radiogroup" aria-labelledby="l-evolve" id="evolve">
         <button type="button" role="radio" data-v="0">never</button><button type="button" role="radio" data-v="4">4 bars</button><button type="button" role="radio" data-v="1">bar</button>
       </div></div>
+    <div class="group"><span class="rk-label rk-dim">dice</span><button class="rk-go rk-go--line" type="button" id="odds" aria-haspopup="dialog">odds</button></div>
   </div>
-</div>
-<dialog autofocus tabindex="-1" class="rk-sheet" id="sheet" aria-label="settings">
-  <div class="sheethead"><h2 class="rk-heading">settings</h2><button class="rk-go rk-go--line" type="button" id="shut"><rk-symbol name="close" label="close"></rk-symbol></button></div>
 </dialog>
 <dialog autofocus tabindex="-1" class="rk-sheet" id="oddsheet" aria-labelledby="odds-title">
   <div class="sheethead"><h2 class="rk-heading" id="odds-title">odds</h2><div class="sheetend"><button class="rk-go rk-go--line" type="button" id="oddsreset">reset</button><button class="rk-go rk-go--line" type="button" id="oddsshut"><rk-symbol name="close" label="close"></rk-symbol></button></div></div>
