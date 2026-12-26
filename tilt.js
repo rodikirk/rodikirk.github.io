@@ -32,13 +32,16 @@ const Tilt = (() => {
   document.addEventListener("visibilitychange", light);
   async function start() {
     const ask = DeviceOrientationEvent.requestPermission;
-    try { if (ask && (await ask.call(DeviceOrientationEvent)) !== "granted") return "refused"; } catch (e) { return "refused"; }
+    // Once it has said yes, that holds until the page is closed, whichever sketch you go to.
+    try { if (ask && !window.tiltAllowed && (await ask.call(DeviceOrientationEvent)) !== "granted") return "refused"; window.tiltAllowed = true; } catch (e) { return "refused"; }
     addEventListener("deviceorientation", hear);
     const got = await new Promise((done) => { first = done; setTimeout(() => done("silent"), FIRST); });
-    first = null; on = got === "on"; if (on) light(); else removeEventListener("deviceorientation", hear);
+    first = null; on = got === "on"; if (on) { window.tiltOn = true; light(); } else removeEventListener("deviceorientation", hear);
     return got;
   }
-  function stop() { on = false; removeEventListener("deviceorientation", hear); dark(); moved(); }
+  function stop() { on = window.tiltOn = false; removeEventListener("deviceorientation", hear); dark(); moved(); }
+  // window.tiltOn: it goes with you from sketch to sketch (place.js). A sketch with its own button starts it when this is true.
+  document.addEventListener("place-leave", () => { const kept = window.tiltOn; stop(); window.tiltOn = kept; });
 
   let tray = null, button = null, note = null, clear = 0, sent = 1, still = false;   // tray: what mount() was told. sent: the speed the tape was last given
   function moved() {
@@ -54,8 +57,6 @@ const Tilt = (() => {
     else { button.disabled = true; const got = await start(); button.disabled = false; if (on) moved(); say(got === "on" ? "lay it back to slow it" : got === "refused" ? "motion is turned off" : "no motion sensor"); }
     button.setAttribute("aria-pressed", on); button.textContent = on ? "tilt on" : "tilt"; button.classList.toggle("rk-dim", !on);
   }
-  // It goes with you from sketch to sketch.
-  document.addEventListener("place-leave", () => { window.tiltOn = on || (!tray && window.tiltOn); stop(); });
   function mount(el, options) {
     if (!me.can) return;
     tray = { tape: false, playing: () => true, ...options };
