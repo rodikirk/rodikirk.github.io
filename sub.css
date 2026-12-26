@@ -8,6 +8,8 @@ main { margin: 0; padding: 0; --side: var(--rk-space-7); }
 .one { box-sizing: border-box; min-height: 100svh; scroll-snap-align: start; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, min(46vw, 70svh)); gap: var(--rk-space-7); align-items: end;
   padding: calc(var(--bar, 0px) + var(--rk-hit) + var(--rk-space-5)) var(--rk-space-6) var(--rk-space-7) var(--side); }
 .one h3 { margin: 0 0 var(--rk-space-3); max-width: 9em; text-wrap: balance; }
+/* The g of "songs" hangs onto the f of "full" at the usual spacing. */
+#songs h3 { line-height: 1.1; }
 .one p { margin: var(--rk-space-4) 0 var(--rk-space-2); max-width: 34rem; } .one p + p { margin-top: var(--rk-space-3); }
 .links { display: flex; flex-wrap: wrap; gap: 0 var(--rk-space-5); }
 .pic { align-self: center; } .pic > img { display: block; width: 100%; height: auto; max-height: 72svh; object-fit: contain; object-position: right center; }

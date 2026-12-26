@@ -166,7 +166,7 @@ window.SITE_CONTENT = {
         {
           "id": "songs",
           "field": "clay",
-          "title": "Real songs, paid for",
+          "title": "Real songs, paid in full",
           "role": "licensed music",
           "body": "The very first lesson I made for Melodics was a demo of <em>A Milli</em> by Lil Wayne. You hit some pads and build up a song you know, chunk by chunk.",
           "art": "songs",
