@@ -5,7 +5,7 @@ body.rk { overscroll-behavior: none; }
 @media (min-width: 721px) { .smm { padding-left: var(--rk-space-7); padding-right: var(--rk-space-7); max-width: 960px; } }
 .smm-top { display: flex; align-items: center; gap: var(--rk-space-2); min-height: 52px; margin: 0 calc(var(--rk-space-3) * -1); }
 .smm-top__name { margin: 0; font-family: var(--rk-font-name); font-weight: 500; font-size: var(--rk-heading-size); line-height: 1; }
-.smm-top__count { margin-left: auto; color: var(--rk-dim); }
+.smm-top__count { margin-left: auto; color: var(--rk-dim); } .smm--play .smm-top__count { margin-right: var(--rk-space-3); }
 .smm-icon { width: var(--rk-hit); height: var(--rk-hit); display: grid; place-items: center; border: 0; background: none; color: inherit; padding: 0; cursor: pointer; flex: none; }
 .smm-icon svg { width: 24px; height: 24px; } .smm-icon rk-mark { display: block; width: 24px; height: 24px; }
 .smm--gate .smm-top__name { visibility: hidden; }
@@ -23,16 +23,21 @@ body.rk { overscroll-behavior: none; }
 .smm-big__n { display: block; font-size: 1.9em; }
 .smm-asis { text-transform: none; }
 .smm-sign { margin: 0; }
-.smm-trace { display: block; width: 100%; height: auto; }
+.smm-trace { display: block; width: 100%; max-width: 480px; height: auto; }
+.smm .rk-go[href] { color: var(--rk-ground); text-decoration: none; }
 
 /* the playing screen */
-.smm--play { height: 100dvh; }
+.smm--play { height: 100dvh; padding-bottom: 0; } .smm--play .smm-foot { padding-bottom: max(var(--rk-space-4), env(safe-area-inset-bottom)); }
 .smm-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: var(--rk-space-4); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.smm-stage > rk-string:last-child { margin-bottom: 0; }
 .smm-foot { display: flex; flex-direction: column; gap: var(--rk-space-2); }
 .smm-say { margin: 0; min-height: 1.6em; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 var(--rk-space-3); }
 .smm-row { display: flex; flex-wrap: wrap; gap: var(--rk-space-3); }
 .smm--play .smm-row .rk-go { flex: 1 1 auto; }
-.smm-doors { gap: 0 var(--rk-space-6); }
+/* On a phone what you touch hangs at the foot, under the thumbs. */
+@media (max-width: 720px) { .smm-stage { justify-content: flex-end; } .smm-foot { padding-top: var(--rk-space-3); } }
+.smm-doors { gap: 0; } .smm-doors > * { flex: 1; min-height: 56px; }
+.smm-hold { position: fixed; inset: 0; z-index: 9; border: 0; background: var(--rk-ground); color: var(--rk-ink); font: 500 var(--rk-title-size)/1 var(--rk-font-name); cursor: pointer; }
 .smm-stage button { touch-action: manipulation; }
 
 /* a bead on a string */

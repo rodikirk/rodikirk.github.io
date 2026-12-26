@@ -43,7 +43,7 @@ machine({
 
     const fader = bead({ label: "pitch", vertical: true, flip: true, min: -8, max: 8, value: 0, step: 0.02, key: 0.04, marks: [-8, -4, 0, 4, 8], say: (v) => (v > 0 ? "plus " : v < 0 ? "minus " : "") + Math.abs(v).toFixed(1) + " percent", on: (v) => { if (b) b.speed = 1 + v / 100; } });
     const run = el("rk-string", { quiet: true, value: 0, label: "how much of record A has played" });
-    stage.append(el("div", { class: "decks" }, el("div", { class: "decks-left" }, platter, el("div", { class: "smm-row" }, hold("drag", -1), hold("push", 1))), el("div", { class: "decks-fader" }, el("span", { class: "rk-label" }, "−"), fader.el, el("span", { class: "rk-label" }, "+"))), run);
+    stage.append(el("div", { class: "decks" }, el("div", { class: "decks-left" }, platter, el("div", { class: "smm-row" }, hold("hold back", -1), hold("push", 1))), el("div", { class: "decks-fader" }, el("span", { class: "rk-label" }, "−"), fader.el, el("span", { class: "rk-label" }, "+"))), run);
 
     const gap = () => { const d = b.pos - a.pos; return d - Math.round(d); };                    // beats between the two kicks, -0.5 to 0.5
     const ms = () => gap() * 60000 / a.bpm;
@@ -88,7 +88,7 @@ machine({
       m.clocks.push({ stop: () => clearInterval(watch) });
     }
     function landed() {
-      const d = ms(), off = Math.abs(d); results.push(off); swap(true);
+      const d = ms(), off = Math.abs(d); results.push(off); swap(true); fader.truth((a.bpm / b.bpm - 1) * 100);
       m.say(el("strong", {}, fmt(off) + " ms " + (off < 1 ? "" : d < 0 ? "behind" : "ahead")));
       m.actions([[mix < MIXES ? "next mix" : "finish", () => { if (mix < MIXES) next(); else { clearInterval(timer); m.quiet(); done(); } }]]);
     }

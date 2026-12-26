@@ -19,7 +19,7 @@ machine({
   id: "motif", load: [EPIANO, "moog-bass", CLUB, GLASS, DUB], strips: 6,
   start(m) {
     const { rk, rnd, stage } = m, [mode, scale] = pick(rnd, MODES), rhythm = pick(rnd, RHYTHMS), tonic = 58 + Math.floor(rnd() * 6), want = riff(rnd), tried = [];
-    let row = [], busy = true, over = false, clock = null;
+    let known = new Array(LEN).fill(null), row = known.slice(), busy = true, over = false, clock = null;
     room(rk, BPM, { delay: { feedback: 0.38, tone: 2400, pingpong: 0.7 }, reverb: { size: 1.1, decay: 2.2, damp: 4800 }, tape: { wow: 0.03 } });
     const PIANO = { chorus: 1, drive: 0.12, lp: 6500, sends: { reverb: 0.2, delay: 0.1 } }, PAD = 0.36; dress(rk, 0, EPIANO, { ...PIANO, level: 1.35 }); dress(rk, 3, EPIANO, { ...PIANO, level: 1.25 });
     dress(rk, 1, "moog-bass", { level: 0.5, lp: 1400, drive: 0.15, lift: 1 }); dress(rk, 2, CLUB, { level: 0.75, drive: 0.18, lift: 0.4, sends: { room: 0.07 }, fx: { glue: { mix: 0.5, threshold: -16, ratio: 3, attack: 0.012, release: 0.12, makeup: 2, drive: 0.2 } } });
@@ -36,28 +36,30 @@ machine({
     stage.append(board, el("div", { class: "motif-keys", role: "group", "aria-label": "notes, low to high" }, ...keys));
     function draw(n, notes, judged, now = -1) {
       const kids = [];
-      notes.forEach((d, i) => { if (i) kids.push(svg("path", { d: "M" + x(i - 1) + " " + y(notes[i - 1]) + "L" + x(i) + " " + y(d), class: "ln thin" })); });
-      for (let i = 0; i < LEN; i++) kids.push(i < notes.length ? svg("circle", { cx: x(i), cy: y(notes[i]), r: i === now ? 10 : 7.5, class: !judged || judged[i] === undefined ? "inkfill" : judged[i] ? "spotfill" : "hollow" }) : svg("circle", { cx: x(i), cy: H / 2, r: 1.5, class: "inkfill" }));
+      notes.forEach((d, i) => { if (i && d != null && notes[i - 1] != null) kids.push(svg("path", { d: "M" + x(i - 1) + " " + y(notes[i - 1]) + "L" + x(i) + " " + y(d), class: "ln thin" })); });
+      for (let i = 0; i < LEN; i++) kids.push(notes[i] != null ? svg("circle", { cx: x(i), cy: y(notes[i]), r: i === now ? 10 : 7.5, class: !judged ? (known[i] != null ? "spotfill" : "inkfill") : judged[i] === undefined ? "inkfill" : judged[i] ? "spotfill" : "hollow" }) : svg("circle", { cx: x(i), cy: H / 2, r: i === now ? 5 : 1.5, class: "inkfill" }));
       lines[n].replaceChildren(...kids); lines[n].classList.toggle("is-next", n === tried.length && !judged);
-      lines[n].setAttribute("aria-label", "try " + (n + 1) + ": " + (notes.length ? notes.map((d, i) => KEYS[d] + (judged ? (judged[i] ? " right" : " wrong") : "")).join(", ") : "empty"));
+      lines[n].setAttribute("aria-label", "try " + (n + 1) + ": " + (notes.some((d) => d != null) ? notes.map((d, i) => (d == null ? "empty" : KEYS[d]) + (judged ? (judged[i] ? " right" : " wrong") : "")).join(", ") : "empty"));
     }
     for (let n = 0; n < TRIES; n++) draw(n, [], null);
-    const buttons = () => m.actions([["try it", go, { off: busy || row.length < LEN }], ["undo", undo, { off: busy || !row.length }]]);
+    // The notes you have right stay where they are; you fill in the rest.
+    const last = () => row.findLastIndex((d, i) => d != null && known[i] == null);
+    const buttons = () => m.actions([["try it", go, { off: busy || row.includes(null) }], ["undo", undo, { off: busy || last() < 0 }]]);
     function press(d) {
       if (over) return; rk.noteOff(700); rk.note({ strip: 3, pitch: pitch(d), velocity: 0.75, duration: 0.35, id: 700 });
       const k = keys[d]; k.classList.add("is-lit"); setTimeout(() => k.classList.remove("is-lit"), 130);
-      if (busy || row.length >= LEN) return; row.push(d); draw(tried.length, row); buttons();
+      if (busy || !row.includes(null)) return; row[row.indexOf(null)] = d; draw(tried.length, row); buttons();
     }
-    function undo() { if (busy || !row.length) return; row.pop(); draw(tried.length, row); buttons(); }
-    function listen(t) { busy = true; buttons(); m.say("Listen."); play(want, t); m.at(t + 16 * STEP, () => { busy = false; m.say(tried.length ? "" : "Now play it."); buttons(); }); }
+    function undo() { if (busy || last() < 0) return; row[last()] = null; draw(tried.length, row); buttons(); }
+    function listen(t) { busy = true; buttons(); m.say("Listen."); play(want, t); const n = tried.length; rhythm.forEach((s, i) => m.at(t + s * STEP, () => draw(n, row, null, i))); m.at(t + 16 * STEP, () => { busy = false; draw(n, row); m.say(tried.length ? "" : "Now play it."); buttons(); }); }
     function go() {
-      if (busy || row.length < LEN) return; busy = true; buttons();
+      if (busy || row.includes(null)) return; busy = true; buttons();
       const mine = row.slice(), n = tried.length, judged = mine.map((d, i) => d === want[i]), right = judged.filter(Boolean).length, t = m.now() + 0.12;
       m.say(""); play(mine, t); mine.forEach((_, i) => m.at(t + rhythm[i] * STEP, () => draw(n, mine, judged.map((v, k) => (k <= i ? v : undefined)), i)));
       m.at(t + 16 * STEP, () => {
-        tried.push({ mine, judged }); row = []; draw(n, mine, judged);
+        tried.push({ mine, judged }); judged.forEach((v, i) => { if (v) known[i] = want[i]; }); row = known.slice(); draw(n, mine, judged);
         if (right === LEN || tried.length === TRIES) return ended(right);
-        m.round(tried.length + 1, TRIES); draw(tried.length, [], null); listen(m.now() + 0.25);
+        m.round(tried.length + 1, TRIES); draw(tried.length, row); listen(m.now() + 0.25);
       });
     }
     // Solved or not, you get the riff back in the track it belongs to.
@@ -78,8 +80,8 @@ machine({
       tried.forEach((_, n) => { const s = svg("g", { transform: "translate(0 " + H * n + ")" }); s.append(...[...lines[n].childNodes].map((c) => c.cloneNode())); g.append(s); });
       m.finish({ value: won ? tried.length : TRIES + missed, text: won ? undefined : String(missed), unit: won ? (tried.length === 1 ? "try" : "tries") : missed === 1 ? "note missed" : "notes missed", detail: mode + ": " + want.map((d) => KEYS[d]).join(" "), trace: g, share: tried.map((t) => t.judged.map((v) => (v ? "●" : "○")).join("")).join("\n") });
     }
-    m.onkey = (e) => { const d = "12345678".indexOf(e.key); if (d >= 0) press(d); else if (e.key === "Backspace") { e.preventDefault(); undo(); } else if (e.key === "Enter" && !/BUTTON|A/.test(e.target.tagName)) go(); };
-    m.test = { state: () => ({ want, row, busy, over, tries: tried.length }), press, go };
+    m.onkey = (e) => { const d = "12345678".indexOf(e.key); if (d >= 0) press(d); else if (e.key === "Backspace") { e.preventDefault(); undo(); } };
+    m.test = { state: () => ({ want, row: row.filter((d) => d != null), known, busy, over, tries: tried.length }), press, go };
     m.round(1, TRIES); listen(m.now() + 0.4);
   },
 });

@@ -34,7 +34,7 @@ machine({
     grid.append(...pads, wires); stage.append(el("div", { class: "smm-lives-row" }, big, el("span", { class: "smm-lives" }, ...left)), time, grid);
     const fold = (n) => { while (n > HIGH) n -= 12; while (n < LOW) n += 12; return n; }, near = (n, to) => pads.filter((b) => b.note === fold(n)).sort((a, b) => dist(a, to) - dist(b, to))[0], dist = (a, b) => (b ? Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1]) : 0);
     const both = (n) => el("span", { class: "leap-both" }, "+" + n, el("span", {}, "−" + (12 - n)));
-    const mark = () => { for (const b of pads) b.classList.toggle("is-here", cur != null && b.note === fold(cur)); left.forEach((c, k) => c.classList.toggle("is-gone", k >= lives)); m.count.textContent = landed + (landed === 1 ? " leap" : " leaps"); };
+    const mark = () => { for (const b of pads) { b.classList.toggle("is-here", cur != null && b.note === fold(cur)); b.classList.remove("is-hint"); } left.forEach((c, k) => c.classList.toggle("is-gone", k >= lives)); m.count.textContent = landed + (landed === 1 ? " leap" : " leaps"); };
     function wire(to, ok) { if (here && here !== to) wires.append(svg("path", { d: "M" + here.at + "L" + to.at, class: ok ? "ln" : "ln leap-slip" })); while (wires.childNodes.length > 4) wires.firstChild.remove(); here = to; }
     const flash = (b, name, ms = 260) => { b.classList.add(name); setTimeout(() => b.classList.remove(name), ms); };
 
@@ -63,6 +63,7 @@ machine({
     const reading = () => row % 2 === 0, allowed = () => BEATS[Math.min(row, BEATS.length - 1)] * beat;
     function call() {
       const mine = ++turn; want = leaps[i]; big.replaceChildren(reading() ? both(want) : ""); live = reading(); let t = m.heard();
+      if (row === 0 && landed < 2) for (const n of [cur + want, cur + want - 12]) if (n >= LOW && n <= HIGH) near(n, here).classList.add("is-hint");   // the first two are shown, so nobody has to work out the grid from words
       if (!reading()) { t = say(grid16(m.now() + 0.22, 2)); m.at(t, () => { if (turn === mine) live = true; }); }
       calledAt = t; dueAt = t + allowed(); m.at(dueAt, () => { if (turn === mine && !over) slip(null); });
     }

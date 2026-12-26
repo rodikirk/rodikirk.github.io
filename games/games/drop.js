@@ -51,7 +51,7 @@ machine({
       for (const i of LOWS) rk.strip(i).filter("hp", 30, 0.1, from).filter("hp", 420, 0.1, cut - bar);
       for (const i of ALL) { rk.strip(i).gain(LEVEL[i], from - 0.005); rk.strip(i).glide(0.004, cut - 0.002).gain(0, cut); }
       rk.master.delay({ level: 1 }, from).reverb({ level: 1 }, from).room({ level: 1 }, from).delay({ level: 0 }, cut).reverb({ level: 0 }, cut).room({ level: 0 }, cut);   // the gap is really empty: no echo to count by
-      m.at(cut, () => { open = true; big.textContent = ""; note.textContent = ""; pad.classList.add("is-empty"); m.say(""); });
+      m.at(cut, () => { open = true; big.textContent = ""; note.textContent = gap === GAPS[0] ? "tap on the one" : ""; pad.classList.add("is-empty"); m.say(""); });
       const mine = round; giveUp = () => { if (open && round === mine) land(bar, null); };
       m.at(due + bar, () => giveUp());
     }
@@ -63,7 +63,7 @@ machine({
       m.say(!e ? "Missed it." : beats > 0.6 ? fmt(Math.round(beats)) + (Math.round(beats) === 1 ? " beat" : " beats") + (off < 0 ? " early" : " late") : "");
     }
     const tap = (e) => { if (!open) return; land(m.tapTime(e) - due, e); };
-    pad.addEventListener("pointerdown", (e) => { e.preventDefault(); tap(e); });
+    for (const part of [pad, stage.nextSibling]) part.addEventListener("pointerdown", (e) => { e.preventDefault(); tap(e); });   // the foot counts too: a thumb rests there
     m.onkey = (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); tap(e); } };
     function done() {
       m.quiet(); rk.master.reverb({ level: 1 }).delay({ level: 1 }).room({ level: 1 });

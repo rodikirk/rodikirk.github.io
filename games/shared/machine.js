@@ -57,7 +57,7 @@ export function bead(o) {
     e.preventDefault(); set(value + way * (o.key || o.step || (o.max - o.min) / 200) * (e.shiftKey ? 5 : 1));
   });
   draw();
-  return { el: box, get value() { return value; }, set, lock(on = true) { off = on; if (on) drop(); box.classList.toggle("is-locked", on); box.setAttribute("aria-disabled", on); },
+  return { el: box, get value() { return value; }, set, lock(on = true) { off = on; if (on) drop(); else for (const t of box.querySelectorAll(".smm-bead__truth")) t.remove(); box.classList.toggle("is-locked", on); box.setAttribute("aria-disabled", on); },
     truth(v) { const t = el("i", { class: "smm-bead__truth" }); t.style.setProperty("--at", place(v)); box.append(t); } };
 }
 // Did this click come from a key or a screen reader, not a finger or mouse? Those were already answered on the way down,
@@ -89,7 +89,7 @@ export function machine(def) {
   let saved = null; try { saved = localStorage.getItem("smm-field:" + id); } catch (e) {}
   RKField.set(saved || info.field, false);
 
-  const rk = RKSound.start({ baseUrl: here + "rk-sound/", strips: def.strips || 5, quality: "auto" });
+  const rk = RKSound.start({ baseUrl: here + "rk-sound/", strips: def.strips || 5, quality: "auto", pauseWhenHidden: true });
   let broken = null; rk.onerror = (t) => { console.warn(t); if (rk.failed) { broken = rk.failed; fail(); } };
   if (def.colour !== false) rk.master.colour();
   const loaded = Promise.all((def.load || []).map((p) => (typeof p === "string" ? rk.loadPreset(p) : rk.loadInstrument(p))));
@@ -124,10 +124,11 @@ export function machine(def) {
   };
 
   /* screens */
-  const top = () => el("header", { class: "smm-top" },
+  // While you play there is only the way out: the colour is for before and after.
+  const top = (playing) => el("header", { class: "smm-top" },
     el("a", { class: "smm-icon", href: "./", "aria-label": "all games", html: rkSymbol("arrow-left") }),
     el("h1", { class: "smm-top__name" }, id), m.count = el("span", { class: "rk-label smm-top__count" }),
-    el("button", { class: "smm-icon", type: "button", "aria-label": "change the colour", html: '<rk-mark kind="games" bare></rk-mark>', onclick: () => { const all = RKField.names; RKField.set(all[(all.indexOf(RKField.name) + 1) % all.length], false); try { localStorage.setItem("smm-field:" + id, RKField.name); } catch (e) {} } }));
+    playing ? null : el("button", { class: "smm-icon", type: "button", "aria-label": "change the colour", html: '<rk-mark kind="games" bare></rk-mark>', onclick: () => { const all = RKField.names; RKField.set(all[(all.indexOf(RKField.name) + 1) % all.length], false); try { localStorage.setItem("smm-field:" + id, RKField.name); } catch (e) {} } }));
   const sign = (text) => el("p", { class: "rk-small rk-dim rk-sig smm-sign", "data-cat": SITE.cat }, text);
   const dateText = () => new Date().toLocaleDateString("en-NZ", { day: "numeric", month: "long", timeZone: "UTC" }).toLowerCase();
   function screen(kind, ...kids) { root.className = "smm smm--" + kind; root.replaceChildren(...kids.filter(Boolean)); scrollTo(0, 0); }
@@ -149,7 +150,7 @@ export function machine(def) {
     m.daily = daily; m.seed = daily ? id + ":" + today() : id + ":" + Math.random(); m.rnd = seeded(m.seed); m.human = seeded(m.seed + ":hand");   // human: for touch only, so it never moves the puzzle
    
     m.say = say; m.actions = actions; m.round = (i, n) => { m.count.textContent = i + " of " + n; };
-    const bar = top(); m.stage = el("main", { class: "smm-stage" }); line = el("p", { class: "rk-body smm-say", role: "status" }); row = el("div", { class: "smm-row" });
+    const bar = top(true); m.stage = el("main", { class: "smm-stage" }); line = el("p", { class: "rk-body smm-say", role: "status" }); row = el("div", { class: "smm-row" });
     screen("play", bar, m.stage, el("footer", { class: "smm-foot" }, line, row));
     if (def.setup) def.setup(m);
     if (!raf) { frame(); tick = setInterval(drain, 50); }
@@ -168,7 +169,7 @@ export function machine(def) {
     const shareText = id + " · " + SITE.cat + " · " + (m.daily ? dateText() : "practice") + "\n" + big + (unit[0] === "%" ? "" : " ") + unit + (r.share ? "\n" + r.share : "") + "\n" + HOME + id + ".html";
     m.shareText = shareText;
     const said = el("span", { role: "status" });
-    const share = el("button", { type: "button", class: "rk-go", id: "share", onclick: async () => {
+    const share = el("button", { type: "button", class: "rk-go" + (next ? " rk-go--line" : ""), id: "share", onclick: async () => {
       if (navigator.share) { try { await navigator.share({ text: shareText }); } catch (e) {} return; }
       try { await navigator.clipboard.writeText(shareText); said.textContent = "Copied."; } catch (e) { said.textContent = "Couldn't copy it here."; }
     } }, "share");
@@ -176,13 +177,18 @@ export function machine(def) {
     screen("result", top(), el("div", { class: "smm-loud" },
       el("p", { class: "rk-poster smm-big" }, el("span", { class: "smm-big__n" }, big), " ", unit === "dB" ? el("span", { class: "smm-asis" }, unit) : unit),
       r.detail ? el("p", { class: "rk-lead" }, r.detail) : null, r.trace || null,
-      el("div", { class: "smm-row" }, share, el("button", { type: "button", class: "rk-go rk-go--line", id: "again", onclick: () => begin(false) }, "again"), r.play ? el("button", { type: "button", class: "rk-go rk-go--line", id: "hear", onclick: r.play[1] }, r.play[0]) : null),
+      el("div", { class: "smm-row" }, next ? el("a", { class: "rk-go", id: "next", href: next + ".html" }, "next: " + next) : null, share, el("button", { type: "button", class: "rk-go rk-go--line", id: "again", onclick: () => begin(false) }, "again"), r.play ? el("button", { type: "button", class: "rk-go rk-go--line", id: "hear", onclick: r.play[1] }, r.play[0]) : null),
       said,
-      next ? el("a", { class: "rk-link", href: next + ".html" }, "next: " + next) : el("a", { class: "rk-link", href: "./" }, "that's all of today's")),
+      next ? null : el("a", { class: "rk-link", href: "./" }, "that's all of today's")),
       sign("Best: " + scoreText(id, s.best)));
   };
   addEventListener("keyup", (e) => { if (m.onkeyup) m.onkeyup(e); });
-  addEventListener("keydown", (e) => { if (m.onkey && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) m.onkey(e); });
+  addEventListener("keydown", (e) => { if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return; if (m.onkey) m.onkey(e);
+    // Enter presses the filled button, wherever you are.
+    if (e.key === "Enter" && !e.defaultPrevented && !/^(BUTTON|A)$/.test(e.target.tagName)) { const b = root.querySelector(".rk-go:not(.rk-go--line):not(:disabled):not([aria-disabled=true])"); if (b) { e.preventDefault(); b.click(); } } });
+  // Leave the page and the game stops where it is. Some phones only start sound again from a tap, so ask for one, and don't let it count as playing.
+  const hold = el("button", { type: "button", class: "smm-hold" }, "tap to carry on"), check = () => setTimeout(() => { const on = root.classList.contains("smm--play") && document.visibilityState === "visible" && rk.context.state !== "running"; if (on) root.append(hold); else hold.remove(); }, rk.context.state === "running" ? 0 : 400);
+  rk.context.addEventListener("statechange", check); document.addEventListener("visibilitychange", check);
   if (location.hash === "#test") window.smm = m;
   gate();
   return m;

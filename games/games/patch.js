@@ -1,5 +1,5 @@
 // patch: their sound, and yours with the controls somewhere else. Match it by ear.
-import { machine, bead, doors, el, mean, fmt, pick } from "../shared/machine.js";
+import { machine, bead, doors, el, svg, mean, fmt, pick } from "../shared/machine.js";
 import { CLUB, GLASS, room, dress, pump, chord } from "../shared/sound.js";
 
 const hz = (v) => (v >= 1000 ? (v / 1000).toFixed(1) + " kHz" : Math.round(v) + " Hz"), sec = (v) => (v < 1 ? Math.round(v * 1000) + " ms" : v.toFixed(1) + " s"), pc = (v) => Math.round(v * 100) + "%";
@@ -15,7 +15,7 @@ const ROUNDS = [
 machine({
   id: "patch", load: [CLUB, GLASS], strips: 4,
   async start(m) {
-    const { rk, rnd, stage } = m, results = [], marks = []; let round = 0, spec, theirs, yours, beads, tags, clock, printed; const PAD = 0.3; room(rk, 118, { delay: { feedback: 0.36, tone: 2400 }, reverb: { size: 1, decay: 1.7 } });
+    const { rk, rnd, stage } = m, results = [], marks = [], report = []; let round = 0, spec, theirs, yours, beads, tags, clock, printed; const PAD = 0.3; room(rk, 118, { delay: { feedback: 0.36, tone: 2400 }, reverb: { size: 1, decay: 1.7 } });
     dress(rk, 2, CLUB, { level: 0.6, drive: 0.18, lift: 0.4, sends: { room: 0.07 } }); dress(rk, 3, GLASS, { level: PAD, chorus: 1, sends: { reverb: 0.4 } });
     const which = doors("which sound you hear", [["theirs", "theirs"], ["yours", "yours"]], (v) => { rk.strip(0).mute(v !== "theirs"); rk.strip(1).mute(v !== "yours"); }), box = el("div", { class: "patch" }); stage.append(which.el, box);
     const real = (c, t) => (c[4] ? c[2] * Math.pow(c[3] / c[2], t) : c[2] + (c[3] - c[2]) * t);                     // how far along the string -> the control's own value
@@ -34,14 +34,20 @@ machine({
         if (s === 0) chord(rk, 3, deep, [0, 7, 15], { velocity: 0.5, duration: 60 / spec.bpm * 3.9, when: t, wide: 0.8 });
         for (const [at, up, hard] of spec.notes) if (at === s) for (const strip of [0, 1]) rk.note({ strip, pitch: spec.base + drop + up, velocity: hard ? 1 : at % 4 === 0 ? 0.74 : 0.64, duration: 15 / spec.bpm * (hard && spec.body === ACID ? 1.25 : spec.len), when: t });
       } });
-      m.say(spec.name); m.actions([["print it", print]]);
+      m.say(spec.name); m.actions([["check it", print]]);
     }
     function print() {
-      if (printed) return; printed = true; const off = theirs.map((v, i) => Math.abs(v - yours[i]) * 100), score = mean(off); results.push(score); marks.push(off.map((v) => (v <= 10 ? "●" : "○")).join(""));
+      if (printed) return; printed = true; const off = theirs.map((v, i) => Math.abs(v - yours[i]) * 100), score = mean(off); results.push(score); spec.controls.forEach((c, i) => report.push([c[0], theirs[i], yours[i], i === 0 && round > 1])); marks.push(off.map((v) => (v <= 10 ? "●" : "○")).join(""));
       spec.controls.forEach((c, i) => { beads[i].lock(); beads[i].truth(theirs[i]); tags[i].textContent = "theirs " + c[5](real(c, theirs[i])) + ", yours " + c[5](real(c, yours[i])); });
       m.say(el("strong", {}, fmt(score) + "% off")); m.actions([[round < ROUNDS.length ? "next sound" : "finish", () => (round < ROUNDS.length ? next() : done())]]);
     }
-    function done() { clock.stop(); m.quiet(); m.finish({ value: mean(results), share: marks.join("\n") }); }
+    function done() {
+      clock.stop(); m.quiet();
+      // Every control you matched: a line where theirs was, a bead where you put yours.
+      const W = 340, H = 28, GAP = 18, g = svg("svg", { class: "smm-trace", role: "img", "aria-label": report.map(([n, a, b]) => n + " " + fmt(Math.abs(a - b) * 100) + "% off").join(", ") }), x = (v) => 92 + v * 240; let y = -H / 2;
+      for (const [name, a, b, first] of report) { y += H + (first ? GAP : 0); const t = svg("text", { x: 0, y: y + 4, class: "tx" }); t.textContent = name; g.append(t, svg("path", { d: "M84 " + y + "H" + W, class: "ln thin" }), svg("path", { d: "M" + x(a) + " " + (y - 10) + "v20", class: "ln" }), svg("circle", { cx: x(b), cy: y, r: 6, class: "spotfill" })); }
+      g.setAttribute("viewBox", "0 0 " + W + " " + (y + H / 2)); m.finish({ value: mean(results), trace: g, share: marks.join("\n") });
+    }
     m.onkey = (e) => { if (e.key === " " && !/BUTTON|A/.test(e.target.tagName)) { e.preventDefault(); which.flip(); } };
     m.test = { state: () => ({ round, printed, theirs, yours }), solve() { theirs.forEach((v, i) => beads[i].set(v)); } };
     next();

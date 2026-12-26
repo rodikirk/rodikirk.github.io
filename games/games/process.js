@@ -1,5 +1,5 @@
 // process: eight notes go round. Now and then one moves, and stays moved. The beads show where the notes were; your ears know better.
-import { machine, el, svg, pick, mean, fmt, clamp } from "../shared/machine.js";
+import { machine, el, svg, pick, mean, fmt, clamp, byKey } from "../shared/machine.js";
 import { MARIMBA, VIBES, HARP, BELL, FINGER, SKIN, room, dress } from "../shared/sound.js";
 
 const CHANGES = 8, LIMIT = 6, SCALE = [0, 2, 3, 5, 7, 9, 10], LOW = -3, HIGH = 9;
@@ -16,7 +16,7 @@ machine({
     dress(rk, 2, FINGER, { level: 0.55, lp: 2100, lift: 1, sends: { room: 0.2, reverb: 0.06 } }); dress(rk, 3, SKIN, { level: 0.42, sends: { room: 0.2, reverb: 0.08 } });
     dress(rk, 4, HARP, { level: 0.6, pan: -0.42, lp: 5900, sends: { reverb: 0.36, delay: 0.1 } }); dress(rk, 5, BELL, { level: 0.5, pan: 0.5, lp: 5900, sends: { reverb: 0.45, delay: 0.12 } });
     const touch = (s) => 0.56 + (s === 0 ? 0.13 : s % 2 ? 0 : 0.06) + m.human() * 0.07, late = () => m.human() * 0.008;
-    const cols = notes.map((_, i) => el("button", { type: "button", class: "process-col", "aria-label": "note " + (i + 1), onclick: () => tap(i) }, el("i", { class: "process-was" }), el("i", { class: "process-bead" })));
+    const cols = notes.map((_, i) => el("button", { type: "button", class: "process-col", "aria-label": "note " + (i + 1), onpointerdown: () => tap(i), onclick: (e) => { if (byKey(e)) tap(i); } }, el("i", { class: "process-was" }), el("i", { class: "process-bead" })));
     const place = (d) => 1 - (d - LOW) / (HIGH - LOW), draw = () => cols.forEach((c, i) => c.style.setProperty("--at", place(seen[i]))); stage.append(el("div", { class: "process" }, ...cols)); draw();
     // The moves shrink from a leap to a step. A changed note always ends up somewhere it wasn't.
     function change() {

@@ -1,5 +1,5 @@
 // null: copy their beat by ear, then null-test it: theirs minus yours. What you hear is what's wrong. Silence is the win.
-import { machine, doors, el, steps, pick, shuffled, fmt } from "../shared/machine.js";
+import { machine, doors, el, steps, svg, pick, shuffled, fmt, byKey } from "../shared/machine.js";
 import { CLUB, BOX, SKIN, ORGAN, BELL, HARP, GLASS, DUSTY, DUB, NYLON, MARIMBA, KEYS, FINGER, REESE, own, room, dress, chord } from "../shared/sound.js";
 
 const NULLS = 3, X = (t) => [...t.replace(/[| ]/g, "")].map((c) => c !== ".");
@@ -35,7 +35,7 @@ machine({
     const spare = shuffled(rnd, [1, 3, 5, 7, 9, 11, 13, 15].filter((i) => !theirs.h[i] && !theirs.s[i])), moved = Math.min(spare.length, 1 + (rnd() < 0.5 ? 1 : 0)); for (let i = 0; i < moved; i++) theirs.h[spare[i]] = true;
     const vel = (l, s) => (l === "k" ? 0.86 : l === "s" ? 0.8 : s % 4 === 0 ? 0.78 : 0.66), pitch = { k: 36, s: p.sn, h: p.hn };
     const root = 31 + Math.floor(rnd() * 6), bass = theirs.k.map((on, i) => on && i % 8 !== 4);
-    let used = 0, mode = "theirs", solo = null, want = false, over = false, left = 0;
+    let used = 0, mode = "theirs", solo = null, want = false, over = false, left = 0; const lefts = [];
     room(rk, p.bpm, { delay: { feedback: 0.4, tone: 2200 }, reverb: { size: 1, decay: p.kit === "g-skin" ? 1.2 : 2 }, room: { size: 0.8, decay: 0.55 } });
     // The plate and the echo are shut while the null plays: what is left of the last bar would sound like something left over.
     // All three drum strips are dressed exactly alike, or the null would not be a null.
@@ -48,12 +48,18 @@ machine({
     for (const [l, name] of LANES) {
       const alone = el("button", { type: "button", class: "null-lane rk-control", "aria-pressed": "false", "aria-label": name + " on its own", onclick: () => { solo = solo === l ? null : l; for (const b of grid.querySelectorAll(".null-lane")) b.setAttribute("aria-pressed", b === alone && solo === l); } }, name);
       grid.append(el("div", { class: "null-row" }, alone, steps(16, (i) => {
-        const b = el("button", { type: "button", class: "smm-step", "aria-pressed": "false", "aria-label": name + " step " + (i + 1), onclick: () => {
-          if (over || mode === "null") return; yours[l][i] = !yours[l][i]; b.setAttribute("aria-pressed", yours[l][i]);
-          if (yours[l][i] && mode === "theirs") rk.note({ strip: 0, pitch: pitch[l], velocity: vel(l, i) * 0.8 });
-        } }); cells[l].push(b); return b;
+        const b = el("button", { type: "button", class: "smm-step", "aria-pressed": "false", "aria-label": name + " step " + (i + 1), "data-at": l + i, onclick: (e) => { if (byKey(e)) put(l, i, !yours[l][i]); } }); cells[l].push(b); return b;
       })));
     }
+    function put(l, i, on) {
+      if (over || mode === "null" || yours[l][i] === on) return; yours[l][i] = on; cells[l][i].setAttribute("aria-pressed", on);
+      if (on && mode === "theirs") rk.note({ strip: 0, pitch: pitch[l], velocity: vel(l, i) * 0.8 });
+    }
+    // Press a step, or draw along a lane: the first step you touch says whether you are filling or clearing.
+    let brush = null; const at = (e) => { const c = document.elementFromPoint(e.clientX, e.clientY), w = c && c.dataset && c.dataset.at; return w ? [w[0], +w.slice(1)] : null; };
+    grid.addEventListener("pointerdown", (e) => { const c = at(e); if (!c) return; brush = { l: c[0], on: !yours[c[0]][c[1]] }; put(...c, brush.on); });
+    grid.addEventListener("pointermove", (e) => { if (!brush) return; const c = at(e); if (c && c[0] === brush.l) put(...c, brush.on); });
+    for (const ev of ["pointerup", "pointercancel", "pointerleave"]) grid.addEventListener(ev, () => { brush = null; });
     stage.append(which.el, grid);
     const wrong = () => LANES.reduce((n, [l]) => n + theirs[l].filter((v, i) => v !== yours[l][i]).length, 0);
     let nullFrom = -1;
@@ -74,13 +80,17 @@ machine({
     const buttons = (off) => m.actions([["null it · " + (NULLS - used) + " left", ask, { off }]]);
     function ask() { if (want || mode === "null" || over) return; used++; want = true; solo = null; for (const b of grid.querySelectorAll(".null-lane")) b.setAttribute("aria-pressed", "false"); which.lock(true); buttons(true); m.say(""); }
     function judged() {
+      lefts.push(left);
       if (left === 0) { over = true; m.say(el("strong", {}, "Silence."), " It's " + p.name + "."); m.actions([["finish", () => done(true)]]); rk.note({ strip: 0, pitch: p.kit === "fd-kit" ? 46 : 49, velocity: 0.8 }); return; }
       if (used >= NULLS) { over = true; for (const [l] of LANES) cells[l].forEach((b, i) => { if (theirs[l][i] !== yours[l][i]) b.classList.add(theirs[l][i] ? "is-found" : "is-wrong"); }); which.lock(false); which.set("theirs"); m.say("It's " + p.name + "."); m.actions([["finish", () => done(false)]]); return; }
       which.lock(false); which.set("yours"); buttons(false); m.say("Not yet.");
     }
     function done(won) {
       clock.stop(); m.quiet();
-      m.finish({ value: won ? used : NULLS + left, text: won ? String(used) : String(left), unit: won ? (used === 1 ? "null to silence" : "nulls to silence") : left === 1 ? "hit left over" : "hits left over", detail: p.name + ", " + p.bpm + " bpm" });
+      // Their beat. What you missed is in the spot colour, what you added is hollow.
+      const W = 340, X0 = 48, C = (W - X0) / 16, H = 24, g = svg("svg", { viewBox: "0 0 " + W + " " + H * 3, class: "smm-trace", role: "img", "aria-label": won ? "Their beat, all of it found" : "Their beat, with what was missed and what was added" });
+      LANES.forEach(([l, name], r) => { const t = svg("text", { x: 0, y: H * r + 16, class: "tx" }); t.textContent = name; g.append(t); for (let i = 0; i < 16; i++) { const a = theirs[l][i], b = yours[l][i], x = X0 + C * i, y = H * r; g.append(a || b ? svg("rect", { x: x + 1.5, y: y + 3, width: C - 3, height: H - 6, rx: 2, class: a && b ? "inkfill" : a ? "spotfill" : "hollow" }) : svg("path", { d: "M" + (x + C / 2 - 2) + " " + (y + H / 2) + "h4", class: "ln thin" })); } });
+      m.finish({ trace: g, share: lefts.join(" → ") + " left", value: won ? used : NULLS + left, text: won ? String(used) : String(left), unit: won ? (used === 1 ? "null to silence" : "nulls to silence") : left === 1 ? "hit left over" : "hits left over", detail: p.name + ", " + p.bpm + " bpm" });
     }
     m.onkey = (e) => { if (e.key === " " && !/BUTTON|A/.test(e.target.tagName)) { e.preventDefault(); if (mode !== "null" && !which.el.firstChild.disabled) which.flip(); } };
     m.test = { state: () => ({ used, mode, left, over, wrong: wrong(), name: p.name }), solve() { for (const [l] of LANES) theirs[l].forEach((v, i) => { if (v !== yours[l][i]) cells[l][i].click(); }); }, theirs };

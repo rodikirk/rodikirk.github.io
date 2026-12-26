@@ -54,7 +54,7 @@ machine({
         for (const [at, ups] of beat.keys) if (at === s) chord(rk, 3, 57, ups, { velocity: at ? 0.5 : 0.6, duration: 60 / beat.bpm * (at ? 1.3 : 2.2), when: t, roll: 0.004 });
       } });
       m.say(round === 1 ? "The hats are the grid." : "");
-      m.actions([["print it", print]]);
+      m.actions([["check it", print]]);
     }
     function print() {
       if (printed) return; printed = true;

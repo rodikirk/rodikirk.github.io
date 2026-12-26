@@ -32,15 +32,16 @@ machine({
         const shift = moves ? moves[(Math.floor(s / 8)) % 4] : 0;
         if (q % 4 === 2 || (printed && q === 15)) rk.note({ strip: 1, pitch: root - 12 + shift, velocity: q === 10 ? 0.62 : 0.76, duration: 0.12, when: t });
         if (hits.includes(q)) strike(rk, second && !printed ? 3 : 2, root + shift, [0, ...(second && !printed ? notes.slice().sort((a, b) => a - b) : chord.up)], { velocity: q === hits[0] ? 0.76 : 0.66, duration: round === 1 ? 0.24 : 0.13, when: t, roll: 0.002, wide: 0.6 });
-        if (q === 0) m.at(t, () => { turn.textContent = printed ? chord.name : second ? "yours" : "theirs"; box.classList.toggle("is-yours", second && !printed); });
+        if (hits.includes(q) && (second || printed)) m.at(t, () => { box.classList.add("is-hit"); setTimeout(() => box.classList.remove("is-hit"), 110); });   // the beads are yours: they move when your chord sounds
+        if (q === 0) m.at(t, () => { turn.textContent = printed ? chord.name : second ? "yours" : "theirs"; });
       } });
-      m.say(""); m.actions([["print it", print]]);
+      m.say(""); m.actions([["check it", print]]);
     }
     function print() {
       if (printed) return; printed = true; rk.strip(2).sends({ delay: 0.32, reverb: 0.26 }); moves = pick(rnd, [[0, 3, 5, -2], [0, -2, 3, 5], [0, 5, 3, -4]]);
       const mine = notes.slice().sort((a, b) => a - b), off = mine.reduce((a, v, i) => a + Math.abs(v - chord.up[i]), 0); results.push(off); report.push({ chord, mine });
       const rank = notes.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0]); rank.forEach(([, i], k) => { beads[i].lock(); beads[i].truth(chord.up[k]); });
-      m.say(el("strong", {}, off === 0 ? "Got it." : off + " out."), " " + chord.name); m.actions([[round < 3 ? "next chord" : "finish", () => (round < 3 ? next() : done())]]);
+      m.say(el("strong", {}, off === 0 ? "Got it." : off + " out.")); m.actions([[round < 3 ? "next chord" : "finish", () => (round < 3 ? next() : done())]]);
     }
     function done() {
       clock.stop(); m.quiet(); const W = 340, H = 130, g = svg("svg", { viewBox: "0 0 " + W + " " + H, class: "smm-trace", role: "img", "aria-label": "Your notes against theirs for each chord" }), y = (v) => 104 - v * 4.7;

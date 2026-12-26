@@ -16,7 +16,7 @@ machine({
     const pads = NAMES.map((n, i) => el("button", { type: "button", class: "chop-pad", "data-i": i, "aria-label": "slice " + (i + 1) }, el("span", { class: "rk-readout__value" }, String(i + 1))));
     // The slice as it looks on a sampler's screen: 40 bars, each as tall as the loudest moment in it.
     const wave = (o) => { const N = 40, w = o.length / N, tall = Array.from({ length: N }, (_, k) => { let p = 0; for (let j = Math.floor(k * w); j < (k + 1) * w; j++) p = Math.max(p, Math.abs(o[j])); return p; }), top = Math.max(...tall); return svg("svg", { viewBox: "0 0 160 60", preserveAspectRatio: "none", class: "chop-wave", "aria-hidden": "true" }, svg("path", { d: tall.map((p, k) => { const h = Math.max(1, p / top * 28); return "M" + (k * 4 + 2) + " " + (30 - h).toFixed(1) + "V" + (30 + h).toFixed(1); }).join("") })); };
-    const turn = el("p", { class: "rk-readout__value chop-turn" }); stage.append(turn, el("div", { class: "chop-pads" }, ...pads));
+    const turn = el("p", { class: "rk-readout__value chop-turn" }), line = el("rk-string", { quiet: true, value: 0, label: "how far through the bar" }); let lineAt = 0; stage.append(turn, line, el("div", { class: "chop-pads" }, ...pads));
     m.say(""); m.count.textContent = "0 bars";
     const wav = await (await fetch(new URL("../sounds/amen.wav", import.meta.url))).arrayBuffer(), pcm = new Int16Array(wav, 44), tag = "chop" + Date.now(), samples = []; let from = 0;
     for (const [i, n] of SLICES.entries()) {
@@ -51,6 +51,7 @@ machine({
     };
     const clock = m.clock({ bpm: BPM, start: m.now() + 0.2, on: (s, t, bar) => {
       if (over) return;
+      if (s === 0) m.at(t, () => { lineAt = t; });
       if (bar === 0) { if (s % 4 === 0) { rk.note({ strip: 2, pitch: 42, velocity: 0.9, when: t }); m.at(t, () => { turn.textContent = String(4 - s / 4); }); } return; }
       const calling = bar % 2 === 1;
       bed(s, t, calling ? 0 : 1);
@@ -64,6 +65,8 @@ machine({
         if (s === 15) m.at(t + STEP * 0.9, () => judge(call, barAt, true));
       }
     } });
+    // The bead crosses once a bar. When it gets to the end, the turn changes hands.
+    m.onframe = (t) => { if (!over && lineAt) line.setAttribute("value", clamp((t - lineAt) / (STEP * 16), 0, 1)); };
     // Taps are judged against what the player was hearing, less their own steady lead or lag (Bluetooth adds plenty).
     const window_ = () => (streak < 1 ? 0.2 : 0.13);
     function judge(c, from, end) {
@@ -71,13 +74,13 @@ machine({
       for (let k = 0; k < taps.length; k++) {
         if (!c[k]) return stop("One too many.");
         const d = taps[k].t - (from + c[k][0] * STEP);
-        if (taps[k].i !== c[k][1]) return stop("Hit " + (k + 1) + " was pad " + (c[k][1] + 1) + ", not " + (taps[k].i + 1) + ".");
+        if (taps[k].i !== c[k][1]) { const p = pads[c[k][1]]; p.classList.add("is-want"); setTimeout(() => p.classList.remove("is-want"), 900); } if (taps[k].i !== c[k][1]) return stop("Hit " + (k + 1) + " was pad " + (c[k][1] + 1) + ", not " + (taps[k].i + 1) + ".");
         if (Math.abs(d - bias) > window_()) return stop(Math.round(Math.abs(d - bias) * 1000) + " ms " + (d < bias ? "early." : "late."));
       }
       if (!end) return;
       if (taps.length < c.length) return stop((c.length - taps.length) + " short.");
       open = false; taps.forEach((t, k) => offs.push(t.t - (from + c[k][0] * STEP))); const o = offs.slice(-12).sort((a, b) => a - b); bias = clamp(o[Math.floor(o.length / 2)], -0.1, 0.25);
-      kept.push(c); streak++; m.count.textContent = streak + (streak === 1 ? " bar" : " bars");
+      kept.push(c); streak++; line.pluck(0.5, 1); m.count.textContent = streak + (streak === 1 ? " bar" : " bars");
     }
     function hit(i, e) { if (over) return; slice(i); lit(i); if (!open) return; taps.push({ i, t: m.tapTime(e) }); judge(call, barAt, false); }
     for (const p of pads) p.addEventListener("pointerdown", (e) => { e.preventDefault(); hit(+p.dataset.i, e); });

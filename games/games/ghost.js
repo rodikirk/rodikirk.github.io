@@ -1,5 +1,5 @@
 // ghost: a ghost note fades up inside the beat. Tap the step it's on as soon as you know. Each one you find stays in the groove.
-import { machine, el, steps, svg, shuffled, mean, clamp, db, fmt } from "../shared/machine.js";
+import { machine, el, steps, svg, shuffled, mean, clamp, db, fmt, byKey } from "../shared/machine.js";
 import { DUSTY, FINGER, room, dress, chord } from "../shared/sound.js";
 
 const GHOSTS = 5, START = -42, RISE = 2, TOP = -8, WRONG = 4;
@@ -16,7 +16,7 @@ machine({
     dress(rk, 3, FINGER, { level: 0.68, lp: 1600, drive: 0.15, lift: 1, sends: { room: 0.06 } }); dress(rk, 4, DUSTY, { level: 0.65, pan: -0.15, lp: 3600, chorus: 1, drive: 0.2, sends: { room: 0.12, reverb: 0.18, delay: 0.1 } });
     const keys = [[3, 7, 10, 14], [5, 8, 12, 15], [2, 5, 10, 12], [3, 7, 10, 17]];
     const num = el("span", { class: "rk-readout__value" }), rise = el("rk-string", { quiet: true, value: 0, label: "how loud the ghost note is" });
-    const cells = [], grid = steps(16, (i) => { const b = el("button", { type: "button", class: "smm-step", "aria-label": "step " + (i + 1), onclick: () => guess(i) }); cells.push(b); return b; });
+    const cells = [], grid = steps(16, (i) => { const b = el("button", { type: "button", class: "smm-step", "aria-label": "step " + (i + 1), onpointerdown: () => guess(i), onclick: (e) => { if (byKey(e)) guess(i); } }); cells.push(b); return b; }); grid.classList.add("ghost-steps");
     stage.append(el("div", { class: "rk-readout" }, el("span", { class: "rk-readout__label rk-label" }, "ghost note"), el("span", {}, num, el("span", { class: "rk-readout__unit smm-asis" }, "dB"))), rise, grid);
     const show = () => { num.textContent = fmt(level); rise.setAttribute("value", (level - START) / (TOP - START)); };
     function next() { n++; m.round(n, GHOSTS); level = START; on = true; since = -1; for (const c of cells) c.classList.remove("is-wrong"); show(); m.say(n === 1 ? "It's already in there." : "Next one."); }
@@ -34,7 +34,7 @@ machine({
       m.at(at, () => cells.forEach((c, i) => c.classList.toggle("is-now", i === s)));
     } });
     function guess(i) {
-      if (!on || found.includes(i)) return;
+      if (!on || found.includes(i) || cells[i].classList.contains("is-wrong")) return;
       if (i === spots[n - 1]) { results.push(level); m.say(el("strong", {}, "Found.")); settle(); }
       else { cells[i].classList.add("is-wrong"); level = Math.min(TOP, level + WRONG); rk.strip(1).gain(db(level)); show(); m.say("No. +" + WRONG + " dB."); }
     }
