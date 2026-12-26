@@ -22,13 +22,13 @@ main { margin: 0; padding: 0; --side: var(--rk-space-7); }
 .art .ln, .art .edge { fill: none; stroke: var(--rk-ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .art .ln.on { stroke-width: 3.5; } .art .edge { stroke: var(--rk-line); stroke-width: 1.5; }
 .art .dot { fill: var(--rk-faint); } .art .dot.on { fill: var(--rk-ink); } .art .bead { fill: var(--rk-spot); } .art .hole { fill: var(--rk-ground); }
 .art .ring, .art .part { fill: var(--rk-ground); stroke: var(--rk-ink); stroke-width: 2; } .art .part.rest { stroke: var(--rk-faint); } .art .part.black { fill: var(--rk-ink); pointer-events: none; } .art .part.lit { fill: var(--rk-spot); }
-.art .note { fill: var(--rk-ground); stroke: var(--rk-ink); stroke-width: 2; } .art .note.got { fill: var(--rk-ink); }
-.art .say { fill: var(--rk-dim); font: 400 15px var(--rk-font-text); } .art .say.loud { fill: var(--rk-ink); font-weight: 600; } .art .hit { fill: transparent; }
+.art .note { fill: var(--rk-ground); stroke: var(--rk-ink); stroke-width: 2; } .art .note.got { fill: var(--rk-ink); } .art .note.miss { stroke: var(--rk-faint); }
+.art .say { fill: var(--rk-dim); font: 400 var(--say, 15px) var(--rk-font-text); } .art .say.loud { fill: var(--rk-ink); font-weight: 600; } .art .hit { fill: transparent; }
 /* The last screen leaves room for the foot, so its top is not pushed under the doors. */
 main > section:last-of-type > .one:last-child { min-height: calc(100svh - var(--rk-hit) - var(--rk-space-5)); padding-bottom: var(--rk-space-5); }
 footer { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--rk-space-5); padding: 0 var(--rk-space-6) var(--rk-space-5) var(--side); scroll-snap-align: end; }
 footer p { margin: 0 0 0 auto; } footer .rk-lead { margin: 0; } footer .rk-lead a { display: inline-flex; align-items: center; min-height: var(--rk-hit); }
 @media (max-width: 800px) { main { --side: var(--rk-space-4); } .rk-doors.jump { justify-content: space-between; gap: 0 var(--rk-space-2); padding-right: var(--rk-space-4); } footer { padding-right: var(--rk-space-4); }
   .one { grid-template-columns: minmax(0, 1fr); gap: var(--rk-space-4); align-content: space-between; padding: calc(var(--bar, 0px) + var(--rk-hit) + var(--rk-space-3)) var(--rk-space-4) var(--rk-space-6); }
-  .pic { order: -1; align-self: start; } .pic > img { max-height: 42svh; object-position: left top; } .art, .sketches { width: min(100%, 42svh); } .sketches { margin: 0; width: min(100%, 48svh); gap: var(--rk-space-2); } .one p.rk-lead { font-size: var(--rk-body-size); } }
+  .pic { order: -1; align-self: start; } .pic > img { max-height: 42svh; object-position: left top; } .art, .sketches { width: min(100%, 42svh); } .sketches { margin: 0; width: min(100%, 36svh); gap: var(--rk-space-2); } .one p.rk-lead { font-size: var(--rk-body-size); } }
 @media (max-width: 720px) { .rk-doors.jump { left: 0; } }

@@ -19,6 +19,8 @@
       new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen && !id) { last = performance.now(); id = requestAnimationFrame(go); } }).observe(svg);
       if (still) ["pointerdown", "pointermove", "pointerup"].forEach((n) => svg.addEventListener(n, () => f(t)));
       f(0); };
+    // The words in a drawing never come out under 12 px, however small it is drawn.
+    new ResizeObserver(([e]) => { if (e.contentRect.width) svg.style.setProperty("--say", Math.max(15, 4900 / e.contentRect.width) + "px"); }).observe(svg);
     ART[kind]({ svg, mk, say, at, loop });
   };
 
@@ -38,18 +40,20 @@
       parts.keys.forEach((n) => { if (n.lane === -2) n.classList.add("black"); });
       Object.keys(bodies).forEach((name, i) => { const t = tabs[name] = say(110 + i * 90, 384, name, "middle"); const hit = mk("rect", { x: 66 + i * 90, y: 354, width: 88, height: 46, class: "hit", role: "button", tabindex: 0, "aria-label": name });
         const go = () => { on = name; dress(); }; hit.addEventListener("click", go); hit.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }); });
-      let now = 0, mine = -9, hits = new Map(), lit = [-9, -9, -9, -9], said = -9, pool = [];
-      const dress = () => { hits.clear(); for (const n in bodies) { bodies[n].style.display = n === on ? "" : "none"; tabs[n].classList.toggle("loud", n === on); } };
+      let now = 0, mine = -9, since = 0, hits = new Map(), lit = [-9, -9, -9, -9], said = -9, pool = [];
+      const dress = () => { hits.clear(); mine = -9; for (const n in bodies) { bodies[n].style.display = n === on ? "" : "none"; tabs[n].classList.toggle("loud", n === on); } };
       dress();
       const near = (span) => { const out = [], from = Math.floor((now - 2) / LAP); for (let lap = Math.max(0, from); lap <= Math.floor((now + 5) / LAP); lap++) TUNES[on].forEach(([s, l]) => { const t = lap * LAP + s * STEP + 1; if (t > now - span[0] && t < now + span[1]) out.push({ t, l, key: t.toFixed(2) + l }); }); return out; };
-      const strike = (lane, by) => { lit[lane] = now; if (!by) return; mine = now;
+      const strike = (lane, by) => { lit[lane] = now; if (!by) return; if (now - mine > 5) since = now; mine = now;
         const n = near([.3, .3]).filter((n) => n.l === lane && !hits.has(n.key)).sort((a, b) => Math.abs(a.t - now) - Math.abs(b.t - now))[0]; if (!n) return;
         const d = now - n.t; hits.set(n.key, 1); word.textContent = Math.abs(d) < .09 ? "on time" : d < 0 ? "early" : "late"; said = now; };
       svg.addEventListener("pointerdown", (e) => { const p = parts[on].find((p) => p === e.target); if (p) { const lanes = [0, 1, 2, 3]; if (p.lane >= 0) strike(p.lane, true); else { const c = p.getBBox(), best = parts[on].filter((q) => lanes.includes(q.lane)).sort((a, b) => Math.abs(a.getBBox().x - c.x) - Math.abs(b.getBBox().x - c.x))[0]; strike(best.lane, true); } } });
       loop((t) => { now = t; const show = near([1.4, 3.6]);
         if (now - mine > 5) show.forEach((n) => { if (n.t <= now && !hits.has(n.key)) { hits.set(n.key, 1); if (now - n.t < .2) strike(n.l); } });
+        // Someone is playing: a note that has gone by without them is a miss. It waits its turn behind what their last tap was.
+        else show.forEach((n) => { if (n.t > since && now - n.t > .3 && !hits.has(n.key)) { hits.set(n.key, 2); if (now - said > .35) { word.textContent = "missed"; said = now; } } });
         while (pool.length < show.length) pool.push(mk("rect", { width: 16, height: 16, rx: 2 }, notes));
-        pool.forEach((r, i) => { const n = show[i], x = n ? LINE + (n.t - now) * SPEED : -99; r.style.display = n && x > 22 && x < 378 ? "" : "none"; if (n) { r.setAttribute("x", x - 8); r.setAttribute("y", LANES[n.l] - 8); r.setAttribute("class", hits.has(n.key) ? "note got" : "note"); } });
+        pool.forEach((r, i) => { const n = show[i], x = n ? LINE + (n.t - now) * SPEED : -99; r.style.display = n && x > 22 && x < 378 ? "" : "none"; if (n) { r.setAttribute("x", x - 8); r.setAttribute("y", LANES[n.l] - 8); r.setAttribute("class", ["note", "note got", "note miss"][hits.get(n.key) || 0]); } });
         parts[on].forEach((p) => p.classList.toggle("lit", p.lane >= 0 && now - lit[p.lane] < .16)); if (now - said > .7) word.textContent = ""; });
     },
 
@@ -71,6 +75,8 @@
       const move = (e) => { const [x, y] = at(e); along = Math.min(.92, Math.max(.08, (x - 49 + 351 - y) / 604)); want = Math.min(130, Math.max(-130, (400 - x - y) / 1.414)); };
       svg.addEventListener("pointerdown", (e) => { held = true; svg.setPointerCapture(e.pointerId); move(e); }); svg.addEventListener("pointermove", (e) => { if (held) move(e); });
       ["pointerup", "pointercancel"].forEach((n) => svg.addEventListener(n, () => { held = false; want = 0; }));
+      // A finger that lands on the bead moves the bead, whichever way it goes. Anywhere else, up and down still scrolls the page.
+      svg.addEventListener("touchstart", (e) => { const [x, y] = at(e.touches[0]); if (Math.hypot(x - bead.getAttribute("cx"), y - bead.getAttribute("cy")) < 48) e.preventDefault(); }, { passive: false });
       loop((t) => { off += (want - off) * (still ? 1 : .12); if (!held) along += (.55 + .3 * Math.sin(t * .35) - along) * .03;
         const hard = Math.max(0, off - 48) / 82, easy = Math.max(0, -off - 48) / 82, pts = [];
         const point = (u, shake) => { const close = Math.exp(-(((u - along) / .22) ** 2)), d = Math.sin(u * 19 - t * 1.2) * 20 * (1 - hard) * (1 - easy) * Math.sin(Math.PI * u) + (off + shake * hard * 17) * close, s = 49 + u * 302; return [s - d * .707, 400 - s - d * .707]; };
