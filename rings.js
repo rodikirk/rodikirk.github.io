@@ -11,6 +11,9 @@
 // Hands: flick to start a ring or push it up to a faster rate. Hold a ring to slow it like a hand on a
 // tape reel: its sound drops in pitch, and when let go it locks to the nearest slower rate (or stops).
 // Tap a ball to stop it. Swipe across the rings to strum. Every finger is its own hand, so two rings can be played at once.
+// A ring at rest sounds as the finger lands, not as it lifts. A faster stroke is louder and brighter; nearer the letters is brighter too.
+// Tap the empty middle, or press space, to set them all turning, or stop them all and start them again as they were.
+// On a keyboard, press a letter that is on a ring to pluck it.
 // Same family as strings: thin cream strings that wobble, Besley letters, plucked notes.
 
 const TAU = Math.PI * 2, N = 120;      // segments per ring
@@ -126,7 +129,7 @@ function setup() {
     tune(s.scale); engaged = true; wake();
     recite(spelled(rings.flatMap((g) => [[g, 0], [g, 1]])));
   } });
-  tune(picker.scale.scale);
+  tune(picker.scale.scale); sound();   // the string is loaded and the room is set before the first touch
   field();
   layout(true);
   // An iPhone can change the size of the page without saying so, as when it opens while another page's keyboard is going down.
@@ -212,11 +215,21 @@ function bump(g, ang, amp) {
 // A letter was played: it swells, its ring ripples, and the creature shakes the limb for that note.
 function show(g, side) { g.flash[side] = 1; bump(g, side ? 0 : PI, 2); answer(g, side ? 0 : PI); }
 function answer(g, ang) { picker.answer(g.notes[Math.cos(ang) < 0 ? 0 : 1] - D2, C().y + g.r * Math.sin(ang)); }
-function ringPluck(g, ang, vel, when, tune = 0) {
+// `touch`: played by a finger, so it is heard where the finger is, and round or bright by where and how hard. A letter that a ball
+// passes always sounds the same.
+function ringPluck(g, ang, vel, when, tune = 0, touch = false) {
   const rk = sound(); if (!rk) return;
-  const side = Math.cos(ang) < 0 ? 0 : 1; // left half plays the left note
-  rk.note({ strip: strip(g.i), instrument: rings.length > 4 && oneString ? "nylon-one" : "nylon", pitch: g.notes[side], velocity: Math.sqrt(constrain(vel, 0, 1)), tune, pan: side ? 0.35 : -0.35, when });
+  const across = Math.cos(ang), side = across < 0 ? 0 : 1; // left half plays the left note
+  sympathy(g, g.notes[side]);
+  rk.note({ strip: strip(g.i), instrument: rings.length > 4 && oneString ? "nylon-one" : "nylon", pitch: g.notes[side], velocity: Math.sqrt(constrain(vel, 0, 1)), tune, pan: touch ? 0.4 * across : side ? 0.35 : -0.35, bright: touch ? 0.28 + 0.2 * Math.abs(across) + 0.3 * Math.max(0, vel - 0.4) : undefined, when });
 }
+// Strings in one room answer each other: a ring that has the same note, its octave or its fifth trembles too, at that letter.
+function sympathy(g, note) {
+  if (calm) return;
+  for (const o of rings) if (o !== g && !o.hand) o.notes.forEach((n, side) => { const d = Math.abs(n - note) % 12; if (d === 0 || d === 7 || d === 5) bump(o, side ? 0 : PI, d ? 0.35 : 0.7); });
+}
+// How hard a stroke was, from the finger's speed (pixels a millisecond).
+const force = (speed) => 0.36 + 0.5 * Math.min(1, speed / 2.4);
 // --- rates and phases ---
 const lockSpeed = (P) => PI / (P * PULSE);   // rad/s: one letter every P sixteenths
 // The rate nearest to a speed (rad/s), as an index into RATES.
@@ -252,6 +265,36 @@ function hint(audible) {
   g.shimmer = 1;
   if (audible) ringPluck(g, PI, 0.3);
 }
+// --- all of them at once ---
+// Stop them all, and start them again as they were. If none has turned yet, each takes a rate of its own, outer ones first and slowest.
+const OPENING = [16, 12, 8, 6, 5, 7, 4, 3];
+let kept = null, rousing = 0;
+function together() {
+  const starting = rousing; clearTimeout(rousing); rousing = 0; clearTimeout(climb); engaged = true; wake();
+  if (rings.some((g) => g.P)) {
+    if (!starting) kept = rings.map((g) => ({ P: g.P, dir: g.dir }));   // stopped before they had all started: keep what they were to be
+    for (const g of rings) { g.P = 0; g.omega *= 0.6; }
+    return;
+  }
+  const was = kept = kept && kept.length === rings.length && kept.some((k) => k.P) ? kept : rings.map((g) => ({ P: OPENING[g.i], dir: g.i % 2 ? -1 : 1 }));
+  let i = 0;
+  const next = () => {
+    while (i < rings.length && !(was[i] && was[i].P)) i++;
+    const g = rings[i]; if (!g) { rousing = 0; return; }
+    if (!g.P && !g.hand) spin(g, was[i].dir, RATES.indexOf(was[i].P), 0.45);
+    i++; rousing = setTimeout(next, 180);
+  };
+  next();
+}
+// From rest, or turned round: a ring winds up to speed. Its tape deck starts slow and the motor pulls it up to pitch,
+// in about a sixth of a second; from then on it is in tune, even if the ball is still finding its place (g.fresh).
+function spin(g, dir, index, vel, ang = g.theta) {
+  const rk = sound();
+  g.omega = dir * lockSpeed(RATES[index]) * 0.8; g.dir = dir; g.still = false;
+  if (rk && Audio.running) { const at = rk.now() + 0.01; rk.deck(strip(g.i)).scratch(0.7, at).start(0.12, at + 0.03); }
+  lockTo(g, index, now(), 6); g.fresh = true;
+  if (vel) ringPluck(g, ang, vel, rk ? rk.now() + 0.03 : undefined, 0, true);
+}
 
 // --- motion: free spin with friction, or locked to the bar ---
 function step(g, t, dt) {
@@ -280,7 +323,7 @@ function step(g, t, dt) {
     if (side ? g.right : g.left) show(g, side);   // a gap in the words is a rest
   }
   // audio: schedule the next letter crossing slightly ahead, so locked rhythms are sample-tight
-  if (Audio.ctx && abs(g.omega) > 0.05) {
+  if (Audio.ctx && engaged && abs(g.omega) > 0.05) {   // before the first touch a ring only shows how it moves
     const nn = g.omega > 0 ? Math.floor(g.theta / PI) + 1 : Math.ceil(g.theta / PI) - 1;
     const wait = (nn * PI - g.theta) / g.omega;
     if (wait >= 0 && wait < LOOKAHEAD && nn !== g.lastN) {
@@ -369,8 +412,13 @@ window.addEventListener("pointerdown", (e) => {
   if (!best) for (const g of rings) { const d = Math.abs(p.rho - g.r); if (!g.hand && d < near) { near = d; best = g; } }
   if (best) hands.set(e.pointerId, (best.hand = { g: best, start: p, moved: false, onBall: ball, hist: [{ phi: p.phi, u: 0, t: now() }], u: 0, p, t0: now() }));
   else {
-    hands.set(e.pointerId, { prev: p });
-    if (first) setTimeout(() => hint(true), 40);
+    const inner = rings[rings.length - 1];
+    hands.set(e.pointerId, { prev: p, t: now(), start: p, middle: p.rho < inner.r - near });
+    if (first && !hands.get(e.pointerId).middle) setTimeout(() => hint(true), 40);
+  }
+  // A ring at rest answers as it is touched. (On a phone the very first touch can only sound as it lifts: release() sees to that.)
+  if (best && !ball && !best.P && Math.abs(best.omega) < 0.3 && Audio.running) {
+    const h = best.hand; h.sang = h.t0; ringPluck(best, p.phi, 0.5, undefined, 0, true); answer(best, p.phi); bump(best, p.phi, 2); played = true;
   }
 });
 
@@ -386,12 +434,13 @@ window.addEventListener("pointermove", (e) => {
     // Pulled straight off its ring, the string slips from the finger, which goes on as a strum. On a phone the rings are so
     // close that every swipe starts on one.
     if (!g.held && Math.abs(out) > Math.max(16, Math.min(30, gap * at.s * 0.75)) && Math.abs(out) > 1.5 * Math.abs(h.u) * g.r) {
-      g.hand = null; delete h.g; h.prev = { rho: g.r - Math.sign(out) * 0.01, phi: p.phi }; strumTo(h, p);
+      g.hand = null; delete h.g; h.t = t - 0.016; h.prev = { rho: g.r + (h.sang ? 1 : -1) * Math.sign(out) * 0.01, phi: p.phi }; strumTo(h, p);   // it has sounded already if it was at rest
     }
   } else strumTo(h, p);
 });
 function strumTo(h, p) {
-  for (const g of rings) if ((h.prev.rho - g.r) * (p.rho - g.r) < 0) { ringPluck(g, p.phi, 0.55); answer(g, p.phi); bump(g, p.phi, 4 * Math.sign(p.rho - h.prev.rho)); played = true; }
+  const t = now(), vel = force(Math.abs(p.rho - h.prev.rho) / Math.max(4, (t - h.t) * 1000)); h.t = t;
+  for (const g of rings) if ((h.prev.rho - g.r) * (p.rho - g.r) < 0) { ringPluck(g, p.phi, vel, undefined, 0, true); answer(g, p.phi); bump(g, p.phi, (2 + 4 * vel) * Math.sign(p.rho - h.prev.rho)); played = true; }
   h.prev = p;
 }
 
@@ -414,36 +463,49 @@ function release(e) {
     else if (e.type === "pointercancel") { /* the phone took the finger for something of its own */ }
     else if (!h.moved) {
       if (h.onBall && (g.P || g.omega)) { g.P = 0; g.omega *= 0.3; }   // tap the ball: let it coast to a stop
-      else { ringPluck(g, h.start.phi, 0.55); answer(g, h.start.phi); bump(g, h.start.phi, 3); }
+      else if (!h.sang) { ringPluck(g, h.start.phi, 0.55, undefined, 0, true); answer(g, h.start.phi); bump(g, h.start.phi, 3); }
       played = true;
     } else {
       const a = h.hist[0], b = h.hist[h.hist.length - 1], dt = Math.max(0.016, b.t - a.t);
       const w = now() - b.t > 0.1 ? 0 : (b.u - a.u) / dt; // the finger's angular speed, rad/s; none if it had come to rest
       if (Math.abs(w) > 0.8) {
         const dir = Math.sign(w), was = g.P ? RATES.indexOf(g.P) : -1, rk = sound();
-        let index = rateFor(Math.abs(w) * 0.75), tune = 0, start = false;
+        let index = rateFor(Math.abs(w) * 0.75); const vel = force(Math.abs(w) * g.r / 1000);
         if (was >= 0 && dir === g.dir) {
           // A flick along a turning ring pushes it up at least one rate. It overshoots, so its notes
           // are sharp at first and fall back to pitch as it settles, like a tape nudged ahead.
           index = Math.min(RATES.length - 1, Math.max(index, was + 1));
-          g.omega = dir * lockSpeed(RATES[index]) * 1.45; tune = 12 * Math.log2(1.45);
-        } else {
-          // From rest, or turned round: it winds up to speed. Its tape deck starts slow and the motor pulls it up to pitch,
-          // in about a sixth of a second; from then on it is in tune, even if the ball is still finding its place (g.fresh).
-          g.omega = dir * lockSpeed(RATES[index]) * 0.8; start = true;
-          if (rk && Audio.running) { const at = rk.now() + 0.01; rk.deck(strip(g.i)).scratch(0.7, at).start(0.12, at + 0.03); }
-        }
-        g.dir = dir; lockTo(g, index, now(), start ? 6 : 1.8); g.fresh = start;
-        ringPluck(g, h.p.phi, 0.6, rk ? rk.now() + 0.03 : undefined, tune);
-      } else ringPluck(g, h.p.phi, 0.6);
+          g.omega = dir * lockSpeed(RATES[index]) * 1.45;
+          lockTo(g, index, now(), 1.8); ringPluck(g, h.p.phi, vel, rk ? rk.now() + 0.03 : undefined, 12 * Math.log2(1.45), true);
+        } else spin(g, dir, index, h.sang && now() - h.sang < 0.25 ? 0 : vel, h.p.phi);   // still ringing from the touch: the motor bends that note
+      } else {
+        // Pulled and let go: the further it was pulled the harder it snaps back.
+        const pull = Math.abs(h.p.rho - g.r) / Math.min(26, gap * at.s * 0.8);
+        if (!h.sang || pull > 0.35) ringPluck(g, h.p.phi, 0.35 + 0.45 * Math.min(1, pull), undefined, 0, true);
+      }
       played = true;
     }
   }
+  else if (h.middle && e.type === "pointerup" && Math.hypot(e.clientX - h.start.x, e.clientY - h.start.y) < 12) { together(); played = true; }
   if (played && ++plays % COLOUR_EVERY === 0) nextTheme();
   played = false;
 }
 window.addEventListener("pointerup", release);
 window.addEventListener("pointercancel", release);
 document.addEventListener("rk-field", wake);
-document.addEventListener("visibilitychange", wake);
+// Back from another tab or app: the balls go straight to where the beat has got to.
+document.addEventListener("visibilitychange", () => {
+  wake(); if (document.hidden) return;
+  const t = last = now(); clockOff = null;
+  for (const g of rings) if (g.P && !g.held) { g.theta = g.dir * PI * ((t - T0) / PULSE - g.off) / g.P; g.omega = g.dir * lockSpeed(g.P); g.lastN = null; }
+});
+window.addEventListener("keydown", (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || picker.open || (e.target.closest && e.target.closest("a, button, input, dialog, .menu, .picker"))) return;
+  if (e.key === " ") { e.preventDefault(); together(); return; }
+  const key = e.key.toLowerCase(), hit = across().filter(([g, side]) => (side ? g.right : g.left) === key); if (!hit.length) return;
+  // A letter that is there twice is played in turn.
+  const [g, side] = hit[(typed[key] = (typed[key] ?? -1) + 1) % hit.length];
+  engaged = true; wake(); ringPluck(g, side ? 0 : PI, 0.55); show(g, side);
+});
+const typed = {};
 window.addEventListener("pageshow", wake);

@@ -164,7 +164,7 @@ window.addEventListener("pointermove", (e) => {
     }
     if (!held) crossings(prev.x, prev.y, q.x, q.y, dist(prev.x, prev.y, q.x, q.y));
     prev = q;
-  } else if (e.pointerType === "mouse" && Audio.ctx && !onChrome(e)) {
+  } else if (e.pointerType === "mouse" && Audio.running && !onChrome(e)) {
     // Desktop, once sound is on: moving across a string plucks it softly, like a harp. Not on the way to and from the loop button.
     if (!pedal.recording || pedal.byKey) crossings(ptr.x, ptr.y, q.x, q.y, 14, 0.4);
   }

@@ -49,6 +49,9 @@ Audio.onchange = () => soundSwitch.update();
   Audio.hat = (vel = 0.4, open = false, when) => hit(open ? 46 : 42, vel, when, 0, 0.2);
   Audio.tom = (freq, vel = 0.8, when) => hit(45, vel, when, 12 * Math.log2(freq / 110), Math.log2(freq / 156) * 0.6);
 }
+// Fetch and start the engine as the page opens, silently, so that the first touch has only to switch it on. A page sets its
+// options in its own script, which runs after this one, so this waits for them all.
+addEventListener("DOMContentLoaded", () => Audio.unlock());
 window.siteAudio = Audio;   // for bar.js, which also runs on pages without sound
 
 // Start audio from any gesture the browser accepts: mouse press, finger lift, key press.
@@ -58,16 +61,22 @@ try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } ca
 
 // Sound switch, in the bar: says the site makes sound, shows whether it's on, mutes.
 const soundSwitch = {
-  el: null,
+  el: null, pressed: 0, began: 0,
   mount(b) {
+    addEventListener("pointerdown", () => { this.pressed = performance.now(); }, true);
     b.addEventListener("change", () => {
+      // The press that lands on the switch may itself have started the sound, and moved the switch, before it is let go.
+      if (!b.checked && this.began > this.pressed) b.checked = true;
+      this.began = 0;
       if (!b.checked) Audio.setMuted(true);
       else { Audio.unlock(); Audio.setMuted(false); }
     });
     this.el = b; this.update();
   },
   update() {
-    if (this.el) this.el.checked = Audio.on;
+    if (!this.el) return;
+    if (Audio.on && !this.el.checked) this.began = performance.now();
+    this.el.checked = Audio.on;
   },
 };
 
