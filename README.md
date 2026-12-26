@@ -52,6 +52,12 @@ Each has a catalogue number, `rks 001` and up, given in the order they were star
 
 **rings** (rks 006) spells rodi kirk, or what you type: press "type", and up to 16 characters go straight onto up to eight rings. What is typed is not kept. A ring at rest sounds as you touch it, and a faster stroke is louder and brighter. Tap the empty middle, or press space, to start them all or stop them; a letter key plucks its ring. The rules are at the top of `rings.js`: half the words go left of the middle and half right (`halves`), and a space is a rest.
 
+**strings** (rks 001) is six strings. One sounds as the finger lands; anywhere between two brushes the nearer one. Pull and let go and it snaps, louder the further it was pulled; a faster strum is louder. A bead stays where each was last plucked, and space strums them from their beads, or stops them. The strings move in steps of 1/180 s whatever the screen's rate.
+
+**shapes** (rks 005) is thirty keys, each a character. They are on the page from the start, small and faint, and what you have just played stays in full colour. In the middle of one is loud and round, near its edge soft and bright. Draw across them for a run, hold one to roll it, hold two or more and they take turns (`roll`). Space sets what you last played going round as a loop, or `OPENING` if nothing has been played. The colour is changed by the mark in the bar; space used to do it.
+
+**The loop pedal** (strings and shapes): press to record, to close, then to add. The word beside it is stop while the loop runs, and clear once it is stopped. Space stops and starts it too.
+
 **Search engines and shared links:** `_build.py` writes each page's title, description, address, the card a shared link shows, and the same facts as data, plus `sitemap.xml` (home, what is in the menu, the portfolio) and `robots.txt`. The words come from `site.json`: `short` and `description` for a widget, `person` for the front page. The site's address is `SITE` in `_build.py`; it has the www, because the one without forwards there. Every widget needs a picture in `assets/share/<id>.png`, 1200 by 630, or the build stops. The name Rodi Kirk is the only one shown; his other names are in `person`, for search engines.
 
 **What a widget is:** `info` in `site.json`, a paragraph each, the first set larger. `_build.py` puts an i beside the name in the bar, on every page in the same place, and the sheet it opens; `bar.js` opens and closes it and keeps presses and keys from reaching the widget behind. Leave `info` out and there is no i.
