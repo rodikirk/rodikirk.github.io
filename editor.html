@@ -13,7 +13,8 @@
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-  /* Editor chrome only. Everything else is the real sub.css, so what you see is what ships. */
+  /* Editor chrome only. It shows the words as a list; the page itself puts one project to a screen. */
+  main { max-width: 46rem; padding: var(--rk-space-6) var(--rk-space-5); } .work { list-style: none; margin: 0; padding: 0; } html { scroll-snap-type: none; }
   body { padding-top: 52px; }
   .bar { position: fixed; top: 0; left: 0; right: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
     padding: 10px 16px; background: #e8b23a; color: #1a1916; font: 400 12px/1.3 var(--rk-font-text); }
@@ -65,16 +66,16 @@
 
 <script src="content.js?v=3"></script>
 <script>
-const KEY = "rk-subpages-edit-v2";
+const KEY = "rk-subpages-edit-v3";
 const ORIGINAL = JSON.parse(JSON.stringify(window.SITE_CONTENT));
 let data = load();
 let current = location.hash.slice(1) in data.pages ? location.hash.slice(1) : Object.keys(data.pages)[0];
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const BODY_SOFT_MAX = 220, ROLE_SOFT_MAX = 48;
+const BODY_SOFT_MAX = 320, ROLE_SOFT_MAX = 48;
 
 function load() {
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.pages) return s; } catch (e) {}
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.version === ORIGINAL.version) return s; } catch (e) {}
   return JSON.parse(JSON.stringify(ORIGINAL));
 }
 function save() { localStorage.setItem(KEY, JSON.stringify(data)); status(); }
@@ -124,22 +125,19 @@ function render() {
       <span class="name"><rk-name of="rodi kirk"></rk-name></span>
       <nav class="rk-doors" aria-label="sections">${names.map((s) => `<a data-page="${s}"${s === current ? ' aria-current="page"' : ""}>${s}</a>`).join("")}</nav></header>
     <h1 class="rk-display">${esc(current)}</h1>
-    ${ed(`${current}.lede`, "p", "lede rk-lead rk-dim", true)}
     <div class="desc"><span class="field-note">search description (meta, not shown on the page)</span>${ed(`${current}.description`, "div")}<span class="field-note" data-count="${current}.description"></span></div>
-    ${p.intro ? `<div class="intro">${ed(`${current}.intro.body`, "p", "", true)}${linksOf(`${current}.intro`, p.intro)}</div>` : ""}
-    <ul class="work">${p.items.map((it, i) => {
-      const b = `${current}.items.${i}`;
+    <ul class="work">${[p.intro && "intro", ...p.items.map((it, i) => `items.${i}`), p.sketches && "sketches"].filter(Boolean).map((k) => {
+      const b = `${current}.${k}`, it = get(data.pages, b);
       return `<li><rk-string></rk-string></li><li class="rk-item">
-        <div><img src="assets/thumbs/${esc(it.thumb)}" alt="${esc(it.alt)}" width="128" height="128">
-          <input class="alt${it.alt !== get(ORIGINAL.pages, b + ".alt") ? " changed" : ""}" data-path="${b}.alt" value="${esc(it.alt)}" placeholder="image description" title="image description (alt text)"></div>
+        <div>${it.pic ? `<img src="assets/portfolio/${esc(it.pic)}" alt="${esc(it.alt)}" width="128" height="128">
+          <input class="alt${it.alt !== get(ORIGINAL.pages, b + ".alt") ? " changed" : ""}" data-path="${b}.alt" value="${esc(it.alt)}" placeholder="image description" title="image description (alt text)">` : `<span class="field-note">${it.art ? "drawn by portfolio-art.js" : "the pictures come from site.json"}</span>`}</div>
         <div class="rk-item__body">
           <div class="rk-item__head">${ed(`${b}.title`, "h2")}${ed(`${b}.role`, "div", "rk-label rk-dim")}<span class="field-note" data-count="${b}.role"></span></div>
-          ${ed(`${b}.body`, "p", "", true)}<span class="field-note" data-count="${b}.body"></span>
+          ${ed(`${b}.body`, "p", "", true)}<span class="field-note" data-count="${b}.body"></span>${it.more ? ed(`${b}.more`, "p", "", true) : ""}
           ${linksOf(b, it)}
         </div>
       </li>`;
     }).join("")}</ul>
-    ${p.sketches ? `<h3 class="rk-heading">sketches</h3>${ed(`${current}.sketches`, "p", "rk-dim", true)}<span class="field-note">the pictures come from site.json</span>` : ""}
     <footer><span class="rk-door">email</span><span class="rk-door">home</span><p class="rk-small rk-dim rk-sig" data-cat="rk 001">Auckland</p></footer>`;
   document.querySelectorAll("[data-count]").forEach(updateCount);
   status();
@@ -166,7 +164,7 @@ document.addEventListener("keydown", (e) => {
   const el = e.target;
   if (el.isContentEditable && e.key === "Enter") { e.preventDefault(); el.blur(); }
   if (el.isContentEditable && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "i") {
-    e.preventDefault(); if (el.dataset.rich) { document.execCommand("italic"); commit(el); } else toast("italics work in the intro line and body text");
+    e.preventDefault(); if (el.dataset.rich) { document.execCommand("italic"); commit(el); } else toast("italics work in body text");
   }
   if (el.isContentEditable && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "b") e.preventDefault();
 });

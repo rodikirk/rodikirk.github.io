@@ -1,89 +1,100 @@
 {
-  "version": 1,
+  "version": 2,
   "pages": {
     "music": {
       "title": "Music · Rodi Kirk",
       "description": "Rodi Kirk's music: duo and trio projects with pianist Aron Ottignon, the album Distance From View, the Again remix on DJ-Kicks, and the score for the Sundance documentary Tickled.",
-      "lede": "records, remixes, and films, made with collaborators around the world",
       "items": [
         {
-          "thumb": "aron.jpg",
-          "alt": "Still from the Funkhaus live session with Aron Ottignon",
-          "title": "Aron Ottignon, Sam Dubois, Rodi Kirk",
+          "id": "aron",
+          "field": "ink",
+          "title": "Aron, Sam and Rodi",
           "role": "piano · steel pan · electronics",
-          "body": "Aron builds motifs at the piano while I shape them live with real-time sampling, granular synthesis and custom code. As a trio we recorded an LP for <em>Blue Note</em>, as well as many improv performances.",
+          "body": "Aron Ottignon plays piano. Sam Dubois plays steel pan. I catch what they play and bend it, live, with samplers and custom code. We recorded an LP for <em>Blue Note</em>, and we've improvised a lot of shows.",
+          "pic": "aron.jpg",
+          "alt": "Playing live at Funkhaus with Aron Ottignon",
           "links": [
             {
-              "label": "watch the Funkhaus session →",
+              "label": "watch us play",
               "href": "https://www.youtube.com/watch?v=X1xkRXHVi8M"
             }
           ]
         },
         {
-          "thumb": "spaces.jpg",
-          "alt": "Cover of Spaces 1: Castle, a microphone at a window with trees outside",
+          "id": "spaces",
+          "field": "sand",
           "title": "Spaces 1: Castle",
-          "role": "with Aron Ottignon · improvised · 2016",
-          "body": "Aron and I set up in a castle with a grand piano and improvised. I sampled him as he played, pulled the sound apart with granular synthesis and mixed it live. The rooms became a third player.",
+          "role": "with Aron Ottignon · 2016",
+          "body": "Aron and I set up in a castle with a grand piano and made it up as we went. I sampled him as he played and mixed it on the spot. The rooms became a third player.",
+          "pic": "spaces.jpg",
+          "alt": "Cover of Spaces 1: Castle",
           "links": [
             {
-              "label": "listen →",
+              "label": "listen",
               "href": "https://aronottignon.bandcamp.com/album/spaces-1-castle"
             },
             {
-              "label": "watch the teaser →",
+              "label": "watch the teaser",
               "href": "https://www.youtube.com/watch?v=4YzAyLyzN7s"
             }
           ]
         },
         {
-          "thumb": "again.jpg",
+          "id": "again",
+          "field": "blue",
+          "title": "Again",
+          "role": "remix · Electric Wire Hustle",
+          "body": "My version of a song by Electric Wire Hustle. Motor City Drum Ensemble liked it enough to put it on his <em>DJ-Kicks</em>.",
+          "pic": "again.jpg",
           "alt": "Cover of the Motor City Drum Ensemble DJ-Kicks compilation",
-          "title": "Again (remix)",
-          "role": "Electric Wire Hustle · DJ-Kicks",
-          "body": "My rework of <em>Again</em> by Electric Wire Hustle, picked up by Motor City Drum Ensemble for his <em>DJ-Kicks</em> compilation.",
           "links": [
             {
-              "label": "hear it →",
+              "label": "hear it",
               "href": "https://daniloplessow.bandcamp.com/track/again-scratch-22-remix"
             }
           ]
         },
         {
-          "thumb": "tickled.jpg",
-          "alt": "Theatrical poster for the documentary Tickled",
-          "title": "Tickled (original score)",
+          "id": "tickled",
+          "field": "pink",
+          "title": "Tickled",
           "role": "film score · Sundance 2016",
-          "body": "Music for the documentary. Part of a run of film scoring and placement work on HBO, Magnolia Pictures and Netflix.",
+          "body": "I wrote the music for this documentary. I've done other scores and placements too, on HBO, Magnolia Pictures and Netflix.",
+          "pic": "tickled.jpg",
+          "alt": "Poster for the documentary Tickled",
           "links": [
             {
-              "label": "trailer →",
+              "label": "watch the trailer",
               "href": "https://www.youtube.com/watch?v=iOBXuCYB4jQ"
             }
           ]
         },
         {
-          "thumb": "push.jpg",
-          "alt": "Hands playing Underwater on an Ableton Push, outdoors in Berlin",
+          "id": "push",
+          "field": "clay",
           "title": "Underwater, on Push",
-          "role": "solo performance · Ableton · 2014",
-          "body": "A dub track recorded with a full band, reworked so I could play it alone on Push with a Space Echo and a Juno 106. Filmed in Berlin, with a second video on how it works.",
+          "role": "solo · Ableton · 2014",
+          "body": "A dub track I recorded with a full band, then worked out how to play on my own, with a Push, a Space Echo and a Juno 106. There's a second video on how it works.",
+          "pic": "push.jpg",
+          "alt": "Rodi playing an Ableton Push on a bench outdoors in Berlin",
           "links": [
             {
-              "label": "watch both →",
+              "label": "watch both",
               "href": "https://www.ableton.com/en/blog/rodi-kirk-push/"
             }
           ]
         },
         {
-          "thumb": "distance.jpg",
-          "alt": "Cover of Distance From View, a man in a suit facing a dark wall",
+          "id": "distance",
+          "field": "cream",
           "title": "Distance From View",
           "role": "album · Round Trip Mars · 2011",
-          "body": "Instrumental hip-hop, made to be heard in one sitting, with David Axelrod and Jodorowsky's <em>El Topo</em> in mind.",
+          "body": "An instrumental hip-hop album, made to be played from start to finish. I had David Axelrod and Jodorowsky's <em>El Topo</em> in my head.",
+          "pic": "distance.jpg",
+          "alt": "Cover of Distance From View",
           "links": [
             {
-              "label": "read the review →",
+              "label": "read a review",
               "href": "https://www.stuff.co.nz/entertainment/blogs/blog-on-the-tracks/5231852/An-album-with-heart-from-Scratch-22"
             }
           ]
@@ -93,56 +104,64 @@
     "melodics": {
       "title": "Melodics · Rodi Kirk",
       "description": "The ideas behind Rodi Kirk's work at Melodics: a method for learning music by playing it, guided learning that keeps people in the flow channel, and licensed songs that pay the people who made them.",
-      "lede": "the app that makes practice fun and habit, on drums, keys and pads",
       "intro": {
-        "body": "Most of my work here comes back to three ideas.",
+        "id": "app",
+        "field": "ochre",
+        "art": "app",
+        "title": "Melodics",
+        "role": "the app · drums, keys and pads",
+        "body": "Melodics is an app that helps you learn drums, keys or pads. Plug in your instrument, choose a song or a lesson, and play along as the notes come past. It listens, and shows you how your timing was.",
+        "more": "I've worked on the music and the learning: what people play, what comes next, and how it feels. These are the three ideas behind it.",
         "links": [
           {
-            "label": "melodics.com →",
+            "label": "melodics.com",
             "href": "https://melodics.com"
           }
         ]
       },
       "items": [
         {
-          "thumb": "guided.jpg",
-          "alt": "The drum kit as Melodics draws it, with the snare lit up",
-          "title": "The learning method",
-          "role": "learning by doing",
-          "body": "Start in the middle, with riffs and grooves you already know from years of listening, and let the theory come out of the music. Then practise on purpose: hear the whole thing, break it up, slow it down, find the gap, and come back tomorrow.",
+          "id": "middle",
+          "field": "bush",
+          "title": "Start in the middle",
+          "role": "the learning method",
+          "body": "Most people start with single notes and scales, and plenty give up before they get to any music. The method I wrote for Melodics starts in the middle, with a beat or a riff you already know from listening. From there you can go down into the details or up into whole songs. Stuck? Take a small piece, slow it down, fix it, and come back tomorrow.",
+          "art": "middle",
           "links": [
             {
-              "label": "read the playbook →",
+              "label": "read the playbook",
               "href": "https://melodics.com/blog/playbook"
             },
             {
-              "label": "the approach →",
+              "label": "the short version",
               "href": "https://support.melodics.com/en/articles/8051176-the-melodics-approach"
             }
           ]
         },
         {
-          "thumb": "playbook.jpg",
-          "alt": "A glowing blue record from the Melodics screen that says welcome to flow",
-          "title": "Staying in the flow channel",
+          "id": "flow",
+          "field": "blue",
+          "title": "Not too hard, not too easy",
           "role": "guided learning",
-          "body": "Too hard and you get anxious. Too easy and you get bored. The good part is the channel in between, and it moves as you get better. Guiding someone means keeping them in it: what to play next, how big a step to take, and when to let them find their own way.",
+          "body": "Too hard and you get stressed. Too easy and you get bored. In between is where you forget what time it is. That spot moves as you get better, so good guidance mostly means picking the right next thing to play.",
+          "art": "flow",
           "links": [
             {
-              "label": "how it works →",
+              "label": "how it works",
               "href": "https://melodics.com/how-it-works"
             }
           ]
         },
         {
-          "thumb": "melodics.jpg",
-          "alt": "Playing along to a Melodics lesson with a MIDI keyboard and laptop",
+          "id": "songs",
+          "field": "clay",
           "title": "Real songs, paid for",
           "role": "licensed music",
-          "body": "You learn to play music by playing music, and that means the songs you love. People wrote those songs. Licensing them properly, and paying the rights holders, is part of teaching them. Anything that teaches music should be an ally to the artists who make it.",
+          "body": "You learn to play music by playing music, and the songs you love are the best reason to practise. Somebody wrote those songs. So license them, and pay the people who own the rights. If you teach music, be on the side of the people who make it.",
+          "art": "songs",
           "links": [
             {
-              "label": "see the songs →",
+              "label": "see the songs",
               "href": "https://melodics.com/songs"
             }
           ]
@@ -152,38 +171,41 @@
     "education": {
       "title": "Education · Rodi Kirk",
       "description": "Rodi Kirk on music education: essays for Ableton on practice, a podcast on the psychology of learning music, and teaching at dBs Music Berlin.",
-      "lede": "learning by doing",
       "items": [
         {
-          "thumb": "writing.jpg",
-          "alt": "Artwork from Ableton's The Science of Practice article",
+          "id": "writing",
+          "field": "pink",
           "title": "Writing on practice",
           "role": "essays and a podcast · Ableton",
-          "body": "On repetition, flow, and the art of deliberate practice. How to practise drums when you are away from a kit, and the psychology of learning music.",
+          "body": "Why repeating things works, how to practise drums without a drum kit, and what goes on in your head when you learn music.",
+          "pic": "writing.jpg",
+          "alt": "Artwork from Ableton's The Science of Practice",
           "links": [
             {
-              "label": "the science of practice →",
+              "label": "the science of practice",
               "href": "https://www.ableton.com/en/blog/science-practice-new-ways-develop-your-musical-skills/"
             },
             {
-              "label": "drumming on the move →",
+              "label": "drumming on the move",
               "href": "https://www.ableton.com/en/blog/making-practice-fun-drumming-on-the-move-with-rodi-kirk/"
             },
             {
-              "label": "hear the podcast →",
+              "label": "hear the podcast",
               "href": "https://www.youtube.com/watch?v=Gm68ccOKcTI"
             }
           ]
         },
         {
-          "thumb": "teaching.jpg",
-          "alt": "Rodi Kirk performing at a laptop beside a grand piano",
-          "title": "Teaching & curriculum",
-          "role": "programme lead · dBs Music Berlin",
-          "body": "Academic work in music technology and creative production.",
+          "id": "teaching",
+          "field": "ink",
+          "title": "Teaching in Berlin",
+          "role": "programme lead · dBs Music",
+          "body": "I led a programme at dBs Music in Berlin, in music technology and creative production.",
+          "pic": "teaching.jpg",
+          "alt": "Rodi Kirk playing a table of electronics",
           "links": [
             {
-              "label": "read the interview →",
+              "label": "read the interview",
               "href": "https://catalyst-berlin.com/stories/rodi-kirk"
             }
           ]
@@ -193,49 +215,59 @@
     "design": {
       "title": "Design · Rodi Kirk",
       "description": "Rodi Kirk's design work: grid, New Zealand's electricity as a moving picture; tides, the tide at your beach; small music machines; and sketches to play in the browser.",
-      "lede": "tools, sketches, and ideas",
+      "sketches": {
+        "field": "cream",
+        "title": "Sketches",
+        "role": "made for this site",
+        "body": "Small instruments you can play right here in the browser. The newest is first."
+      },
       "items": [
         {
-          "thumb": "grid.jpg",
-          "alt": "Grid: New Zealand in the colours of its power, with streaks of light running between the stations",
+          "id": "grid",
+          "field": "bush",
           "title": "grid",
           "role": "web · sound · real data",
-          "body": "New Zealand's electricity as a moving picture: where it is made, from what, and where it goes. It runs a day behind, and every source has its own sound.",
+          "body": "New Zealand's electricity as a moving picture: where it's made, what from, and where it goes. Every source has its own sound. It runs a day behind.",
+          "pic": "grid.jpg",
+          "alt": "New Zealand in the colours of its power",
           "links": [
             {
-              "label": "see the last day →",
+              "label": "see the last day",
               "href": "https://grid-nz.vercel.app/"
             }
           ]
         },
         {
-          "thumb": "tides.jpg",
-          "alt": "Tides: a soft blue-to-green gradient showing the tide at Cheltenham Beach",
+          "id": "tides",
+          "field": "sand",
           "title": "tides",
-          "role": "web · generative sound · live data",
-          "body": "A small web artwork so I know when it's time for a swim. It now knows about 640 beaches around New Zealand.",
+          "role": "web · sound · live data",
+          "body": "I made this so I'd know when to go for a swim. Now it knows the tide at about 640 beaches around New Zealand.",
+          "pic": "tides.jpg",
+          "alt": "A blue to green picture of the tide at Cheltenham Beach",
           "links": [
             {
-              "label": "see the tide now →",
+              "label": "see the tide now",
               "href": "https://tides-five.vercel.app/"
             }
           ]
         },
         {
-          "thumb": "machines.jpg",
-          "alt": "The front page of small music machines, with its name in heavy letters on pink",
+          "id": "machines",
+          "field": "blue",
           "title": "small music machines",
           "role": "web · fourteen daily games",
-          "body": "Small daily games for the ear and for timing. Match two records, find the swing, throw the band into the echo and catch it on the one.",
+          "body": "Small daily games for your ears and your timing. Match two records, find the swing, throw the band into the echo and catch it on the one.",
+          "pic": "machines.jpg",
+          "alt": "The front page of small music machines",
           "links": [
             {
-              "label": "play →",
+              "label": "play",
               "href": "https://music-games.rodi-kirk.workers.dev"
             }
           ]
         }
-      ],
-      "sketches": "Things to play, made for this site. The newest is first."
+      ]
     }
   }
 }

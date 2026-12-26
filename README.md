@@ -14,7 +14,7 @@ _build.py             writes every page below, with a fingerprint on each file l
 
 index.html            built. The front page: the opening widget
 <id>.html             built. One page per widget
-portfolio/            built. Music, Melodics, education and design, a section each on one page
+portfolio/            built. One project to a screen, in sections for music, Melodics, education and design
 music/ melodics/ education/ design/ sketches.html   built. Redirects from the old addresses
 
 bar.css / bar.js      the bar along the top of every page, and the menu that drops from it (the widgets, then the portfolio)
@@ -28,12 +28,14 @@ characters.js         what each sound looks like: shapes and pads draw from it
 phone.css             what every widget does on a phone. Loaded last
 theme.js              the field of colour: reads colours from rk.css; theme(), nextTheme()
 style.css             layout shared by the widgets
-sub.css, portfolio.js the portfolio
+sub.css, portfolio.js the portfolio: its layout, and the page taking each screen's colour
+portfolio-art.js      the portfolio's drawings: the Melodics app, and the three ideas behind it
 rk/, rk-sound/        rk-design and rk-sound, copied in
 <id>.js, <id>.css     each widget
 amen-break.m4a/.wav/.js, amen-hits.js   the Amen break (the page loads the m4a, a third of the size, and the wav if that fails), its odds, and where each hit starts. Remake amen-hits.js: uv run --with numpy --no-project python _build_amen_hits.py
 ticker-rates.js       a year of ECB rates for ticker. Refresh: python3 _build_ticker_rates.py
-assets/thumbs/        square thumbnails for the portfolio
+assets/portfolio/      the portfolio's pictures, up to 1300 px
+assets/thumbs/        square pictures of the sketches, for the portfolio
 assets/share/         the picture a shared link shows, one per page
 sitemap.xml, robots.txt   built. For search engines
 ```
@@ -86,7 +88,7 @@ Each has a catalogue number, `rks 001` and up, given in the order they were star
 2. Save the export over `content.json`.
 3. `python3 _build.py`, then commit and push.
 
-An entry can have several `links`. A section can open with an `intro`, before its entries. To add an entry, add it to `items` in `content.json`, with a square picture in `assets/thumbs/`, 400 by 400.
+Each entry is one screen: `id` (its address, `/portfolio/#id`), `field` (the colour the page takes while it is read; neighbours should differ), `title`, `role`, `body`, `links`, and either `pic` (a picture in `assets/portfolio/`, with `alt`) or `art` (a drawing in `portfolio-art.js`). `intro` is a screen that opens a section and lists what follows; Melodics has one, to say what the app is.
 
 **The sketches** at the end of design are every widget in the menu, newest first, straight from `site.json`. Each needs a picture, `assets/thumbs/sketch-<id>.jpg`, or the build stops. Take a new one when a widget's look changes.
 
