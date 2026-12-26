@@ -66,7 +66,7 @@
 
 <script src="content.js?v=3"></script>
 <script>
-const KEY = "rk-subpages-edit-v3";
+const KEY = "rk-subpages-edit-v4";
 const ORIGINAL = JSON.parse(JSON.stringify(window.SITE_CONTENT));
 let data = load();
 let current = location.hash.slice(1) in data.pages ? location.hash.slice(1) : Object.keys(data.pages)[0];
@@ -133,7 +133,7 @@ function render() {
           <input class="alt${it.alt !== get(ORIGINAL.pages, b + ".alt") ? " changed" : ""}" data-path="${b}.alt" value="${esc(it.alt)}" placeholder="image description" title="image description (alt text)">` : `<span class="field-note">${it.art ? "drawn by portfolio-art.js" : "the pictures come from site.json"}</span>`}</div>
         <div class="rk-item__body">
           <div class="rk-item__head">${ed(`${b}.title`, "h2")}${ed(`${b}.role`, "div", "rk-label rk-dim")}<span class="field-note" data-count="${b}.role"></span></div>
-          ${ed(`${b}.body`, "p", "", true)}<span class="field-note" data-count="${b}.body"></span>${it.more ? ed(`${b}.more`, "p", "", true) : ""}
+          ${ed(`${b}.body`, "p", "", true)}<span class="field-note" data-count="${b}.body"></span>${(it.more || []).map((t, n) => ed(`${b}.more.${n}`, "p", "", true)).join("")}
           ${linksOf(b, it)}
         </div>
       </li>`;

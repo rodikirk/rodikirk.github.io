@@ -219,12 +219,13 @@ def size(path):
 
 
 def screen(it, pic, extra=""):
-    """One project, filling the window. The page takes its field of colour while it is the one being read (portfolio.js)."""
+    """One project, filling the window. The page takes its field of colour while it is the one being read (portfolio.js). `more` is the paragraphs after the first."""
+    more = "".join(f"\n    <p>{rich(t)}</p>" for t in it.get("more", []))
     return f"""<article class="one" id="{it["id"]}" data-field="{it["field"]}">
   <div class="words">
     <h3 class="rk-display">{E(it["title"])}</h3>
     <div class="rk-label rk-dim">{E(it["role"])}</div>
-    <p class="rk-lead">{rich(it["body"])}</p>{extra}{links(it)}
+    <p class="rk-lead">{rich(it["body"])}</p>{more}{extra}{links(it)}
   </div>
   <div class="pic">{pic}</div>
 </article>"""
@@ -246,7 +247,7 @@ def section(slug, d):
     made = []
     if d.get("intro"):
         to = "".join(f'<li><a href="#{it["id"]}">{E(it["title"])}</a></li>' for it in d["items"])
-        made.append(screen(d["intro"], picture(d["intro"]), f'\n    <p>{rich(d["intro"]["more"])}</p>\n    <ul class="ideas">{to}</ul>'))
+        made.append(screen(d["intro"], picture(d["intro"]), f'\n    <ul class="ideas">{to}</ul>'))
     made += [screen(it, picture(it)) for it in d["items"]] + ([sketches(d["sketches"])] if d.get("sketches") else [])
     return f"""<section id="{slug}" aria-labelledby="{slug}-title">
 <h2 class="rk-hide" id="{slug}-title">{E(slug)}</h2>
