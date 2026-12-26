@@ -27,7 +27,7 @@ const Place = (() => {
     const who = whose(); if (!who || (options && options.signal)) return raw.on.call(this, type, fn, options);
     return raw.on.call(this, type, fn, { ...(typeof options === "object" ? options : { capture: !!options }), signal: who.end.signal });
   };
-  const only = (who, fn) => (who && typeof fn === "function" ? (...a) => { if (!who.gone) fn(...a); } : fn);
+  const only = (who, fn) => (who && typeof fn === "function" ? (...a) => { if (!who.gone) as(who, () => fn(...a)); } : fn);   // and what that starts is its own too
   window.setTimeout = (fn, ...a) => raw.later(only(whose(), fn), ...a);
   window.setInterval = (fn, ...a) => raw.every(only(whose(), fn), ...a);
   window.requestAnimationFrame = (fn) => raw.frame(window.p5 && p5.instance && fn === p5.instance._draw ? fn : only(whose(), fn));   // p5's own loop goes on from one sketch to the next
@@ -168,8 +168,8 @@ const Place = (() => {
       const lines = pair(a.lines, b.lines), dots = a.dots.length && b.dots.length ? pair(a.dots, b.dots) : [...a.dots.map((d) => [d, [d[0], d[1], 0]]), ...b.dots.map((d) => [[d[0], d[1], 0], d])];
       let t0 = null; const step = (t) => {
         t0 ??= t; const u = Math.min(1, (t - t0) / TIME), k = u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2;
-        paint(lines, dots, mix(was.bg, now.bg, Math.min(1, u * 1.6)), mix(was.fg, now.fg, Math.min(1, u * 1.6)), k);
-        if (u < 1) raw.frame(step); else away();
+        paint(lines, dots, mix(was.bg, now.bg, Math.min(1, u * 1.6)), mix(was.fg, now.fg, Math.max(0, Math.min(1, (u - 0.28) * 12))), k);
+        if (u < 1) raw.frame(step); else away();   // the ink turns quickly, half way, or for a moment it would be the colour of the page
       };
       raw.frame(step);
     } };
