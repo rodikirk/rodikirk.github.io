@@ -1,5 +1,12 @@
-// pads: a drum kit and two tones to finger drum on, in four layouts (LAYS), made for a phone. The button with the layout's
-// name goes to the next one. The page remembers the last, and pads.html?pads=thumbs opens on that one.
+// pads: a drum kit and two tones to finger drum on, in four layouts (LAYS), made for a phone. It opens in the one that suits
+// the screen (suits). The button with the layout's name goes to the next one, and that is remembered. pads.html?pads=thumbs opens on that one.
+//
+// How you hit is heard:
+//   Where      the middle of a pad is full and loud. Towards its edge it is softer, shorter and higher, and the snare has its rim
+//   Drag       on a drum, a roll: the faster, the louder. Along the notes, each one you reach, and on to the next pad
+//   Stay       a finger left on a drum stops it ringing. A note goes on for as long as you hold it, and stops as you let go.
+//              Tapped, both ring out
+//   Beside     a touch off the pads plays the edge of the nearest
 //
 // A tone pad is four notes side by side. The double bass has the first four of the creature's scale and the vibraphone goes
 // on from there, so every scale is heard whole. What each sound looks like is in characters.js, which shapes uses too.
@@ -13,14 +20,15 @@
 // ---------- the kit: change the sounds here ----------
 // `level` evens out the engine's light quality, in which hats and claps are louder. Pads in one choke group cut each other
 // off; a pad alone in its group cuts off its own last hit. A tone pad has `from`, the first of its four notes, `up` in
-// semitones, and `look`, the character it starts from (characters.js).
+// semitones, and `look`, the character it starts from (characters.js). `long` is how many seconds the drum rings (the preset's own
+// figure), and `rim` how many semitones higher it is at the very edge.
 const KIT = [
-  { what: "clap", pad: 39, choke: 4, pan: -0.3, level: 0.74 }, { what: "snare", pad: 38, choke: 2, level: 0.95 }, { what: "open", pad: 46, choke: 1, vel: 0.7, pan: 0.3, level: 0.69 }, { tone: "vibes", from: 4, up: 24, look: 12 },
-  { what: "low", pad: 45, choke: 5, vel: 0.8, pan: -0.3 }, { what: "kick", pad: 36, choke: 3 }, { what: "hat", pad: 42, choke: 1, vel: 0.85, pan: 0.3, level: 0.67 }, { tone: "upright-bass", from: 0, up: 0, look: 0 },
+  { what: "clap", pad: 39, choke: 4, pan: -0.3, level: 0.74, long: 0.19, rim: 0 }, { what: "snare", pad: 38, choke: 2, level: 0.95, long: 0.22, rim: 3 }, { what: "open", pad: 46, choke: 1, vel: 0.7, pan: 0.3, level: 0.69, long: 0.9, rim: 0 }, { tone: "vibes", from: 4, up: 24, look: 12 },
+  { what: "low", pad: 45, choke: 5, vel: 0.8, pan: -0.3, long: 0.35, rim: 4 }, { what: "kick", pad: 36, choke: 3, long: 0.42, rim: 3 }, { what: "hat", pad: 42, choke: 1, vel: 0.85, pan: 0.3, level: 0.67, long: 0.16, rim: 0 }, { tone: "upright-bass", from: 0, up: 0, look: 0 },
 ];
 const D2 = 38, NOTES = 4, CLAP = 0, SNARE = 1, OPEN = 2, VIBES = 3, LOW = 4, KICK = 5, HAT = 6, BASS = 7;
 // Keys by where they are, not by the letter on them. The tones have a key for each note.
-const CODES = { KeyE: [0], KeyR: [1], KeyU: [2], KeyI: [3, 0], KeyO: [3, 1], KeyP: [3, 2], BracketLeft: [3, 3], KeyD: [4], KeyF: [5], KeyJ: [6], KeyK: [7, 0], KeyL: [7, 1], Semicolon: [7, 2], Quote: [7, 3] };
+const CODES = { KeyE: [0], KeyR: [1], KeyU: [2], KeyI: [3, 0], KeyO: [3, 1], KeyP: [3, 2], BracketLeft: [3, 3], KeyD: [4], KeyF: [5], KeyJ: [6], KeyK: [7, 0], KeyL: [7, 1], Semicolon: [7, 2], Quote: [7, 3], Space: [5] };
 
 let picker, notes = Scales.named("pent minor").scale, climb = 0;   // the creature and its pop-up: scale-picker.js
 const above = (n) => Scales.pitch(notes, n);                        // the nth note, in semitones above D2
@@ -52,12 +60,21 @@ Object.assign(RK_SOUND_OPTIONS, { strips: 3, quality: "light" });
 Audio.unlock();   // load now, so that the first tap has only to switch it on
 addEventListener("pointerup", () => { if (Audio.rk) Audio.rk.unlock(); }, true);   // after a phone call, say
 
-function ring(i, zone, vel, when) {
+// How it was hit: `edge` from 0 in the middle of a pad to 1 at its edge, `across` from -1 at the left of the pads to 1 at the
+// right, `brief` for a stroke in a roll. A note given an `id` sounds until it is let go.
+const RIM = 37;
+function ring(i, zone, vel, when, { edge = 0, across = 0, brief = false, id } = {}) {
   const rk = Audio.rk, k = KIT[i]; if (!rk) return;
-  if (k.pad) { rk.note({ strip: 1, instrument: "boom-bap-kit", pitch: k.pad, velocity: Math.sqrt(vel * (k.vel || 1)), pan: k.pan || 0, when }); return; }
+  if (k.pad) {
+    const pan = constrain((k.pan || 0) + across * 0.15, -1, 1), hard = vel * (k.vel || 1);
+    rk.note({ strip: 1, instrument: "boom-bap-kit", pitch: k.pad, velocity: Math.sqrt(hard), pan, when, id, tune: k.rim * edge || undefined, decay: edge || brief ? k.long * (1 - 0.5 * edge) * (brief ? 0.6 : 1) : undefined });
+    if (i === SNARE && edge > 0.6 && !brief) rk.note({ strip: 1, instrument: "boom-bap-kit", pitch: RIM, velocity: Math.sqrt(hard * (edge - 0.6) * 2), pan, when });
+    return;
+  }
   const pitch = D2 + k.up + above(k.from + zone);
-  if (k.tone === "vibes") Audio.bell(440 * 2 ** ((pitch - 69) / 12), vel, 1.6, 0.3, when, 0.1 + zone * 0.12);
-  else rk.note({ strip: 2, instrument: k.tone, pitch, velocity: Math.sqrt(vel), when });
+  // The bars as Audio.bell plays them, but with an id.
+  if (k.tone === "vibes") rk.note({ strip: 0, instrument: "vibes", pitch, velocity: Math.sqrt(vel), duration: id ? undefined : TAP, decay: edge ? 7 * (1 - 0.75 * edge) : undefined, send: 0.105, pan: 0.1 + zone * 0.12, when, id });
+  else rk.note({ strip: 2, instrument: k.tone, pitch, velocity: Math.sqrt(vel), bright: edge || brief ? (brief ? 0.02 : 0.08) + 0.3 * edge : undefined, when, id });
 }
 
 // ---------- layouts: where the pads are ----------
@@ -74,8 +91,11 @@ const LAYS = {
   // Four by two. The left hand has kick and snare, then tom and clap; the right has the hats, then the tones.
   grid: { lines: [0, 0.5, 1], sag: [0, 0, 0], track: 1, rows: [[[CLAP, 0.25], [SNARE, 0.5], [OPEN, 0.75], [VIBES, 1]], [[LOW, 0.25], [KICK, 0.5], [HAT, 0.75], [BASS, 1]]] },
 };
-const kept = () => { try { return localStorage.getItem("rk-pads"); } catch (e) { return null; } };
-let lay = [new URLSearchParams(location.search).get("pads"), kept(), "upright"].find((n) => Object.hasOwn(LAYS, n));
+// The layout for this screen, until you choose one: one hand on an upright phone, both on one lying on its side, and four by two,
+// as the keys are, on a wide screen.
+const suits = () => (innerHeight > innerWidth * 0.9 ? "upright" : Math.min(innerWidth, innerHeight) < 600 ? "fingers" : "grid");
+const kept = () => { try { return localStorage.getItem("rk-pads-layout"); } catch (e) { return null; } };
+let chosen = [new URLSearchParams(location.search).get("pads"), kept()].find((n) => Object.hasOwn(LAYS, n)), lay = chosen || suits();
 let plates = [], strings = [], first = [], track = 0;   // the pads, the lines between them, each sound's first pad, the height the loop runs along
 
 const BITS = 16, between = (a, b, f) => Array.from({ length: BITS + 1 }, (_, n) => f(a + ((b - a) * n) / BITS));
@@ -138,23 +158,27 @@ function layout() {
   midX = left + w / 2; midY = top + h / 2; small = laid ? Math.min(1, w / W, h / H) : 1;
   build(); edges.clear(); anims = []; wake(400);
 }
-// From the screen to a pad. A finger just over the edge still counts.
+// From the screen to a pad, and where on it. The edge begins two fifths of the way out from the middle, so there is a good broad place to hit.
 function under(x, y) {
   const dx = x - midX, dy = y - midY, u = (laid ? dy : dx) + W / 2, v = (laid ? -dx : dy) + H / 2;
-  if (u < -GAP || u > W + GAP || v < -GAP || v > H + GAP) return null;
   const a = constrain(u, 0.5, W - 0.5), b = constrain(v, 0.5, H - 0.5); let i = plates.findIndex((p) => inside(p.out, a, b));
   if (i < 0) i = plates.reduce((m, p, n) => (Math.hypot(p.x - a, p.y - b) < Math.hypot(plates[m].x - a, plates[m].y - b) ? n : m), 0);
-  const p = plates[i]; return { i, zone: KIT[p.k].tone ? constrain(Math.floor(((a - p.box[0]) / (p.box[2] - p.box[0])) * NOTES), 0, NOTES - 1) : 0 };
+  const p = plates[i], tone = KIT[p.k].tone, deep = tone ? Math.min(b - p.box[1], p.box[3] - b) : Math.min(...p.out.map((q, n) => fromLine(a, b, q, p.out[(n + 1) % p.out.length])));
+  return { i, u: a, v: b, zone: tone ? constrain(Math.floor(((a - p.box[0]) / (p.box[2] - p.box[0])) * NOTES), 0, NOTES - 1) : 0, edge: constrain(1 - deep / p.r / 0.6, 0, 1), across: (2 * a) / W - 1 };
 }
-const at = (i, zone) => { const p = plates[i]; return KIT[p.k].tone ? { x: p.box[0] + ((p.box[2] - p.box[0]) * (zone + 0.5)) / NOTES, y: p.y, r: p.r } : { x: p.x, y: p.y, r: p.r }; };
+const middle = (i, zone) => { const p = at(i, zone); return { i, zone, u: p.x, v: p.y, edge: 0, across: (2 * p.x) / W - 1 }; };
+const at = (i, zone) => { const p = plates[i]; return KIT[p.k].tone ? { x: p.box[0] + ((p.box[2] - p.box[0]) * (zone + 0.5)) / NOTES, y: p.y, r: Math.min(p.r, (p.box[2] - p.box[0]) / NOTES) } : { x: p.x, y: p.y, r: p.r }; };
 const onScreen = ({ x, y }) => (laid ? [midX - (y - H / 2), midY + x - W / 2] : [midX + x - W / 2, midY + y - H / 2]);
 // To another layout. A loop goes on, each hit moving to its sound's new place.
+function choose(name) {
+  relay(name); chosen = name === suits() ? null : name;   // the one that suits the screen is no choice: it goes on following the screen
+  try { if (chosen) localStorage.setItem("rk-pads-layout", chosen); else localStorage.removeItem("rk-pads-layout"); } catch (e) {}
+  const q = new URLSearchParams(location.search); if (q.has("pads")) { q.set("pads", lay); history.replaceState(null, "", "?" + q); }
+}
 function relay(name) {
   const sounds = loop.events ? loop.events.map((e) => plates[e.i].k) : [];
-  clearTimeout(climb); held.clear(); cues = []; lay = name; touched = false; since = 0; layout(); named();
+  clearTimeout(climb); letAllGo(); cues = []; lay = name; touched = false; since = 0; layout(); named();
   sounds.forEach((k, n) => { loop.events[n].i = first[k]; });
-  try { localStorage.setItem("rk-pads", lay); } catch (e) {}
-  const q = new URLSearchParams(location.search); if (q.has("pads")) { q.set("pads", lay); history.replaceState(null, "", "?" + q); }
 }
 function named() { $("lay").textContent = lay; $("lay").setAttribute("aria-label", lay + ", next layout"); }
 
@@ -168,42 +192,67 @@ function setup() {
     clearTimeout(climb); let n = 0; const next = () => { const k = n < NOTES ? BASS : VIBES; ring(k, n % NOTES, 0.6); show(first[k], n % NOTES, 0.6); if (++n < 2 * NOTES) climb = setTimeout(next, 130); };
     if (loop.state === "off") next();
   } });
-  layout(); hands(); told(); named(); $("lay").addEventListener("click", () => { const all = Object.keys(LAYS); relay(all[(all.indexOf(lay) + 1) % all.length]); });
+  layout(); hands(); told(); named(); $("lay").addEventListener("click", () => { const all = Object.keys(LAYS); choose(all[(all.indexOf(lay) + 1) % all.length]); });
+  setTimeout(hint, 700); setTimeout(hint, 9000);
 }
 let canvas;
-function windowResized() { resizeCanvas(windowWidth, windowHeight); layout(); }
+function windowResized() { resizeCanvas(windowWidth, windowHeight); const to = chosen || suits(); if (to !== lay) relay(to); else layout(); }
 
 // ---------- hands ----------
-const held = new Map();   // finger or key -> the pad it is on
+// Finger or key -> what it is doing: the pad and the note it is on, where its last stroke fell, and that stroke's id.
+const held = new Map();
 const timeOf = (e) => { const t = e.timeStamp / 1000, n = seconds(); return Math.abs(n - t) < 0.2 ? t : n; };   // when the finger landed, not when we heard of it
-function hit(i, zone, who, e) {
-  ring(plates[i].k, zone, 0.8);
-  if (ms) ms.push(performance.now() - e.timeStamp);
-  held.set(who, i); show(i, zone, 0.8); record(i, zone, timeOf(e)); touched = true;
+const SLIP = 20, STROKE = 24, FASTEST = 45;   // how far a finger slides before it means it, and between the strokes of a roll (pixels); and the least time between them (ms)
+const STAY = 180, TAP = 1.6;                  // ms before a finger left on a drum quietens it, and seconds a tapped bar rings
+const hard = (edge) => 0.85 - 0.55 * edge;
+function hit(p, who, e, vel = hard(p.edge), brief = false) {
+  const k = plates[p.i].k, id = Audio.rk ? Audio.rk.nextId() : 0;
+  ring(k, p.zone, vel, undefined, { ...p, brief, id });
+  if (ms && !brief) ms.push(performance.now() - e.timeStamp);
+  const was = held.get(who); if (was) stopped(was);
+  held.set(who, { ...p, id, k, t0: e.timeStamp, x: p.u, y: p.v, t: e.timeStamp, speed: was ? was.speed : 0, loose: !!was, timer: KIT[k].tone ? 0 : setTimeout(quiet, STAY, id, k) });
+  show(p.i, p.zone, vel, p); record(p.i, p.zone, timeOf(e)); touched = true;
+}
+// A hand left on the skin, or closing the hat.
+function quiet(id, k) { if (Audio.running) Audio.rk.noteSet(id, "gain", 0, 0.05); for (const a of anims) if (a.what === KIT[k].what && !a.cut) a.cut = millis(); wake(300); }
+// The finger has gone on or gone away. A note it held stops; one that was only tapped rings on.
+function stopped(h) {
+  clearTimeout(h.timer); if (!KIT[h.k].tone || !Audio.rk) return;
+  const long = (performance.now() - h.t0) / 1000, bar = KIT[h.k].tone === "vibes";
+  if (long > 0.3) Audio.rk.noteOff(h.id); else if (bar) Audio.rk.noteOff(h.id, Audio.rk.now() + TAP - long);
+}
+function letGo(who) { const h = held.get(who); if (!h) return; held.delete(who); stopped(h); wake(200); }
+const letAllGo = () => { for (const who of [...held.keys()]) letGo(who); };
+// A finger on the move. Its speed is how hard it plays.
+function slide(e) {
+  const h = held.get(e.pointerId), p = under(e.clientX, e.clientY), dt = Math.max(1, e.timeStamp - h.t);
+  h.speed += (Math.hypot(p.u - h.x, p.v - h.y) / dt - h.speed) * 0.5; h.x = p.u; h.y = p.v; h.t = e.timeStamp;
+  const far = Math.hypot(p.u - h.u, p.v - h.v); if (!h.loose && far < SLIP) return; h.loose = true;
+  const next = p.i !== h.i || p.zone !== h.zone;
+  if (next || (!KIT[h.k].tone && far >= STROKE && e.timeStamp - h.t0 >= FASTEST)) hit(p, e.pointerId, e, (0.2 + 0.6 * Math.min(1, h.speed / 1.8)) * (1 - 0.4 * p.edge), true);
 }
 function hands() {
   // Every finger is its own press. Listening before the page does (capture) and stopping there keeps the way clear.
   const menu = $("set");
   addEventListener("pointerdown", (e) => {
-    if (e.target !== canvas || picker.open || menu.matches(":popover-open")) return;   // a tap beside a pop-up only closes it
-    const p = under(e.clientX, e.clientY); if (!p) return;
-    clearTimeout(climb); hit(p.i, p.zone, e.pointerId, e);
+    if (e.target !== canvas || e.button > 0 || picker.open || menu.matches(":popover-open")) return;   // a tap beside a pop-up only closes it
+    clearTimeout(climb); hit(under(e.clientX, e.clientY), e.pointerId, e);
     if (Audio.running) e.stopImmediatePropagation();
   }, true);
-  for (const type of ["pointerup", "pointercancel"]) addEventListener(type, (e) => { if (held.delete(e.pointerId)) wake(200); }, true);
+  addEventListener("pointermove", (e) => { if (Audio.running && held.has(e.pointerId)) { const all = e.getCoalescedEvents ? e.getCoalescedEvents() : []; for (const m of all.length ? all : [e]) slide(m); } }, true);
+  for (const type of ["pointerup", "pointercancel"]) addEventListener(type, (e) => letGo(e.pointerId), true);
   // No double tap, no magnifier, no made-up mouse clicks. Only once sound is on: until then the browser has to see the tap.
   canvas.addEventListener("touchstart", (e) => { if (Audio.running && e.cancelable) e.preventDefault(); }, { passive: false });
   addEventListener("keydown", (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if ((e.key === " " || e.key === "Enter") && e.target.matches("button:focus-visible, a:focus-visible, input:focus-visible")) return;   // it presses what the keyboard is on
-    if (e.key === " ") { e.preventDefault(); if (!e.repeat) nextTheme(); return; }
     if (LOOP && e.key === "Enter") { e.preventDefault(); if (!e.repeat) pedal(timeOf(e)); return; }
     if (LOOP && e.key === "Backspace") { e.preventDefault(); clearLoop(); return; }
     const k = CODES[e.code]; if (!k) return;
-    e.preventDefault(); if (!e.repeat && !held.has(e.code)) hit(first[k[0]], k[1] || 0, e.code, e);
+    e.preventDefault(); if (!e.repeat && !held.has(e.code)) hit(middle(first[k[0]], k[1] || 0), e.code, e);
   });
-  addEventListener("keyup", (e) => { if (held.delete(e.code)) wake(200); });
-  addEventListener("blur", () => { held.clear(); wake(200); });
+  addEventListener("keyup", (e) => letGo(e.code));
+  addEventListener("blur", letAllGo);
   // The pedal answers the finger landing, so a loop closes on the beat. A click with no finger is a keyboard or a screen reader.
   $("pedal").addEventListener("pointerdown", (e) => pedal(timeOf(e)));
   $("pedal").addEventListener("click", (e) => { if (!e.detail) pedal(timeOf(e)); });
@@ -247,14 +296,24 @@ let anims = [], side = 1, awake = 0, owed = true, moving = false, touched = fals
 const wake = (forMs) => { owed = true; awake = Math.max(awake, performance.now() + forMs); };   // nothing is drawn while nothing moves, but a wake always gets one frame, however late it comes
 document.addEventListener("rk-field", () => wake(400));
 if (document.fonts) document.fonts.ready.then(() => wake(200));
-const edges = new Map();   // line -> when a pad beside it was struck, and which way it goes
-function show(i, zone, vel) {
+const edges = new Map();   // line -> when a pad beside it was struck, which way it goes, and how far along it is pushed
+// Nothing on the page says that it plays, so it plays a little beat to itself, without sound.
+function hint() {
+  if (touched || laid || calm.matches) return;
+  [[KICK, 0], [HAT, 0], [SNARE, 0], [HAT, 0], [BASS, 0], [BASS, 2], [VIBES, 1]].forEach(([k, zone], n) => setTimeout(() => { if (!touched && !document.hidden) show(first[k], zone, 0.5); }, n * 130));
+}
+// `hand`: where on the pad it was struck. The character leans that way, and the lines nearest give most.
+function show(i, zone, vel, hand = middle(i, zone)) {
   const k = KIT[plates[i].k], what = k.tone ? k.look + zone : k.what, now = millis(), place = at(i, zone);
+  if (!k.tone) place.x += (hand.u - place.x) * 0.3; place.y += (hand.v - place.y) * 0.3;
   anims = anims.filter((a) => a.what !== what);   // struck again, it starts again; cut off by another sound, it shuts
   if (k.choke) for (const a of anims) if (a.choke === k.choke && !a.cut) a.cut = now;
   side = -side;
   anims.push({ what, i, zone, choke: k.choke, place: k.tone && placeOf(k.from + zone), t0: now, life: lifeOf(what) * 1000, loud: Math.sqrt(vel / 0.8), side, ...place });
-  for (const l of strings) if (l.of.includes(i)) edges.set(l, { t0: now, by: 7 * vel * outward(l, plates[i]) });
+  for (const l of strings) if (l.of.includes(i)) {
+    const [a, b] = l.pts[0], [p, q] = l.pts.at(-1), far = fromLine(hand.u, hand.v, l.pts[0], l.pts.at(-1)), f = ((hand.u - a) * (p - a) + (hand.v - b) * (q - b)) / ((p - a) ** 2 + (q - b) ** 2 || 1);
+    edges.set(l, { t0: now, f: constrain(f, 0.1, 0.9), by: (4 + 8 * Math.exp(-far / plates[i].r)) * vel * outward(l, plates[i]) });
+  }
   if (k.tone && picker) picker.answer(above(k.from + zone), onScreen(place)[1]);
   wake(400);
 }
@@ -289,9 +348,10 @@ function draw() {
   const turn = turned(now); translate(midX, midY); rotate(turn * HALF_PI); scale(small + (1 - small) * (laid ? turn : 1)); translate(-W / 2, -H / 2);
   // A pad fills while a finger is on it, or for a moment when the loop plays it.
   noStroke(); fill(faint);
-  const down = new Set(held.values()); for (const a of anims) if (now - a.t0 < 90) down.add(a.i);
+  const down = new Set([...held.values()].map((h) => h.i)); for (const a of anims) if (now - a.t0 < 90) down.add(a.i);
   for (const i of down) { beginShape(); for (const [x, y] of plates[i].out) vertex(x, y); endShape(CLOSE); }
   resting(faint, down);
+  if (typed) keysOn(down);
   grid(ink, faint, now);
   for (const a of [...anims].sort((a, b) => !!a.choke - !!b.choke)) drawCharacter(a, (now - a.t0) / 1000, a.cut ? (now - a.cut) / SHUT : 0, a.r * 3.5);
   if (loop.state !== "off") loopBead(t, ink);
@@ -314,6 +374,18 @@ function resting(faint, down) {
     }
   });
 }
+// With a keyboard, the key for each sound, small, at the foot of its pad.
+const typed = matchMedia("(hover: hover) and (pointer: fine)").matches, letters = Object.fromEntries(Object.keys(CODES).map((c) => [c, { BracketLeft: "[", Semicolon: ";", Quote: "'" }[c] || c.slice(3)]));
+if (typed && navigator.keyboard && navigator.keyboard.getLayoutMap) navigator.keyboard.getLayoutMap().then((m) => { for (const c in letters) if (m.get(c)) letters[c] = m.get(c).toUpperCase(); wake(200); }, () => {});
+function keysOn(down) {
+  const g = drawingContext; g.save(); g.font = LABEL; g.textAlign = "center"; g.textBaseline = "alphabetic";
+  for (const c in CODES) {
+    if (c === "Space") continue;
+    const [k, zone = 0] = CODES[c], i = first[k], p = at(i, zone); g.fillStyle = down.has(i) ? theme().fg : theme().dim; g.fillText(letters[c], p.x, (plates[i].box ? plates[i].box[3] : p.y + p.r) - 14);
+  }
+  g.restore();
+}
+const LABEL = '600 12px "Archivo", sans-serif';   // rk-label
 // The lines between the pads are strings: those round a pad ring when it is struck.
 function grid(ink, faint, now) {
   lines(faint, 1.5);
@@ -322,8 +394,8 @@ function grid(ink, faint, now) {
   for (const l of strings) {
     const d = swing(l, now), n = l.pts.length;
     if (!d && n === 2) { line(...l.pts[0], ...l.pts[1]); continue; }
-    const [u, v] = normal(l); beginShape();
-    for (let i = 0; i <= BITS; i++) { const f = i / BITS, [x, y] = n === 2 ? [lerp(l.pts[0][0], l.pts[1][0], f), lerp(l.pts[0][1], l.pts[1][1], f)] : l.pts[i], s = d * 4 * f * (1 - f); vertex(x + u * s, y + v * s); }
+    const [u, v] = normal(l), peak = d ? edges.get(l).f : 0.5; beginShape();
+    for (let i = 0; i <= BITS; i++) { const f = i / BITS, [x, y] = n === 2 ? [lerp(l.pts[0][0], l.pts[1][0], f), lerp(l.pts[0][1], l.pts[1][1], f)] : l.pts[i], s = d * (1 - (f < peak ? 1 - f / peak : (f - peak) / (1 - peak)) ** 2); vertex(x + u * s, y + v * s); }
     endShape();
   }
 }
@@ -344,3 +416,11 @@ const ms = new URLSearchParams(location.search).has("ms") && (() => {
   }, 500);
   return { push(x) { list.push(x); if (list.length > 40) list.shift(); }, frame(x) { frames.push(x); if (frames.length > 120) frames.shift(); } };
 })();
+
+// What is on the screen now, as plain lines and dots, for the change from one sketch to the next.
+function outline() {
+  return {
+    lines: plates.map((p) => [...p.out, p.out[0]].flatMap(([x, y]) => onScreen({ x, y }))),
+    dots: plates.flatMap((p, i) => Array.from({ length: KIT[p.k].tone ? NOTES : 1 }, (_, z) => { const c = at(i, z); return [...onScreen(c), Math.min(p.r * 0.4, 30)]; })),
+  };
+}

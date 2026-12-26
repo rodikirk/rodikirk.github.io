@@ -23,3 +23,4 @@
   #loop { left: 50%; bottom: var(--low); width: auto; flex-direction: row-reverse; align-items: center; } #pedal { min-width: 5.5rem; min-height: var(--rk-hit); }
 }
 #loop[hidden] { display: none; }
+canvas { cursor: pointer; }

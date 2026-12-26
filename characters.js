@@ -33,20 +33,20 @@ const PAINT = [0, 3, 1, 2, 0, 3, 1, 4];                                    // ea
 
 // The eight shapes, as points round an outline. Half their height is 1.
 const STEPS = 120;
-function outline(corners) {   // even steps along straight sides
+function evenly(corners) {   // even steps along straight sides
   const n = corners.length, len = corners.map((c, i) => Math.hypot(corners[(i + 1) % n][0] - c[0], corners[(i + 1) % n][1] - c[1])), all = len.reduce((a, b) => a + b);
   return Array.from({ length: STEPS }, (_, k) => { let d = (k / STEPS) * all, i = 0; while (d > len[i]) d -= len[i++]; const a = corners[i], b = corners[(i + 1) % n], f = d / len[i]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; });
 }
 const around = (n, from, to, rad = () => 1) => Array.from({ length: n }, (_, i) => { const t = from + ((to - from) * i) / n; return [Math.cos(t) * rad(i), Math.sin(t) * rad(i)]; });
 const FORMS = [
-  outline(around(60, 0, 2 * Math.PI)),                                                             // home
-  outline(Array.from({ length: 60 }, (_, i) => { const t = (i / 60) * 2 * Math.PI; return [Math.sin(t) * Math.sin(t / 2), -Math.cos(t)]; })),   // second
-  outline([...around(30, 0, Math.PI), [-1, 0]].map(([x, y]) => [x * 1.15, y * 1.15 - 0.45])),      // third
-  outline([[-0.85, -0.85], [0.85, -0.85], [0.85, 0.85], [-0.85, 0.85]]),                          // fourth
-  outline([[-0.85, -0.95], [0.85, -0.95], [0.32, 0], [0.85, 0.95], [-0.85, 0.95], [-0.32, 0]]),          // halfway
-  outline([[0, -1.1], [1.05, 0.75], [-1.05, 0.75]]),                                              // fifth
-  outline(around(60, 0, 2 * Math.PI, (i) => 0.82 + 0.24 * Math.cos((i / 60) * 8 * Math.PI))),       // sixth
-  outline(around(10, -Math.PI / 2, 1.5 * Math.PI, (i) => (i % 2 ? 0.52 : 1.12))),                  // seventh
+  evenly(around(60, 0, 2 * Math.PI)),                                                             // home
+  evenly(Array.from({ length: 60 }, (_, i) => { const t = (i / 60) * 2 * Math.PI; return [Math.sin(t) * Math.sin(t / 2), -Math.cos(t)]; })),   // second
+  evenly([...around(30, 0, Math.PI), [-1, 0]].map(([x, y]) => [x * 1.15, y * 1.15 - 0.45])),      // third
+  evenly([[-0.85, -0.85], [0.85, -0.85], [0.85, 0.85], [-0.85, 0.85]]),                          // fourth
+  evenly([[-0.85, -0.95], [0.85, -0.95], [0.32, 0], [0.85, 0.95], [-0.85, 0.95], [-0.32, 0]]),          // halfway
+  evenly([[0, -1.1], [1.05, 0.75], [-1.05, 0.75]]),                                              // fifth
+  evenly(around(60, 0, 2 * Math.PI, (i) => 0.82 + 0.24 * Math.cos((i / 60) * 8 * Math.PI))),       // sixth
+  evenly(around(10, -Math.PI / 2, 1.5 * Math.PI, (i) => (i % 2 ? 0.52 : 1.12))),                  // seventh
 ];
 // How each one carries itself: lean, stretch, how far it steps, and where its bead sits. t is seconds, gone falls from 1 to 0.
 const MANNERS = [

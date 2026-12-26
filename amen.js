@@ -6,8 +6,10 @@
 //   Pull it down     slowed like a tape, so the pitch falls too (DOWN)
 //   Pull it along    to the right loops everything from there to your finger. To the left plays it backwards
 //   Two fingers      loop what is between them. The one that landed first is where it starts
-//   Let go           the last of it is thrown into the echo, and the break goes on from where it would have been: the hollow
-//                    bead shows where that is
+//   Let go           the last of it is thrown into the echo, the faster the further, and the break goes on from where it would
+//                    have been: the hollow bead shows where that is
+//   Where            on the string is loudest, away from it softer, and it is heard from the side you are on
+//   Play, pause      the whole sound is a tape: it winds down and up, and goes on from where it stopped (spin)
 //
 // Nothing is ever out of time: what you do starts on the next 32nd note, and the break comes back on the next eighth. The
 // drummer's own push and pull is kept, whatever is played (late).
@@ -25,21 +27,33 @@ const $ = (id) => document.getElementById(id), mod = (n, m) => ((n % m) + m) % m
 // A note sent to the engine cannot be called back, so a change of mind moves to the next strip and shuts the last one.
 const STRIPS = 6;
 Object.assign(RK_SOUND_OPTIONS, { strips: STRIPS + 1, quality: "light" });
-let ready = false, wanted = null, asked = 0;   // wanted: what to play as soon as there is sound, asked for at this time
+let ready = false, wanted = null;   // wanted: what to play as soon as there is sound
+// The tape's motor: 1 is going, 0 is standing. Tilt runs the same tape through rk.speed, so what it asks for is kept and the two are multiplied.
+let motor = 1, tilted = 1, tape = null;
+function spin(to, glide) { motor = to; if (tape) tape(tilted * to, glide); }
 {
   const start = Audio.unlock; let first = true;
   Audio.unlock = function () {
     if (this.running) return this.ctx;
     const ctx = start.call(this), rk = this.rk;
-    if (first && rk) { first = false; load(rk).then(() => { ready = true; }, (e) => { $("say").textContent = "The break did not load. Open the page again to try once more."; console.warn(e); }); }
+    if (first && rk) { first = false; tape = rk.speed.bind(rk); rk.speed = (rate, glide) => { tilted = rate; tape(rate * motor, glide); }; load(rk).then(() => { ready = true; }, (e) => { $("say").textContent = "The break did not load. Open the page again to try once more."; console.warn(e); }); }
     return ctx;
   };
 }
 async function load(rk) {
-  const got = await fetch("amen-break.wav"); if (!got.ok) throw new Error("amen-break.wav: " + got.status);
-  const all = Break.versions(Break.read(await got.arrayBuffer()), AMEN);
+  const all = Break.versions(await small().catch(async (e) => { console.warn("amen-break.m4a:", e.message, "Loading the WAV."); return Break.read(await bytes("amen-break.wav")); }), AMEN);
   await Promise.all(Object.entries(all).map(([name, v]) => rk.loadSample("amen-" + name, { channels: [v.samples], sampleRate: AMEN.rate }).then(() => rk.loadInstrument(Break.instrument(name, v.starts)))));
   tone(rk);
+}
+async function bytes(file) { const got = await fetch(file); if (!got.ok) throw new Error(file + ": " + got.status); return got.arrayBuffer(); }
+// The recording as AAC, a third of the size. A browser may leave some silence in front of what it decodes, so the first loud peak
+// is put back where it is in the WAV. If anything is not as it should be, the WAV is used.
+const PEAK = 19666;
+async function small() {
+  const x = (await new OfflineAudioContext(1, 1, AMEN.rate).decodeAudioData(await bytes("amen-break.m4a"))).getChannelData(0); let at = 0;
+  for (let i = PEAK - 400; i < PEAK + 4000; i++) if (Math.abs(x[i]) > Math.abs(x[at])) at = i;
+  const off = at - PEAK; if (!(Math.abs(x[at]) > 0.8) || off < -2 || x.length - off < AMEN.length - 64) throw new Error("not as expected");
+  const out = new Float32Array(AMEN.length); out.set(x.subarray(Math.max(0, off), Math.max(0, off) + AMEN.length)); return out;
 }
 // An old sampler, pushed a little, in a small room.
 function tone(rk) { for (let s = 1; s <= STRIPS; s++) rk.strip(s).glide(0.002).grit(32000, 12).drive(0.22).lift(0.5).sends({ room: 0.07, reverb: 0.03 }); echo(); }
@@ -61,27 +75,28 @@ const placeAt = (t) => (t - zero) / eighth();
 // The first place on a grid of 1/per that can still be reached.
 const soon = (per) => { const t = now() + 0.004; let p = Math.floor(placeAt(t) * per - 1) / per; while (timeAt(p) < t) p += 1 / per; return p; };
 
-// An iPhone starts sound for a tap, but not for a finger that has been held or dragged. So wait until there is sound, and say what is missing.
-function waiting() {
-  if (!wanted) return;
-  if (ready && Audio.running) { const go = wanted; wanted = null; say(); go(); } else if (!Audio.running && performance.now() - asked > 400) $("say").textContent = "tap once for sound";
-}
+// An iPhone starts sound as a tap lifts, but not for a finger that has been held or dragged. So wait until there is sound.
+function waiting() { if (wanted && ready && Audio.running) { const go = wanted; wanted = null; say(); go(); } }
+// From rest. A hit answers at once; play winds the tape up.
+const WIND = 0.13, SLOW = 0.17, DOWN_FOR = 1400;   // how slowly the tape gets going and stops (seconds), and how long until it stands (ms)
 function begin(p, first) {
-  if (!ready || !Audio.running) { if (!wanted) asked = performance.now(); wanted = () => begin(p, first && holding() ? holding() : null); shown(); return; }
-  const rk = Audio.rk; clearTimeout(stopping); stopping = 0;
-  for (let s = 1; s <= STRIPS; s++) rk.strip(s).gain(s === strip ? 1 : 0);
-  Audio.deck.start(0.02);
-  zero = now() + 0.05 - (p + late1(p)) * eighth(); head = p; mem = Break.memory(); fresh = p; cues = []; swap = null; opened = p; openedAt = 0; tempo = 0;
+  if (!ready || !Audio.running) { wanted = () => begin(p, first && holding()); shown(); return; }
+  const rk = Audio.rk; clearTimeout(stopping); clearTimeout(winding); if (playing) rk.cancelNotes();
+  for (let s = 1; s <= STRIPS; s++) { const on = rk.strip(s).gain(s === strip ? 1 : 0); if (playing) on.allNotesOff(); }
+  zero = now() + 0.012 - (p + late1(p)) * eighth(); head = p; mem = Break.memory(); fresh = p; cues = []; swap = null; opened = p; openedAt = 0; tempo = 0;
   mode = first || { auto: true }; if (first) first.from = p;
-  playing = true; clearInterval(timer); timer = setInterval(send, 20); send(); shown();
-}
-let stopping = 0, opened = -Infinity, openedAt = 0, tempo = 0;   // opened, openedAt: the place and time the strip now playing took over. tempo: one waiting for a change to go through
-function halt(slowly = true) {
-  if (!playing || stopping) return;
-  if (slowly) Audio.deck.stop(0.6);   // a hand on the record
-  stopping = setTimeout(() => { stopping = 0; playing = false; clearInterval(timer); for (let s = 1; s <= STRIPS; s++) Audio.rk.strip(s).gain(0).allNotesOff(); cues = []; mode = swap = null; shown(); wake(900); }, slowly ? 620 : 0);
+  playing = true; clearInterval(timer); timer = setInterval(send, 20); send();
+  if (first) spin(1, 0); else { spin(0, 0); motor = 1; winding = setTimeout(() => spin(1, WIND), 30); }
   shown();
 }
+let stopping = 0, winding = 0, opened = -Infinity, openedAt = 0, tempo = 0;   // opened, openedAt: the place and time the strip now playing took over. tempo: one waiting for a change to go through
+const going = () => playing && motor === 1;
+function pause(slowly = SLOW) {
+  if (!going()) return; clearTimeout(winding); spin(0, slowly);
+  stopping = setTimeout(() => { clearInterval(timer); wake(100); }, DOWN_FOR);
+  shown();
+}
+function resume() { clearTimeout(stopping); clearInterval(timer); timer = setInterval(send, 20); spin(1, WIND); shown(); wake(400); }
 // From place p on, play something else. Nothing happens to what is playing until p is near, so another change can still replace this one.
 function change(p, to) {
   p = Math.max(to.auto || !swap ? p : Math.min(p, swap.p), to.auto ? Math.ceil(opened - 1e-6) : opened);   // what has been handed over already cannot be taken back
@@ -121,20 +136,20 @@ function one(s) {
   const n = Math.max(0, Math.floor((head - base) / Math.max(1, s.long) + 1e-6)), list = s.cells, cell = list ? list[n % list.length] : s.cell;
   const t = Math.max(timeAt(head), openedAt), hit = Math.round(mod(head, 1) * s.div), fast = s.div >= 4, whole = Math.max(1, (s.len || 1) * s.div), k = Math.round((head - mode.from) * s.div);
   // A roll leans on its first hit and rocks from side to side. The ones it plays by itself swell or die away.
-  const vel = s.rise ? 0.45 + 0.55 * (s.rise > 0 ? (k + 1) / whole : 1 - k / whole) : s.div > 1 && hit ? 0.78 : 1;
+  const vel = (s.loud || 1) * (s.rise ? 0.45 + 0.55 * (s.rise > 0 ? (k + 1) / whole : 1 - k / whole) : s.div > 1 && hit ? 0.78 : 1);
   // How far it is pulled is read afresh for every hit, so pitch, echo and tremolo follow the finger without starting again.
   if (!mode.auto && grabs.size) s.pull = pullNow();
   const pull = s.pull === undefined ? stepsOf(s) : s.pull, deep = mode.auto ? 0 : deepAt(pull), swell = 1 - deep * dip(Math.round(mod(head, CELLS) * s.div));
   const tune = s.long > 1 ? -12 * Math.log2(s.long) : s.rise ? (s.rise * 7 * k) / whole : s.div > 1 ? CLIMB * Math.max(0, pull) : 0;
   send1(s.div > 1 || s.long > 1 ? Math.round(20 * (0.25 + 0.55 * Math.min(1, pull > 0 ? pull / TOP : -pull / 2))) / 20 : 0, Math.max(now(), t - 0.002));
-  Audio.rk.note({ strip, instrument: s.back ? "amen-back" : "amen-on", pitch: cell, velocity: Math.sqrt(vel * swell), when: t, duration: Math.max(0.01, timeAt(end) - t), tune: 12 * Math.log2(NATURAL / eighth()) + tune, pan: fast ? (k % 2 ? 0.3 : -0.3) : 0 });
+  Audio.rk.note({ strip, instrument: s.back ? "amen-back" : "amen-on", pitch: cell, velocity: Math.sqrt(vel * swell), when: t, duration: Math.max(0.01, timeAt(end) - t), tune: 12 * Math.log2(NATURAL / eighth()) + tune, pan: fast ? (k % 2 ? 0.3 : -0.3) : s.side || 0 });
   cues.push({ t, cell, end: timeAt(end), back: !!s.back, long: s.long, div: s.div, vel: vel * swell });
   head = end;
 }
 function setTempo(to) {
   to = constrain(to, 80, 220); $("bpm").textContent = to; if (playing && swap) { tempo = to; return; }
   if (playing) { const t = timeAt(head), n = Math.floor(head + 1e-6), f = head - n, g = n + late1(n) + f * (1 + late1(n + 1) - late1(n)); bpm = to; zero = t - g * eighth(); }
-  bpm = to; echo();
+  bpm = to; echo(); stir(3);
 }
 
 // ---------- hands ----------
@@ -150,7 +165,7 @@ function holding() {
   const [a, b] = list, from = a.cell, to = b ? b.cell + b.along : constrain(a.cell + a.along, 0, CELLS - 1), back = to < from, cells = [];
   for (let c = from; back ? c >= to : c <= to; c += back ? -1 : 1) cells.push(c);
   const up = list.reduce((most, g) => (Math.abs(g.up) > Math.abs(most) ? g.up : most), 0), level = Math.trunc(up);
-  return { cells, back, div: level > 0 ? UP[Math.min(level, UP.length - 1)] : 1, long: level < 0 ? (back ? 2 : DOWN[Math.min(-level, DOWN.length - 1)]) : 1 };
+  return { cells, back, loud: a.loud, side: a.side, div: level > 0 ? UP[Math.min(level, UP.length - 1)] : 1, long: level < 0 ? (back ? 2 : DOWN[Math.min(-level, DOWN.length - 1)]) : 1 };
 }
 let held = null;   // what the hands are asking for
 const same = (a, b) => a && b && a.div === b.div && a.long === b.long && a.back === b.back && a.cells[0] === b.cells[0];
@@ -161,7 +176,7 @@ function regrab() {
     if (playing) change(soon(1), { auto: true }); return;
   }
   const was = held; held = h; say();
-  if (!playing || stopping) { begin(h.cells[0], h); return; }
+  if (!going()) { begin(h.cells[0], h); return; }
   const live = swap ? swap.to : mode;
   // Only the far end moved: it goes on without a break. Anything else starts on the next 32nd.
   if (was && same(was, h)) { if (!live.auto) live.cells = h.cells; return; }
@@ -174,27 +189,32 @@ function say() {
     if (h.cells.length > 1) words.push(h.back ? "backwards " + h.cells.length : "loop " + h.cells.length); if (h.div > 1) words.push(NAMES[h.div], "up " + Math.round(CLIMB * Math.max(0, pullNow()))); if (h.long > 1) words.push(h.long > 2 ? "quarter speed" : "half speed");
     if (!words.length) words.push("hold");
   }
-  $("say").textContent = h ? words.join(", ") : grabbed ? "" : "hold a hit, then pull it up, down or along";
+  $("say").textContent = words.join(", ");
 }
 function shown() {
-  const on = playing && !stopping || !!wanted && Audio.running, icon = $("play").querySelector("rk-symbol"); icon.setAttribute("name", on ? "stop" : "play"); icon.setAttribute("label", on ? "stop" : "play");
+  const on = going() || !!wanted && Audio.running, icon = $("play").querySelector("rk-symbol"); icon.setAttribute("name", on ? "pause" : "play"); icon.setAttribute("label", on ? "pause" : "play");
 }
-const press = () => { if (wanted && Audio.running) { wanted = null; shown(); } else if (playing && !stopping) halt(); else { begin(0); shown(); } wake(400); };
+const press = () => { unshow(); if (wanted && Audio.running) { wanted = null; shown(); } else if (going()) pause(); else if (playing) resume(); else begin(0); wake(400); };
 function hands() {
-  const board = $("board"), menu = $("set"), take = (id, g) => { grabs.set(id, { along: 0, up: 0, ...g }); grabbed = true; regrab(); };
+  const board = $("board"), menu = $("set"), take = (id, g) => { unshow(); grabs.set(id, { along: 0, up: 0, ...g }); grabbed = true; regrab(); };
   board.addEventListener("pointerdown", (e) => {
     if (e.button || menu.matches(":popover-open")) return; const cell = cellAt(e.clientX, e.clientY); if (cell < 0) return;
     try { board.setPointerCapture(e.pointerId); } catch (x) {}
-    take(e.pointerId, { cell, x: e.clientX, y: e.clientY, dx: 0, dy: 0, pull: 0, notch: constrain((e.clientY - barH - 14) / (TOP + 0.1), 13, notch) });
+    over = -1; take(e.pointerId, { ...grip(cell, e.clientX, e.clientY), t: e.timeStamp });
   });
   board.addEventListener("pointermove", (e) => {
-    const g = grabs.get(e.pointerId); if (!g) return; g.dx = e.clientX - g.x; g.dy = e.clientY - g.y;
+    const g = grabs.get(e.pointerId); if (!g) { if (e.pointerType === "mouse") hover(cellAt(e.clientX, e.clientY)); return; }
+    const dt = Math.max(1, e.timeStamp - g.t); g.speed += (Math.hypot(e.clientX - g.x - g.dx, e.clientY - g.y - g.dy) / dt - g.speed) * Math.min(1, dt / 40); g.t = e.timeStamp;
+    g.dx = e.clientX - g.x; g.dy = e.clientY - g.y;
     const along = Math.round(g.dx / cellW), up = -g.dy / g.notch; g.pull = up; wake(200);
     // Once a finger is somewhere it has to mean it to leave: a third of a step past the line.
     const a = Math.abs(g.dx / cellW - g.along) > 0.65 ? along : g.along, u = Math.abs(up - g.up) > 0.75 ? Math.round(up) : g.up;
     if (a !== g.along || u !== g.up) { g.along = a; g.up = u; regrab(); } else say();
   });
-  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) board.addEventListener(type, (e) => letGo(e.pointerId));
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) board.addEventListener(type, (e) => letGo(e.pointerId, e.timeStamp));
+  board.addEventListener("pointerleave", () => hover(-1));
+  // Between the controls there is nothing to play, but the string above feels it.
+  addEventListener("pointerdown", (e) => { if (e.target.matches?.(".tray") || (e.target === board && cellAt(e.clientX, e.clientY) < 0)) { rings.push({ r: rows - 1, x: constrain(e.clientX, left, right), by: 6, t0: millis() }); wake(400); } });
   board.addEventListener("touchstart", (e) => { if (Audio.running && e.cancelable) e.preventDefault(); }, { passive: false });   // no magnifier, no made-up clicks
   board.addEventListener("contextmenu", (e) => e.preventDefault());
   // Every number is a hit here, so they do not open the other widgets.
@@ -210,17 +230,42 @@ function hands() {
   }, true);
   addEventListener("keyup", (e) => letGo(e.code));
   addEventListener("blur", () => { if (grabs.size) { grabs.clear(); regrab(); } });
-  document.addEventListener("visibilitychange", () => { if (document.hidden) { wanted = null; grabs.clear(); held = null; say(); halt(false); } });
+  document.addEventListener("visibilitychange", () => { 
+    if (document.hidden) { unshow(); wanted = null; grabs.clear(); regrab(); away = going(); pause(0.02); }
+    else if (away) { away = false; resume(); }
+  });
   $("play").addEventListener("click", press);
   for (const [id, by] of [["slower", -5], ["faster", 5]]) $(id).addEventListener("click", () => setTempo((tempo || bpm) + by));
   const slide = $("mangle"), at = () => slide.style.setProperty("--at", slide.value + "%");
-  slide.addEventListener("input", () => { m = slide.value / 100; fresh = -Infinity; at(); }); at();
+  slide.addEventListener("input", () => { m = slide.value / 100; fresh = -Infinity; at(); stir(4); }); at();
 }
-function letGo(id) {
+let away = false, over = -1;   // away: it was playing when the page was left. over: the hit under a mouse that is not pressed, which stands up a little
+function hover(c) { if (c !== over) { over = c; wake(200); } }
+// A finger on a cell. How near the string it is says how loud, and where it is across the page says from which side.
+function grip(cell, x, y) {
+  return { cell, x, y, dx: 0, dy: 0, pull: 0, speed: 0, up: 0, along: 0, loud: 1 - 0.55 * Math.min(1, Math.abs(y - lineOf(rowOf(cell))) / (rowH / 2)) ** 1.5, side: 0.3 * ((2 * (x - left)) / (right - left) - 1), notch: constrain((y - barH - 14) / (TOP + 0.1), 13, notch) };
+}
+function letGo(id, when) {
   const g = grabs.get(id); if (!g) return; grabs.delete(id);
-  if (!grabs.size && playing && !stopping) { send1(0.8, now()); laid[strip] = -1; }
-  if (g.dy) { const r = rowOf(g.cell); rings.push({ r, x: xOf(g.cell) + (g.dx || 0), by: constrain(g.dy, -rowH * 0.45, rowH * 0.45), t0: millis(), slow: true }); }
-  regrab();
+  const flick = Math.min(1, when - g.t < 60 ? g.speed / 1.5 : 0);   // how hard it is thrown
+  if (!grabs.size && going()) { send1(0.55 + 0.45 * flick, now()); laid[strip] = -1; }
+  twang(g, 1 + 0.6 * flick); regrab();
+}
+function twang(g, by) { if (g.dy) rings.push({ r: rowOf(g.cell), x: constrain(xOf(g.cell) + g.dx, left, right), by: constrain(g.dy * by, -rowH * 0.45, rowH * 0.45), t0: millis(), slow: true }); }
+const stir = (by) => { for (let r = 0; r < rows; r++) rings.push({ r, x: lerp1(left, right, 0.3 + 0.15 * r), by: r % 2 ? by : -by, t0: millis() }); wake(400); };
+
+// ---------- it shows itself: soon after the page opens a hand that is not there pulls a snare up, down and along, without a sound ----------
+const PATH = [[0.15, 0, 0], [0.7, 3.3, 0], [0.95, 3.3, 0], [1.6, -2, 0], [1.8, -2, 0], [2.1, 0, 0.1], [2.6, 0, 2], [2.9, 0, 2]];   // at this second, this many steps up and cells along
+function shows() {
+  if (grabbed || playing || wanted || document.hidden || calm.matches) return;
+  const cell = 18; grabs.set("show", { ...grip(cell, along(cell, 0.35), lineOf(rowOf(cell))), t0: millis() }); wake(3000);
+}
+function unshow() { if (grabs.delete("show")) held = null; }
+function showing(t) {
+  const g = grabs.get("show"); if (!g) return; const s = (t - g.t0) / 1000, n = PATH.findIndex((p) => p[0] > s);
+  if (n < 0) { unshow(); g.dy = -rowH * 0.25; twang(g, 1); return; }
+  const [t1, u1, a1] = PATH[n], [t0, u0, a0] = PATH[n - 1] || [0, 0, 0], f = (s - t0) / (t1 - t0), k = f * f * (3 - 2 * f);
+  g.pull = lerp1(u0, u1, k); g.dy = -g.pull * g.notch; g.dx = lerp1(a0, a1, k) * cellW; g.up = Math.round(g.pull); g.along = Math.round(g.dx / cellW); held = holding(); wake(200);
 }
 
 // ---------- where things are ----------
@@ -244,14 +289,15 @@ function measure() {
 const along = (c, f = 0.5) => { const e = edges[rowOf(c)], k = c % cols; return e[k] + (e[k + 1] - e[k]) * f; };
 const xOf = (c) => along(c);
 function cellAt(x, y) {
-  if (y > top0 + rowH * rows + 8) return -1; const r = constrain(Math.floor((y - top0) / rowH), 0, rows - 1); let k = 0; while (k < cols - 1 && x >= edges[r][k + 1]) k++;
+  if (y > $("play").getBoundingClientRect().top) return -1; const r = constrain(Math.floor((y - top0) / rowH), 0, rows - 1); let k = 0; while (k < cols - 1 && x >= edges[r][k + 1]) k++;
   return r * cols + k;
 }
 
 function setup() {
   pixelDensity(Math.min(2, window.devicePixelRatio || 1));
   createCanvas(windowWidth, windowHeight).elt.setAttribute("aria-hidden", "true");
-  chrome(); Tilt.mount(document.querySelector(".tray"), { tape: true, playing: () => playing }); layout(); hands(); say(); Audio.unlock();
+  chrome(); Tilt.mount(document.querySelector(".tray"), { tape: true, playing: going }); layout(); hands(); Audio.unlock();
+  setTimeout(shows, 700); setTimeout(shows, 9000);
 }
 function windowResized() { resizeCanvas(windowWidth, windowHeight); layout(); }
 
@@ -315,7 +361,7 @@ function trace(r, t) {
   const out = [], put = (x, y, w) => out.push([x, lineOf(r) + off(r, x, t) + y, w]), step = width < 721 ? 0.8 : 1.2;
   for (let x = edge; x < left; x += 8) put(x, 0, 0);
   for (let c = r * cols; c < (r + 1) * cols; c++) {
-    const hits = HITS[c], x0 = along(c, 0), w = along(c, 1) - x0, to = done(c), n = hits.length, hold = held && to ? 0.82 : 0.6;
+    const hits = HITS[c], x0 = along(c, 0), w = along(c, 1) - x0, to = done(c), n = hits.length, hold = held && to ? 0.82 : c === over ? 0.74 : 0.6;
     const energy = hits.map((what, i) => { const a = alive.get(c * 2 + i); if (!a || t < a.t0) return [hold, 0]; const s = t - a.t0, e = a.loud * Math.max(0, 1 - s / a.life) ** 1.5, shake = calm.matches ? 0 : 0.1 * e * Math.cos((s / 1000) * DRUMS[what].shake / a.slow); return [hold + (1.08 - hold) * e + shake, e]; });
     const keep = to && to.div > 1 ? Math.max(1 / to.div, DRUMS[hits[0]].start / n) : 1, cut = to ? Math.min(to.div, Math.max(2, Math.floor(w / 9))) : 1, deep = held && to && to.div > 1 ? deepAt(pullNow()) : 0;
     // The line is never so thick that it closes the space between two swings, however short the roll.
@@ -337,7 +383,7 @@ function ink(points, colour) {
 }
 // How far the whole string is off its line at x. The hand pulls it into a corner, and the big drums nudge it.
 function off(r, x, t) {
-  let y = 0;
+  let y = 0.13 * m * rowH * Math.sin((Math.PI * (r + 2) * (x - edge)) / (width - edge)) * (r % 2 ? 1 : -1);   // the more it is mangled, the slacker the strings
   for (const g of moving[r] || []) {
     const s = (t - g.t0) / 1000;
     const d = x < g.x ? (x - edge) / (g.x - edge) : (width - x) / (width - g.x); y += g.by * d * (calm.matches ? 0 : Math.cos(s * (g.slow ? 46 : 80)) * Math.exp(-s * (g.slow ? 5 : 9)));
@@ -367,9 +413,10 @@ function make(t) {
 }
 function draw() {
   waiting();
-  const t = millis(), sound = playing && Audio.rk ? now() - Audio.rk.latency : 0;
+  const t = millis(), sound = playing && Audio.rk ? now() - Audio.rk.latency : 0, turning = playing && Audio.rk.tapeSpeed > 0;
+  showing(t);
   while (cues.length && cues[0].t <= sound) { now1 = cues.shift(); strike(now1); }
-  if (!owed && !playing && performance.now() > awake && !rings.length && !alive.size) return;
+  if (!owed && !turning && performance.now() > awake && !rings.length && !alive.size) return;
   owed = false; make(t); pulling();
   rings = rings.filter((g) => t - g.t0 < (g.slow ? 900 : 500)); for (const [k, a] of alive) if (t - a.t0 > a.life) { alive.delete(k); owed = true; }
   moving = Array.from({ length: rows }, (_, r) => rings.filter((g) => g.r === r && t >= g.t0));
@@ -379,6 +426,7 @@ function draw() {
   for (let r = 0; r < rows; r++) ink(trace(r, t), fg);
   if (playing && sound >= zero - 0.1) beads(sound, t, bg, fg, spot);
   if (held) ladder(fg, faint);
+  const hand = grabs.get("show"); if (hand) { noFill(); stroke(fg); strokeWeight(2); circle(hand.x + hand.dx, hand.y + hand.dy, 30); }
 }
 // How far a finger has pulled, beside the finger: a mark for each speed, then a line for the tremolo. The dark one is where it is.
 function ladder(fg, faint) {
@@ -394,4 +442,15 @@ function beads(sound, t, bg, fg, spot) {
   if (held) { const p = mod(placeAt(sound), CELLS), [x, y] = at(Math.floor(p), p % 1); stroke(fg); strokeWeight(2); fill(bg); circle(x, y, 13); }
   if (!now1) return;
   const f = constrain((sound - now1.t) / (eighth() * now1.long), 0, 1), [x, y] = at(now1.cell, now1.back ? 1 - f : f); bead(x, y, 15, spot);
+}
+
+// What is on the screen now, as plain lines and dots, for the change from one sketch to the next: each string in a few lengths.
+function outline() {
+  const t = millis(), parts = 12 / rows, lines = [], dots = [];
+  for (let r = 0; r < rows; r++) {
+    const all = trace(r, t), n = parts * 119;
+    for (let k = 0; k < parts; k++) lines.push(Array.from({ length: 120 }, (_, i) => all[Math.round(((k * 119 + i) / n) * (all.length - 1))].slice(0, 2)).flat());
+  }
+  if (playing && now1) dots.push([xOf(now1.cell), lineOf(rowOf(now1.cell)), 7.5]);
+  return { lines, dots };
 }
