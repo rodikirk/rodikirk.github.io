@@ -13,6 +13,10 @@ body:has(#now:not(:empty), #say:not(:empty)) .who { padding-bottom: 1.2rem; }
 #tilt[hidden] { display: none; }
 #tilt[aria-pressed="true"] { color: var(--rk-ink); }
 .transport { display: flex; flex: none; gap: var(--rk-space-2); }
+/* Cutoff and resonance, always in reach. */
+#filter { display: flex; align-items: flex-end; gap: var(--rk-space-5); min-width: 0; }
+#filter .group { display: flex; flex-direction: column; align-items: flex-start; flex: 0 1 11rem; width: 11rem; min-width: 4.5rem; }
+#filter .rk-slide { width: 100%; min-width: 0; }
 .tray .rk-go { min-height: var(--rk-hit); min-width: var(--rk-hit); }
 #voice { width: 6rem; padding: 0; }
 .rk-slide { --rk-spot: var(--rk-ink); }  /* the spot colour belongs to the bead that is sounding */
@@ -53,6 +57,8 @@ output { font-variant-numeric: tabular-nums; }
   .tray { flex-wrap: wrap; left: var(--rk-space-3); right: var(--rk-space-3); }
   .readout { left: calc(var(--rk-space-3) + var(--rk-hit) + var(--rk-space-1)); }
   .tray .transport { order: -1; flex: 1 0 100%; }
+  /* On a phone they have a row of their own, above the buttons. */
+  #filter { order: -2; flex: 1 0 100%; } #filter .group { flex: 1; width: auto; } #filter .rk-slide { margin-top: calc(-1 * var(--rk-space-2)); }
   #tilt { margin-right: var(--rk-space-1); }
   .tray .transport .rk-go { flex: 1; padding: 0; }
   .tray .transport .rk-go:has(> rk-symbol):not(#play) { flex: 0 0 var(--rk-hit); }
@@ -61,6 +67,7 @@ output { font-variant-numeric: tabular-nums; }
 @media (orientation: landscape) and (max-height: 480px) {
   .tray { flex-wrap: nowrap; gap: var(--rk-space-3); }
   .tray .transport { order: 0; flex: none; }
+  #filter { order: 0; flex: 0 1 auto; gap: var(--rk-space-3); } #filter .group { flex: 0 1 8rem; width: 8rem; }
   .tray .transport .rk-go { flex: none; padding: 0 var(--rk-space-3); }
   .tray .transport .rk-go:has(> rk-symbol) { flex: none; width: var(--rk-hit); padding: 0; }
   /* Odds: the slides sit beside the chain, so both are in view. */
@@ -73,4 +80,4 @@ output { font-variant-numeric: tabular-nums; }
   .rk-sheet .panel { grid-template-columns: 1fr 1fr; }
 }
 /* The smaller phones on their side have no room for words: they are only read out. The creature stands alone. */
-@media (orientation: landscape) and (max-height: 480px) and (max-width: 660px) { .readout, .who span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .tray .who { min-width: 0; padding-right: 0; } }
+@media (orientation: landscape) and (max-height: 480px) and (max-width: 760px) { #filter .group { min-width: 3.5rem; } .readout, .who span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .tray .who { min-width: 0; padding-right: 0; } }

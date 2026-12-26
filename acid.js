@@ -5,7 +5,7 @@
 // A bead runs along the string and sounds what it crosses. Where a step slides, the note is not struck again: the pitch
 // runs along the string to the next one, as on a 303.
 //
-// Hands: pull the string anywhere off its notes, up and down for tone, left and right for squelch. Drag a note up or down.
+// Hands: pull the string anywhere off its notes, up and down for cutoff, left and right for resonance. Drag a note up or down.
 // Tap it to make it louder, tap again to silence it, and again to bring it back. Stroke from one note to the next and they
 // slide; the same stroke again parts them. vary and new change the line; back undoes any of it. Space plays and stops.
 // On a phone, tilt makes the way it leans the speed of the tape.
@@ -335,7 +335,9 @@ const nextOf = (s) => (s.kind === L.REST ? "note" : s.accent ? "rest" : "accent"
 function setAs(i, as) { setKind(i, as !== "rest"); setMark(i, "accent", as === "accent"); }
 function setSlide(i, on) { if (on) { const p = (i + N - 1) % N; if (steps[p].kind === L.REST) setKind(p, true); } setMark(i, "slide", on); }
 const about = (i) => { const s = steps[i]; return `step ${i + 1}, ${s.kind === L.REST ? "rest" : nameOf(s) + (s.accent ? ", accent" : "") + (s.slide ? ", slide" : "")}`; };
-const filterSays = () => `tone ${Math.round(tone * 100)}, squelch ${Math.round(squelch * 100)}`;
+const filterSays = () => `cutoff ${Math.round(tone * 100)}, resonance ${Math.round(squelch * 100)}`;
+// The two slides and the line are the same filter: move one and the other follows.
+function toSlides() { for (const [id, v] of [["cutoff", tone], ["resonance", squelch]]) { const at = Math.round(v * 100); $(id).value = at; $(id).style.setProperty("--at", at + "%"); } }
 
 // While the line is stopped, a note sounds under the finger for as long as it is there, and bends with it.
 function sing(h, seconds) {
@@ -372,7 +374,7 @@ function boardEvents() {
     if (!h.way) { if (Math.hypot(dx, dy) < 7) return; h.way = !h.note ? "filter" : Math.abs(dx) > Math.abs(dy) ? "join" : "bend"; h.grab = place(steps[h.i].d) - h.h; h.col = h.i % cols; }
     if (h.way === "filter") {
       tone = constrain(tone - (y - h.py) / Math.min(320, trayAt - barH), 0, 1); squelch = constrain(squelch + (x - h.px) / Math.min(420, area.w * 0.8), 0, 1);
-      stale = true; h.at = where(x, y).at; h.pull = constrain(dy * 0.5, -34, 34); $("now").textContent = filterSays();
+      stale = true; h.at = where(x, y).at; h.pull = constrain(dy * 0.5, -34, 34); $("now").textContent = filterSays(); toSlides();
     } else if (h.way === "bend") {
       const b = blocks[h.r], to = 1 - (y - b.y - b.pad) / (b.h - 2 * b.pad) + h.grab, d = toPlace(to), s = steps[h.i];
       if (d !== s.d || s.kind === L.REST) { edit(h); setNote(h.i, d); glide(h, h.i); }
@@ -403,7 +405,7 @@ function boardEvents() {
     const k = e.key.toLowerCase(), s = steps[cursor], way = { arrowup: 1, arrowdown: -1, arrowright: 1, arrowleft: -1 }[k], along = k === "arrowleft" || k === "arrowright";
     const change = (fn) => { if (!e.repeat) remember(); fn(); preview(cursor); };
     let says = "";
-    if (way && e.shiftKey) { if (along) squelch = constrain(squelch + way * 0.05, 0, 1); else tone = constrain(tone + way * 0.05, 0, 1); stale = true; $("now").textContent = says = filterSays(); if (!e.repeat) preview(cursor); }
+    if (way && e.shiftKey) { if (along) squelch = constrain(squelch + way * 0.05, 0, 1); else tone = constrain(tone + way * 0.05, 0, 1); stale = true; toSlides(); $("now").textContent = says = filterSays(); if (!e.repeat) preview(cursor); }
     else if (along) cursor = (cursor + way + N) % N;
     else if (way) change(() => setNote(cursor, constrain(s.d + way, L.MIN, topD())));
     else if (e.repeat) return;
@@ -506,6 +508,8 @@ function controls() {
   press("slower", () => tempo(-2)); press("faster", () => tempo(2)); tempo(0);
   $("drums").addEventListener("change", (e) => (drums = e.target.checked));
   const slide = (id, min, max, set) => { const go = () => { const v = +$(id).value; $(id).style.setProperty("--at", ((v - min) / (max - min)) * 100 + "%"); set(v); }; $(id).addEventListener("input", go); go(); };
+  slide("cutoff", 0, 100, (v) => { tone = v / 100; stale = true; stir(); }); slide("resonance", 0, 100, (v) => { squelch = v / 100; stale = true; stir(); });
+  for (const id of ["cutoff", "resonance"]) $(id).addEventListener("change", () => { patches(); if (!playing) first(); });
   slide("swing", 50, 75, (v) => { swing = v; $("swingout").value = v + "%"; });
   const doors = [...$("evolve").children], pick = (d) => { evolve = +d.dataset.v; chosen(doors, d); }; doorsOf($("evolve"), () => doors, pick); pick(doors[0]);
   window.addEventListener("keydown", (e) => {

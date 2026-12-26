@@ -84,6 +84,10 @@ const Place = (() => {
   }
   let shown = location.href.split("#")[0], outlineOf = () => window.outline && window.outline();
   const picture = () => { try { return outlineOf() || null; } catch (e) { return null; } };
+  // The sketch the page was loaded on ran as plain scripts, so its names are everyone's, and one of them can hide a function of p5's
+  // (cells has a `scale`). These are the ones hidden; the sketches after it are handed p5's own.
+  let hiding = null;
+  const hidden = () => (hiding ||= Object.keys(p5.prototype).filter((n) => /^[a-z]\w*$/i.test(n) && typeof window[n] === "function" && typeof p5.instance[n] === "function" && new Function(`try { return ${n} !== window.${n}; } catch (e) { return false; }`)()));
   function swap(to, change, back) {
     const from = picture(), ground = theme(), veil = curtain(from, ground);
     // The one that is leaving.
@@ -105,7 +109,7 @@ const Place = (() => {
     field();
     // The one that is arriving.
     open = sketch(); owner = open; usesP5 = !!to.p5;
-    const made = new Function(`${to.code}\n;const _ = (f) => { try { return f(); } catch (e) {} };\nreturn { setup: _(() => setup), draw: _(() => draw), windowResized: _(() => windowResized), outline: _(() => outline) };\n//# sourceURL=${file(to.url) || "home"}.js`)();
+    const hid = to.p5 ? hidden() : [], made = new Function(...hid, `return (function () {\n${to.code}\n;const _ = (f) => { try { return f(); } catch (e) {} };\nreturn { setup: _(() => setup), draw: _(() => draw), windowResized: _(() => windowResized), outline: _(() => outline) };\n})();\n//# sourceURL=${file(to.url) || "home"}.js`)(...hid.map((n) => p5.instance[n].bind(p5.instance)));
     outlineOf = made.outline || window.outline || (() => null);
     if (to.p5) {
       // in c puts its own on the window. p5 has them there by now, or takes them from the function.

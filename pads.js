@@ -92,9 +92,10 @@ const LAYS = {
   grid: { lines: [0, 0.5, 1], sag: [0, 0, 0], track: 1, rows: [[[CLAP, 0.25], [SNARE, 0.5], [OPEN, 0.75], [VIBES, 1]], [[LOW, 0.25], [KICK, 0.5], [HAT, 0.75], [BASS, 1]]] },
 };
 // The layout for this screen, until you choose one: one hand on an upright phone, both on one lying on its side, and four by two,
-// as the keys are, on a wide screen.
-const suits = () => (innerHeight > innerWidth * 0.9 ? "upright" : Math.min(innerWidth, innerHeight) < 600 ? "fingers" : "grid");
-const kept = () => { try { return localStorage.getItem("rk-pads-layout"); } catch (e) { return null; } };
+// as the keys are, on a wide screen. With a mouse and keys it always opens four by two: the others are for hands on glass.
+const typed = matchMedia("(hover: hover) and (pointer: fine)").matches;   // a mouse and keys
+const suits = () => (typed && innerWidth >= 600 ? "grid" : innerHeight > innerWidth * 0.9 ? "upright" : Math.min(innerWidth, innerHeight) < 600 ? "fingers" : "grid");
+const kept = () => { if (typed) return null; try { return localStorage.getItem("rk-pads-layout"); } catch (e) { return null; } };
 let chosen = [new URLSearchParams(location.search).get("pads"), kept()].find((n) => Object.hasOwn(LAYS, n)), lay = chosen || suits();
 let plates = [], strings = [], first = [], track = 0;   // the pads, the lines between them, each sound's first pad, the height the loop runs along
 
@@ -172,7 +173,7 @@ const onScreen = ({ x, y }) => (laid ? [midX - (y - H / 2), midY + x - W / 2] : 
 // To another layout. A loop goes on, each hit moving to its sound's new place.
 function choose(name) {
   relay(name); chosen = name === suits() ? null : name;   // the one that suits the screen is no choice: it goes on following the screen
-  try { if (chosen) localStorage.setItem("rk-pads-layout", chosen); else localStorage.removeItem("rk-pads-layout"); } catch (e) {}
+  if (!typed) try { if (chosen) localStorage.setItem("rk-pads-layout", chosen); else localStorage.removeItem("rk-pads-layout"); } catch (e) {}
   const q = new URLSearchParams(location.search); if (q.has("pads")) { q.set("pads", lay); history.replaceState(null, "", "?" + q); }
 }
 function relay(name) {
@@ -375,7 +376,7 @@ function resting(faint, down) {
   });
 }
 // With a keyboard, the key for each sound, small, at the foot of its pad.
-const typed = matchMedia("(hover: hover) and (pointer: fine)").matches, letters = Object.fromEntries(Object.keys(CODES).map((c) => [c, { BracketLeft: "[", Semicolon: ";", Quote: "'" }[c] || c.slice(3)]));
+const letters = Object.fromEntries(Object.keys(CODES).map((c) => [c, { BracketLeft: "[", Semicolon: ";", Quote: "'" }[c] || c.slice(3)]));
 if (typed && navigator.keyboard && navigator.keyboard.getLayoutMap) navigator.keyboard.getLayoutMap().then((m) => { for (const c in letters) if (m.get(c)) letters[c] = m.get(c).toUpperCase(); wake(200); }, () => {});
 function keysOn(down) {
   const g = drawingContext; g.save(); g.font = LABEL; g.textAlign = "center"; g.textBaseline = "alphabetic";

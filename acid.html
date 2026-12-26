@@ -24,7 +24,7 @@
 <link rel="stylesheet" href="bar.css?v=6c890840">
 <link rel="stylesheet" href="style.css?v=e41ef9d0">
 <link rel="stylesheet" href="scale-picker.css?v=8f555748">
-<link rel="stylesheet" href="acid.css?v=8b8372d6">
+<link rel="stylesheet" href="acid.css?v=0835a378">
 <link rel="stylesheet" href="phone.css?v=5427189e">
 <script src="bar.js?v=6b315e0a" defer></script>
 <script src="p5.min.js?v=3af01ec8" defer></script>
@@ -35,9 +35,9 @@
 <script src="tilt.js?v=0fb6acf1" defer></script>
 <script src="acid-line.js?v=76e0a233" defer></script>
 <script src="acid-sound.js?v=ff32fb17" defer></script>
-<script src="acid.js?v=2063bef5" defer></script>
+<script src="acid.js?v=d2ccdae3" defer></script>
 <script src="theme.js?v=6ee9d39c"></script>
-<script src="place.js?v=004ec43c"></script>
+<script src="place.js?v=2f0c78d4"></script>
 <script type="module" src="rk/start.js?v=0.4.0"></script>
 </head>
 <body>
@@ -76,7 +76,7 @@
 <h1 class="sr-only">acid</h1>
 <p class="sr-only">Acid basslines that write themselves: a string bent into sixteen steps, and the odds that decide what comes next.</p>
 <div id="board" tabindex="0" role="application" aria-label="Bassline, sixteen steps" aria-describedby="boardhelp"></div>
-<p id="boardhelp" class="sr-only">Left and right choose a step. Up and down change its note. Enter turns it on or off, A gives it an accent, S makes the note before slide into it. Hold shift for the filter: up and down for tone, left and right for squelch. Space plays and stops.</p>
+<p id="boardhelp" class="sr-only">Left and right choose a step. Up and down change its note. Enter turns it on or off, A gives it an accent, S makes the note before slide into it. Hold shift for the filter: up and down for cutoff, left and right for resonance. Space plays and stops.</p>
 <div class="readout rk-figure rk-dim"><span id="now" aria-hidden="true"></span><span id="say" role="status"></span></div>
 <p id="told" class="sr-only" role="status"></p>
 <div class="tray">
@@ -87,6 +87,10 @@
     <button class="rk-go rk-go--line" type="button" id="new">new</button>
     <button class="rk-go rk-go--line" type="button" id="back" disabled><rk-symbol name="back" label="back to the line before"></rk-symbol></button>
     <button class="rk-go rk-go--line" type="button" id="tune" aria-haspopup="dialog"><rk-symbol name="tune" label="settings"></rk-symbol></button>
+  </div>
+  <div id="filter" role="group" aria-label="filter">
+    <label class="group"><span class="rk-label rk-dim">cutoff</span><input type="range" class="rk-slide" id="cutoff" min="0" max="100" value="48" aria-label="cutoff: how far the filter is open"></label>
+    <label class="group"><span class="rk-label rk-dim">resonance</span><input type="range" class="rk-slide" id="resonance" min="0" max="100" value="68" aria-label="resonance: how much the filter sings"></label>
   </div>
   <button class="rk-small rk-dim" type="button" id="tilt" aria-pressed="false" aria-label="tilt the phone to change the speed of the tape" hidden>tilt</button>
 </div>

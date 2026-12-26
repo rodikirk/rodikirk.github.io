@@ -1,5 +1,5 @@
 <div id="board" tabindex="0" role="application" aria-label="Bassline, sixteen steps" aria-describedby="boardhelp"></div>
-<p id="boardhelp" class="sr-only">Left and right choose a step. Up and down change its note. Enter turns it on or off, A gives it an accent, S makes the note before slide into it. Hold shift for the filter: up and down for tone, left and right for squelch. Space plays and stops.</p>
+<p id="boardhelp" class="sr-only">Left and right choose a step. Up and down change its note. Enter turns it on or off, A gives it an accent, S makes the note before slide into it. Hold shift for the filter: up and down for cutoff, left and right for resonance. Space plays and stops.</p>
 <div class="readout rk-figure rk-dim"><span id="now" aria-hidden="true"></span><span id="say" role="status"></span></div>
 <p id="told" class="sr-only" role="status"></p>
 <div class="tray">
@@ -10,6 +10,10 @@
     <button class="rk-go rk-go--line" type="button" id="new">new</button>
     <button class="rk-go rk-go--line" type="button" id="back" disabled><rk-symbol name="back" label="back to the line before"></rk-symbol></button>
     <button class="rk-go rk-go--line" type="button" id="tune" aria-haspopup="dialog"><rk-symbol name="tune" label="settings"></rk-symbol></button>
+  </div>
+  <div id="filter" role="group" aria-label="filter">
+    <label class="group"><span class="rk-label rk-dim">cutoff</span><input type="range" class="rk-slide" id="cutoff" min="0" max="100" value="48" aria-label="cutoff: how far the filter is open"></label>
+    <label class="group"><span class="rk-label rk-dim">resonance</span><input type="range" class="rk-slide" id="resonance" min="0" max="100" value="68" aria-label="resonance: how much the filter sings"></label>
   </div>
   <button class="rk-small rk-dim" type="button" id="tilt" aria-pressed="false" aria-label="tilt the phone to change the speed of the tape" hidden>tilt</button>
 </div>

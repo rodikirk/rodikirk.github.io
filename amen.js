@@ -18,7 +18,6 @@
 const { CELLS, HITS } = Break, NATURAL = (AMEN.length / AMEN.rate) / CELLS;   // seconds an eighth note lasts on the record
 const UP = [1, 2, 3, 4], DOWN = [1, 2, 4], TOP = 6;   // hits in each eighth note, a step at a time. TOP: how many steps up there are, the last ones all tremolo
 const CLIMB = 2, SWELL = 4;   // semitones a step. SWELL: how many repeats one swing of the tremolo takes
-const NAMES = { 2: "1/16", 3: "1/16 triplet", 4: "1/32" };
 const KEYS = ["Digit1 Digit2 Digit3 Digit4 Digit5 Digit6 Digit7 Digit8", "KeyQ KeyW KeyE KeyR KeyT KeyY KeyU KeyI", "KeyA KeyS KeyD KeyF KeyG KeyH KeyJ KeyK", "KeyZ KeyX KeyC KeyV KeyB KeyN KeyM Comma"].join(" ").split(" ");
 const TWO_PI1 = 2 * Math.PI;   // p5 has none until it has started
 const $ = (id) => document.getElementById(id), mod = (n, m) => ((n % m) + m) % m;
@@ -76,7 +75,7 @@ const placeAt = (t) => (t - zero) / eighth();
 const soon = (per) => { const t = now() + 0.004; let p = Math.floor(placeAt(t) * per - 1) / per; while (timeAt(p) < t) p += 1 / per; return p; };
 
 // An iPhone starts sound as a tap lifts, but not for a finger that has been held or dragged. So wait until there is sound.
-function waiting() { if (wanted && ready && Audio.running) { const go = wanted; wanted = null; say(); go(); } }
+function waiting() { if (wanted && ready && Audio.running) { const go = wanted; wanted = null; go(); } }
 // From rest. A hit answers at once; play winds the tape up.
 const WIND = 0.13, SLOW = 0.17, DOWN_FOR = 1400;   // how slowly the tape gets going and stops (seconds), and how long until it stands (ms)
 function begin(p, first) {
@@ -172,24 +171,16 @@ const same = (a, b) => a && b && a.div === b.div && a.long === b.long && a.back 
 function regrab() {
   const h = holding(); wake(400);
   if (!h) {
-    if (!held) return; held = null; say();
+    if (!held) return; held = null;
     if (playing) change(soon(1), { auto: true }); return;
   }
-  const was = held; held = h; say();
+  const was = held; held = h;
   if (!going()) { begin(h.cells[0], h); return; }
   const live = swap ? swap.to : mode;
   // Only the far end moved: it goes on without a break. Anything else starts on the next 32nd.
   if (was && same(was, h)) { if (!live.auto) live.cells = h.cells; return; }
   if (was && was.cells[0] === h.cells[0] && was.back === h.back && !live.auto) h.from = live.from;
   change(soon(4), h);
-}
-function say() {
-  const h = held, words = [];
-  if (h) {
-    if (h.cells.length > 1) words.push(h.back ? "backwards " + h.cells.length : "loop " + h.cells.length); if (h.div > 1) words.push(NAMES[h.div], "up " + Math.round(CLIMB * Math.max(0, pullNow()))); if (h.long > 1) words.push(h.long > 2 ? "quarter speed" : "half speed");
-    if (!words.length) words.push("hold");
-  }
-  $("say").textContent = words.join(", ");
 }
 function shown() {
   const on = going() || !!wanted && Audio.running, icon = $("play").querySelector("rk-symbol"); icon.setAttribute("name", on ? "pause" : "play"); icon.setAttribute("label", on ? "pause" : "play");
@@ -209,7 +200,7 @@ function hands() {
     const along = Math.round(g.dx / cellW), up = -g.dy / g.notch; g.pull = up; wake(200);
     // Once a finger is somewhere it has to mean it to leave: a third of a step past the line.
     const a = Math.abs(g.dx / cellW - g.along) > 0.65 ? along : g.along, u = Math.abs(up - g.up) > 0.75 ? Math.round(up) : g.up;
-    if (a !== g.along || u !== g.up) { g.along = a; g.up = u; regrab(); } else say();
+    if (a !== g.along || u !== g.up) { g.along = a; g.up = u; regrab(); }
   });
   for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) board.addEventListener(type, (e) => letGo(e.pointerId, e.timeStamp));
   board.addEventListener("pointerleave", () => hover(-1));
@@ -425,16 +416,7 @@ function draw() {
   lines(faint, 1.5); for (let c = 0; c < CELLS; c += 2) { const x = along(c, 0), y = lineOf(rowOf(c)) + Math.min(rowH * 0.42, size * 0.62); line(x, y, x, y + 6); }
   for (let r = 0; r < rows; r++) ink(trace(r, t), fg);
   if (playing && sound >= zero - 0.1) beads(sound, t, bg, fg, spot);
-  if (held) ladder(fg, faint);
   const hand = grabs.get("show"); if (hand) { noFill(); stroke(fg); strokeWeight(2); circle(hand.x + hand.dx, hand.y + hand.dy, 30); }
-}
-// How far a finger has pulled, beside the finger: a mark for each speed, then a line for the tremolo. The dark one is where it is.
-function ladder(fg, faint) {
-  const g = [...grabs.values()].filter((g) => !g.key).sort((a, b) => Math.abs(b.pull) - Math.abs(a.pull))[0]; if (!g) return;
-  const side = g.x + g.dx > width - 90 ? -1 : 1, x = constrain(g.x + g.dx + side * 46, 20, width - 20), at = (n) => g.y - n * g.notch, last = UP.length - 1, now = constrain(g.up, 1 - DOWN.length, last), pull = pullNow();
-  lines(faint, 2); line(x, at(last), x, at(TOP));
-  for (let i = 1 - DOWN.length; i <= last; i++) line(x, at(i), x + side * (i ? 10 : 16), at(i));
-  const y = at(deepAt(pull) ? pull : now); lines(fg, 4); line(x, y, x + side * 22, y);
 }
 // The bead is what you hear. While you hold something, a hollow one goes on without you.
 function beads(sound, t, bg, fg, spot) {
