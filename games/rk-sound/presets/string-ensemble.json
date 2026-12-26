@@ -1,0 +1,23 @@
+{
+ "format": "rk-sound-1",
+ "id": "string-ensemble",
+ "name": "String ensemble",
+ "category": "pad",
+ "type": "strings",
+ "about": "A 1970s string machine: every octave of each note divided from one counter, through the ensemble chorus that makes three drifting copies of it.",
+ "gain": 3.11,
+ "voices": 8,
+ "strings": {
+  "register": 0.2,
+  "tone": 0.42,
+  "attack": 0.22,
+  "release": 0.9,
+  "vel": 0.25,
+  "width": 0.35,
+  "level": 0.5
+ },
+ "fx": {
+  "chorus": 4,
+  "reverb": 0.2
+ }
+}

@@ -1,0 +1,38 @@
+{
+ "format": "rk-sound-1",
+ "id": "clav",
+ "name": "Clav",
+ "category": "keys",
+ "type": "synth",
+ "about": "A string hit by a rubber tip and heard through a pickup: thin, bright and quick, with a filter that snaps shut. For rhythm parts.",
+ "gain": -11.49,
+ "voices": 8,
+ "synth": {
+  "pulse": 1,
+  "pw": 0.16,
+  "saw": 0.25,
+  "filter": "svf",
+  "cut": 700,
+  "res": 0.28,
+  "fenv": 2.2,
+  "fa": 0.001,
+  "fd": 0.22,
+  "fs": 0.18,
+  "fr": 0.05,
+  "key": 0.7,
+  "velCut": 2.6,
+  "drive": 0.35,
+  "a": 0.001,
+  "d": 2.5,
+  "s": 0,
+  "r": 0.04,
+  "phase": "reset",
+  "drift": 0.1,
+  "vel": 0.6,
+  "level": 0.5
+ },
+ "fx": {
+  "drive": 0.3,
+  "room": 0.14
+ }
+}

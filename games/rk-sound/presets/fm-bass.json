@@ -1,0 +1,42 @@
+{
+ "format": "rk-sound-1",
+ "id": "fm-bass",
+ "name": "FM bass",
+ "category": "bass",
+ "type": "fm",
+ "about": "The rubbery bass of late-eighties house: a hard knock at the front that rounds off at once, over an octave below.",
+ "gain": -8.58,
+ "voices": 4,
+ "fm": {
+  "ratio1": 1,
+  "out1": 1,
+  "decay1": 2,
+  "sus1": 0.55,
+  "ratio2": 1,
+  "m21": 3.2,
+  "decay2": 0.22,
+  "sus2": 0.12,
+  "ratio3": 0.5,
+  "out3": 0.25,
+  "decay3": 2,
+  "sus3": 0.6,
+  "ratio4": 1,
+  "m43": 0,
+  "m41": 0.6,
+  "decay4": 0.12,
+  "sus4": 0,
+  "fb": 0.25,
+  "attack": 0.001,
+  "release": 0.1,
+  "vel": 0.6,
+  "velMod": 0.8,
+  "keyScale": 0.2,
+  "detune": 0,
+  "drift": 0.05,
+  "level": 0.6
+ },
+ "fx": {
+  "drive": 0.2,
+  "lift": 1
+ }
+}

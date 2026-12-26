@@ -1,0 +1,65 @@
+/* The games' layout and the few parts rk-design does not have yet. Colours, type and sizes all come from rk/rk.css. */
+html, body { height: 100%; }
+body.rk { overscroll-behavior: none; }
+.smm { min-height: 100dvh; max-width: var(--rk-measure); margin: 0 auto 0 0; padding: env(safe-area-inset-top) var(--rk-space-4) max(var(--rk-space-4), env(safe-area-inset-bottom)); display: flex; flex-direction: column; }
+@media (min-width: 721px) { .smm { padding-left: var(--rk-space-7); padding-right: var(--rk-space-7); max-width: 960px; } }
+.smm-top { display: flex; align-items: center; gap: var(--rk-space-2); min-height: 52px; margin: 0 calc(var(--rk-space-3) * -1); }
+.smm-top__name { margin: 0; font-family: var(--rk-font-name); font-weight: 500; font-size: var(--rk-heading-size); line-height: 1; }
+.smm-top__count { margin-left: auto; color: var(--rk-dim); }
+.smm-icon { width: var(--rk-hit); height: var(--rk-hit); display: grid; place-items: center; border: 0; background: none; color: inherit; padding: 0; cursor: pointer; flex: none; }
+.smm-icon svg { width: 24px; height: 24px; } .smm-icon rk-mark { display: block; width: 24px; height: 24px; }
+.smm--gate .smm-top__name { visibility: hidden; }
+.smm--gate .smm-top__count { visibility: hidden; }
+
+/* the loud screens */
+.smm-loud { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: var(--rk-space-5); padding: var(--rk-space-6) 0 var(--rk-space-5); }
+.smm--gate .smm-loud { justify-content: flex-end; }
+.smm-loud p { margin: 0; text-wrap: pretty; }
+.smm-loud > rk-string { width: 100%; }
+.smm-how { max-width: 34em; text-wrap: pretty; }
+.smm-name { display: block; width: min(100%, calc(210px * var(--ratio))); aspect-ratio: var(--ratio); }
+.smm-name svg { width: 100%; height: 100%; display: block; }
+.smm-big { word-spacing: 0.08em; }
+.smm-big__n { display: block; font-size: 1.9em; }
+.smm-asis { text-transform: none; }
+.smm-sign { margin: 0; }
+.smm-trace { display: block; width: 100%; height: auto; }
+
+/* the playing screen */
+.smm--play { height: 100dvh; }
+.smm-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: var(--rk-space-4); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.smm-foot { display: flex; flex-direction: column; gap: var(--rk-space-2); }
+.smm-say { margin: 0; min-height: 1.6em; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 var(--rk-space-3); }
+.smm-row { display: flex; flex-wrap: wrap; gap: var(--rk-space-3); }
+.smm--play .smm-row .rk-go { flex: 1 1 auto; }
+.smm-doors { gap: 0 var(--rk-space-6); }
+.smm-stage button { touch-action: manipulation; }
+
+/* a bead on a string */
+.smm-bead { position: relative; height: 52px; cursor: grab; touch-action: none; --at: 0.5; }
+.smm-bead::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: var(--rk-stroke-strong); margin-top: -1px; background: var(--rk-ink); }
+.smm-bead > i { position: absolute; left: calc(10px + var(--at) * (100% - 20px)); top: 50%; }
+.smm-bead__dot { width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; background: var(--rk-spot); border: 3px solid var(--rk-ground); }
+.smm-bead.is-held .smm-bead__dot { transform: scale(1.3); }
+.smm-bead__mark { width: var(--rk-stroke); height: 16px; margin: -8px 0 0 0; background: var(--rk-ink); }
+.smm-bead__truth { width: var(--rk-stroke-strong); height: 40px; margin: -20px 0 0 -1px; background: var(--rk-ink); }
+.smm-bead.is-tall { height: 100%; width: 52px; }
+.smm-bead.is-tall::before { left: 50%; right: auto; top: 0; bottom: 0; height: auto; width: var(--rk-stroke-strong); margin: 0 0 0 -1px; }
+.smm-bead.is-tall > i { left: 50%; top: calc(10px + var(--at) * (100% - 20px)); }
+.smm-bead.is-tall .smm-bead__mark { width: 16px; height: var(--rk-stroke); margin: 0 0 0 -8px; }
+.smm-bead.is-tall .smm-bead__truth { width: 40px; height: var(--rk-stroke-strong); margin: -1px 0 0 -20px; }
+.smm-bead.is-locked { cursor: default; }
+.smm-bead.is-locked .smm-bead__dot { background: var(--rk-ground); border-color: var(--rk-ink); }
+.smm-line { display: grid; grid-template-columns: 1fr auto; align-items: end; }
+.smm-line .smm-bead { grid-column: 1 / -1; }
+
+/* steps and pads */
+.smm-steps { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; }
+@media (min-width: 721px) { .smm-steps { grid-template-columns: repeat(16, 1fr); } }
+.smm-step { height: 44px; min-width: 0; padding: 0; border: var(--rk-stroke) solid var(--rk-line); border-radius: var(--rk-radius); background: none; color: inherit; cursor: pointer; }
+.smm-step.is-beat { border-color: var(--rk-ink); }
+.smm-step[aria-pressed="true"] { background: var(--rk-ink); border-color: var(--rk-ink); }
+.smm-step.is-now { outline: var(--rk-stroke-strong) solid var(--rk-ink); outline-offset: 1px; }
+.smm-step.is-found { background: var(--rk-spot); border-color: var(--rk-spot); }
+.smm-step.is-wrong { border-style: dashed; border-color: var(--rk-ink); }
+.smm-step:disabled { cursor: default; }

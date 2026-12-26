@@ -38,6 +38,7 @@ assets/portfolio/      the portfolio's pictures, up to 1300 px
 assets/thumbs/        square pictures of the sketches, for the portfolio
 assets/share/         the picture a shared link shows, one per page
 sitemap.xml, robots.txt   built. For search engines
+games/                small music machines (rk 003), at rodikirk.com/games. A copy: made in the music-games repo and put here by its tools/publish.py. Never edit it here
 ```
 
 ## The widgets

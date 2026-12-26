@@ -1,0 +1,16 @@
+/* The menu: one colour, the names, hairlines between them. */
+body.rk { min-height: 100dvh; }
+header, main, footer { padding: 0 var(--rk-space-4); max-width: 760px; }
+header { padding-top: max(var(--rk-space-5), env(safe-area-inset-top)); padding-bottom: var(--rk-space-5); }
+h1 { margin: 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--rk-space-1); --size: clamp(40px, 10vw, 84px); }
+h1 span { display: block; height: auto; width: min(100%, calc(var(--size) * var(--ratio))); aspect-ratio: var(--ratio); }
+h1 svg { display: block; width: 100%; height: 100%; }
+main ul { list-style: none; margin: 0; padding: 0; }
+main li { border-top: var(--rk-stroke) solid var(--rk-line); }
+.rk main a { display: flex; align-items: baseline; justify-content: space-between; gap: var(--rk-space-4); line-height: 48px; color: var(--rk-ink); text-decoration: none; }
+.menu-name { font-family: var(--rk-font-name); font-weight: 500; font-size: var(--rk-heading-size); line-height: inherit; }
+.rk .menu-tag { color: var(--rk-dim); line-height: inherit; }
+main a:focus-visible { outline: 3px solid var(--rk-ink); outline-offset: -3px; }
+@media (hover: hover) { main a:hover .menu-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.14em; } }
+footer { padding-top: var(--rk-space-5); padding-bottom: max(var(--rk-space-5), env(safe-area-inset-bottom)); } footer p { margin: 0; } footer .rk-link { display: inline-flex; align-items: center; min-height: var(--rk-hit); }
+@media (min-width: 721px) { header, main, footer { padding-left: var(--rk-space-7); padding-right: var(--rk-space-7); } }

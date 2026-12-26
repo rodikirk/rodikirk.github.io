@@ -1,0 +1,40 @@
+{
+ "format": "rk-sound-1",
+ "id": "moog-bass",
+ "name": "Minimoog-style bass",
+ "category": "bass",
+ "type": "synth",
+ "about": "Two saws a few cents apart and a square an octave down, driven into the ladder filter with a fast envelope. Mono with a short glide.",
+ "gain": -7.3,
+ "synth": {
+  "saw": 1,
+  "uni": 2,
+  "det": 5,
+  "spread": 0,
+  "sub": 0.45,
+  "filter": "ladder",
+  "cut": 140,
+  "res": 0.38,
+  "fenv": 3.6,
+  "fa": 0.001,
+  "fd": 0.2,
+  "fs": 0.12,
+  "key": 0.35,
+  "velCut": 1.0,
+  "drive": 0.65,
+  "comp": 0.35,
+  "a": 0.002,
+  "d": 0.5,
+  "s": 0.8,
+  "r": 0.07,
+  "mono": true,
+  "glide": 0.035,
+  "drift": 0.3,
+  "vel": 0.6,
+  "level": 0.5
+ },
+ "fx": {
+  "drive": 0.2,
+  "lift": 1
+ }
+}

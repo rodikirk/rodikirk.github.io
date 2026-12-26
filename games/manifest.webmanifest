@@ -1,0 +1,23 @@
+{
+  "name": "small music machines",
+  "short_name": "machines",
+  "description": "Nine daily ear and timing games for people who make electronic music.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#f2a7c3",
+  "theme_color": "#f2a7c3",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

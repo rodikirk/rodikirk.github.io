@@ -1,0 +1,103 @@
+/* What each game draws. Roles only: every colour is a name from rk/rk.css. */
+.ln { fill: none; stroke: var(--rk-ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.ln.thin { stroke: var(--rk-line); stroke-width: 1; } .ln.spot { stroke: var(--rk-spot); stroke-width: 3; } .ln.strong { stroke-width: 3; }
+.spotfill { fill: var(--rk-spot); } .inkfill { fill: var(--rk-ink); } .hollow { fill: var(--rk-ground); stroke: var(--rk-ink); stroke-width: 2; }
+.tx { fill: var(--rk-ink); font-family: var(--rk-font-text); font-size: 13px; font-weight: 500; font-stretch: 88%; font-variant-numeric: tabular-nums; }
+
+/* decks */
+.decks { display: flex; gap: var(--rk-space-5); flex: 1; min-height: 0; max-height: 420px; }
+.decks-left { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: var(--rk-space-4); }
+.decks-platter { flex: 0 1 auto; min-height: 0; width: 100%; max-height: 300px; aspect-ratio: 1; touch-action: none; cursor: grab; }
+.decks-platter .fill { fill: var(--rk-ink); } .decks-platter .hole { fill: var(--rk-ground); }
+.decks-fader { display: flex; flex-direction: column; align-items: center; gap: var(--rk-space-1); width: 64px; }
+.decks-fader .smm-bead { flex: 1; height: auto; } .decks-fader .rk-label { font-size: var(--rk-lead-size); }
+
+.pocket, .patch { display: flex; flex-direction: column; gap: var(--rk-space-3); }
+
+/* drop */
+.drop-pad { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: var(--rk-space-2); width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.smm-stage .drop-pad { touch-action: none; }
+.drop-big { font-size: clamp(9rem, 48vw, 18rem); line-height: 0.85; min-height: 0.85em; } .drop-note { margin: 0; min-height: 1.5em; }
+
+/* null */
+.null-grid { display: flex; flex-direction: column; gap: var(--rk-space-2); }
+.null-lane { min-height: var(--rk-hit); min-width: 64px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; text-align: left; }
+.null-lane[aria-pressed="true"] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.3em; }
+@media (max-height: 700px) { .null-lane { min-height: var(--rk-hit); margin: -8px 0; } }
+
+/* chop */
+.chop-turn { margin: 0; min-height: 1em; }
+.chop-pads { display: grid; grid-template-columns: 1fr 1fr; gap: var(--rk-space-3); flex: 1; min-height: 0; max-height: 400px; }
+.chop-pad { border: var(--rk-stroke-strong) solid var(--rk-ink); border-radius: var(--rk-radius); background: none; color: inherit; display: flex; align-items: flex-end; padding: var(--rk-space-3); cursor: pointer; }
+.smm-stage .chop-pad { touch-action: none; }
+.chop-pad { flex-direction: column; justify-content: space-between; min-height: 0; } .chop-wave { width: 100%; flex: 1; min-height: 0; max-height: 60%; } .chop-wave path { fill: none; stroke: currentColor; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.chop-pad.is-lit { background: var(--rk-ink); color: var(--rk-ground); }
+.chop-tape { width: 100%; display: flex; flex-direction: column; gap: 3px; }
+.chop-row { display: grid; grid-template-columns: repeat(16, 1fr); height: 24px; }
+.chop-cut { font: normal 600 12px/22px var(--rk-font-text); padding-left: 5px; border: var(--rk-stroke) solid var(--rk-ink); margin-right: 2px; }
+.chop-cut--1 { background: var(--rk-ink); color: var(--rk-ground); } .chop-cut--3 { border-style: dashed; }
+
+/* ribbon */
+.ribbon-board { flex: 1; width: 100%; min-height: 200px; max-height: 420px; touch-action: none; cursor: crosshair; display: block; }
+
+/* motif */
+.motif-board { flex: 1; min-height: 0; max-height: 420px; display: flex; flex-direction: column; }
+.motif-row { flex: 1; min-height: 0; width: 100%; display: block; border-bottom: var(--rk-stroke) solid var(--rk-line); }
+.motif-row.is-next { border-bottom: var(--rk-stroke-strong) solid var(--rk-ink); }
+.motif-keys { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; }
+.motif-key { height: 60px; min-width: 0; padding: 0; border: var(--rk-stroke-strong) solid var(--rk-ink); border-radius: var(--rk-radius); background: none; color: inherit; cursor: pointer; }
+.smm-stage .motif-key { touch-action: none; }
+.motif-key.is-lit { background: var(--rk-ink); color: var(--rk-ground); }
+
+/* splice */
+.splice-deck { position: relative; }
+.splice-tape { display: flex; height: 128px; gap: 0; touch-action: none; }
+.splice-whole, .splice-piece { background: var(--rk-ink); border: 0; border-radius: 0; color: var(--rk-ground); height: 100%; min-width: 0; }
+.splice-whole { flex: 1; }
+.splice-piece { flex: 1 1 0; position: relative; padding: 0; cursor: grab; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); margin-left: -6px; }
+.splice-piece:first-child { margin-left: 0; }
+.smm-stage .splice-piece { touch-action: none; }
+.splice-piece.is-chosen::after { content: ""; position: absolute; left: 22px; right: 22px; bottom: 14px; height: 4px; background: var(--rk-ground); }
+.splice-piece.is-held { z-index: 2; cursor: grabbing; } .splice-piece:focus-visible { outline: none; } .splice-piece:focus-visible::after { content: ""; position: absolute; left: 22px; right: 22px; bottom: 14px; height: 4px; background: var(--rk-ground); }
+.is-joined .splice-piece { clip-path: none; margin-left: 0; }
+.splice-head { position: absolute; top: -10px; bottom: -10px; width: 3px; background: var(--rk-spot); left: calc(var(--at, 0) * 100%); visibility: hidden; } .splice-head.is-on { visibility: visible; }
+
+/* process */
+.process { display: grid; grid-template-columns: repeat(8, 1fr); flex: 1; min-height: 0; max-height: 380px; }
+.process-col { position: relative; border: 0; background: none; padding: 0; cursor: pointer; min-width: 0; --at: 0.5; }
+.process-col::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: var(--rk-stroke); background: var(--rk-line); }
+.process-col.is-now::before { width: 3px; margin-left: -1px; background: var(--rk-ink); }
+.process-col i { position: absolute; left: 50%; border-radius: 50%; }
+.process-bead { width: 26px; height: 26px; margin: -13px 0 0 -13px; top: calc(16px + var(--at) * (100% - 32px)); background: var(--rk-ink); border: 3px solid var(--rk-ground); }
+.process-was { width: 20px; height: 20px; margin: -10px 0 0 -10px; top: calc(16px + var(--was, 0) * (100% - 32px)); border: 2px dashed var(--rk-ink); visibility: hidden; }
+.has-moved .process-was { visibility: visible; } .has-moved .process-bead { background: var(--rk-spot); }
+.is-slip .process-bead { animation: smm-no var(--rk-t-eighth) linear; } @keyframes smm-no { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+/* stab */
+.stab { display: flex; flex: 1; min-height: 0; max-height: 380px; justify-content: space-between; max-width: 420px; }
+.stab .smm-bead { flex: 1; width: auto; } .stab-turn { margin: 0; }
+
+/* drift */
+.drift { display: flex; flex-direction: column; gap: var(--rk-space-4); }
+.drift-ratio { font-size: var(--rk-title-size); } .drift-row.is-waiting > * { visibility: hidden; }
+
+/* dub: the whole stage is the thing you hold. White is the band, the spot colour is the echo. */
+.dub-pad { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; gap: var(--rk-space-3); padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: grab; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.smm-stage .dub-pad { touch-action: none; }
+.dub-pad.is-held { cursor: grabbing; }
+.smm-lives-row { display: flex; width: 100%; padding-top: var(--rk-space-3); justify-content: space-between; align-items: flex-start; }
+.dub-n { font-size: clamp(4rem, 20vw, 6.5rem); line-height: 0.85; }
+.smm-lives { display: flex; gap: var(--rk-space-1); } .smm-life { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--rk-ink); background: var(--rk-ink); } .smm-life.is-gone { background: none; }
+.dub-board { display: block; flex: 1; min-height: 0; width: 100%; }
+.dub-disc { fill: var(--rk-ink); } .dub-pad.is-held .dub-disc { fill: var(--rk-spot); }
+.dub-board .is-hot { stroke-width: 7; stroke: var(--rk-spot); }
+.dub-missed { fill: none; stroke: var(--rk-ink); stroke-width: 1; stroke-dasharray: 3 3; }
+
+/* leap: seven pads along, six up. A leap is the same shape wherever you stand. */
+.leap-big { margin: 0; font-size: clamp(3.5rem, 18vw, 5.5rem); line-height: 0.9; min-height: 0.9em; } .leap-both { display: flex; gap: 0.45em; }
+.leap-grid { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; width: 100%; max-width: min(440px, calc((100dvh - 290px) * 7 / 6)); margin-top: auto; }
+.leap-midi { align-self: flex-start; min-height: var(--rk-hit); padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 0.3em; }
+.leap-pad { aspect-ratio: 1; min-width: 0; padding: 0; border: var(--rk-stroke) solid var(--rk-ink); border-radius: var(--rk-radius); background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.smm-stage .leap-pad { touch-action: none; }
+.leap-pad.is-here { background: var(--rk-spot); } .leap-pad.is-lit { background: var(--rk-ink); }
+.leap-wires { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; } .leap-slip { stroke-dasharray: 4 5; }

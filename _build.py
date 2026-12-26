@@ -301,6 +301,8 @@ for p in SHOWN:
 
 # ---------- for search engines: the pages worth listing (what is in the menu) and where that list is ----------
 pages = [""] + [p["id"] + ".html" for p in MENU] + ["portfolio/"]
+if os.path.exists(P("games", "index.html")):   # the games are made in their own repo and copied in; their menu says which are listed
+    pages += ["games/"] + [f"games/{g}.html" for g in re.findall(r'data-game="(\w+)"', read("games", "index.html"))]
 write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"  <url><loc>{SITE}{p}</loc></url>\n" for p in pages) + "</urlset>\n")
 write("robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {SITE}sitemap.xml\n")
 

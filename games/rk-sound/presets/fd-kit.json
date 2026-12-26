@@ -1,0 +1,66 @@
+{
+ "format": "rk-sound-1",
+ "id": "fd-kit",
+ "name": "FD kit",
+ "category": "kit",
+ "type": "kit",
+ "about": "Rodi's own drum recordings, played by the sampler.",
+ "gain": -2.54,
+ "voices": 16,
+ "samples": {
+  "fd-kick": "samples/fd/kick.wav",
+  "fd-snare": "samples/fd/snare.wav",
+  "fd-snare-ghost": "samples/fd/snare-ghost.wav",
+  "fd-hat": "samples/fd/hat.wav",
+  "fd-hat-2": "samples/fd/hat-2.wav",
+  "fd-hat-open": "samples/fd/hat-open.wav"
+ },
+ "pads": [
+  {
+   "note": 36,
+   "name": "Kick",
+   "sample": "fd-kick",
+   "gain": 0
+  },
+  {
+   "note": 37,
+   "name": "Ghost snare",
+   "sample": "fd-snare-ghost",
+   "gain": 0
+  },
+  {
+   "note": 38,
+   "name": "Snare",
+   "sample": "fd-snare",
+   "gain": 0
+  },
+  {
+   "note": 42,
+   "name": "Hat",
+   "sample": "fd-hat",
+   "gain": 0,
+   "choke": 1
+  },
+  {
+   "note": 44,
+   "name": "Hat 2",
+   "sample": "fd-hat-2",
+   "gain": 0,
+   "choke": 1
+  },
+  {
+   "note": 46,
+   "name": "Open hat",
+   "sample": "fd-hat-open",
+   "gain": 0,
+   "choke": 1
+  }
+ ],
+ "sampler": {
+  "level": 1.0,
+  "vel": 0.8
+ },
+ "fx": {
+  "drive": 0.1
+ }
+}

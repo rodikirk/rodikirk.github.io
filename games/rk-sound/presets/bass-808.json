@@ -1,0 +1,37 @@
+{
+ "format": "rk-sound-1",
+ "id": "bass-808",
+ "name": "808 bass",
+ "category": "bass",
+ "type": "synth",
+ "about": "A long sine that drops in pitch at the start, like a tuned 808 kick, driven for growl. Mono with slides.",
+ "gain": -7.98,
+ "synth": {
+  "sine": 1,
+  "saw": 0,
+  "penv": 16,
+  "pdecay": 0.07,
+  "filter": "ladder",
+  "cut": 700,
+  "res": 0.05,
+  "key": 0.3,
+  "fenv": 1.5,
+  "fa": 0.001,
+  "fd": 0.15,
+  "drive": 0.75,
+  "a": 0.0015,
+  "d": 2.2,
+  "s": 0,
+  "r": 0.18,
+  "mono": true,
+  "glide": 0.07,
+  "drift": 0,
+  "phase": "reset",
+  "vel": 0.5,
+  "level": 0.5
+ },
+ "fx": {
+  "drive": 0.25,
+  "lift": 1
+ }
+}
