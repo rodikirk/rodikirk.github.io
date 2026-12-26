@@ -13,6 +13,21 @@ h1 { margin: 0 0 var(--rk-space-3); }
 .lede { margin: 0 0 var(--rk-space-6); max-width: 32rem; }
 .work { list-style: none; margin: 0; padding: 0; }
 .work rk-string { display: block; }
+.links { display: flex; flex-wrap: wrap; gap: 0 var(--rk-space-5); }
+/* Under the lede: what the whole section is, before the things in it. */
+.intro { margin: 0 0 var(--rk-space-6); max-width: 36rem; }
+.lede:has(+ .intro) { margin-bottom: var(--rk-space-3); }
+.intro p { margin: 0 0 var(--rk-space-1); }
+/* The sketches: a picture of each, three across, two on a phone. */
+#sketches { margin: var(--rk-space-7) 0 var(--rk-space-1); }
+#sketches + p { margin: 0 0 var(--rk-space-5); }
+.sketches { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--rk-space-5); }
+.sketches a { display: block; text-decoration: none; color: inherit; }
+.sketches img { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: var(--rk-radius); margin-bottom: var(--rk-space-2); }
+.sketches b { display: block; font-family: var(--rk-font-name); font-weight: 500; }
+.sketches span { display: block; }
+@media (hover: hover) { .sketches a:hover b { text-decoration: underline; } }
 footer { margin-top: var(--rk-space-6); display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--rk-space-5); }
 footer p { margin: 0 0 0 auto; }
-@media (max-width: 560px) { main { padding: calc(var(--bar, 0px) + var(--rk-space-6)) var(--rk-space-4) var(--rk-space-7); } }
+footer .rk-lead { margin: 0; } footer .rk-lead a { display: inline-flex; align-items: center; min-height: var(--rk-hit); }
+@media (max-width: 560px) { .rk-doors.jump { justify-content: space-between; gap: 0 var(--rk-space-2); } .sketches { grid-template-columns: 1fr 1fr; gap: var(--rk-space-5) var(--rk-space-4); } .rk-item .links { grid-column: 1 / -1; } main { padding: calc(var(--bar, 0px) + var(--rk-space-6)) var(--rk-space-4) var(--rk-space-7); } }

@@ -194,31 +194,50 @@ write("index.html", f"""<!doctype html>
 """)
 
 
-# ---------- the portfolio: one page, a section each for music, education and design ----------
+# ---------- the portfolio: one page, a section each for music, Melodics, education and design ----------
+def links(of):
+    """The links under an entry, side by side. The arrow is a drawn symbol, so a typed one at the end of a label is dropped."""
+    made = [f'<a class="rk-link" href="{E(l["href"])}">{E(re.sub(r"\s*→\s*$", "", l["label"]))} <rk-symbol name="arrow-right"></rk-symbol></a>' for l in of.get("links", []) if l.get("href")]
+    return f'\n      <div class="links">{"".join(made)}</div>' if made else ""
+
+
 def item(it):
-    link = it.get("link") or {}
-    # The arrow is a drawn symbol, so a typed one at the end of a label is dropped.
-    label = re.sub(r"\s*→\s*$", "", link.get("label", ""))
-    a = (f'\n      <a class="rk-link" href="{E(link["href"])}">{E(label)} <rk-symbol name="arrow-right"></rk-symbol></a>'
-         if link.get("href") else "")
     return f"""  <li class="rk-item">
-    <img src="../assets/thumbs/{E(it["thumb"])}" alt="{E(it.get("alt", ""))}" width="128" height="128" loading="lazy">
+    <img src="../{v("assets/thumbs/" + it["thumb"])}" alt="{E(it.get("alt", ""))}" width="128" height="128" loading="lazy">
     <div class="rk-item__body">
       <div class="rk-item__head"><h3>{E(it["title"])}</h3><div class="rk-label rk-dim">{E(it["role"])}</div></div>
-      <p>{rich(it["body"])}</p>{a}
+      <p>{rich(it["body"])}</p>{links(it)}
     </div>
   </li>"""
 
 
+def sketches(says):
+    """Every widget in the menu, newest first, so the list is never behind the site."""
+    tiles = []
+    for p in sorted(MENU, key=lambda p: p["cat"], reverse=True):
+        pic = f'assets/thumbs/sketch-{p["id"]}.jpg'
+        if not os.path.exists(P(pic)):
+            sys.exit(f"{pic} is missing: every widget in the menu needs a square picture for the portfolio, 400 by 400.")
+        tiles.append(f'  <li><a href="../{p["id"]}.html"><img src="../{v(pic)}" alt="" width="200" height="200" loading="lazy"><b>{E(p["name"])}</b><span class="rk-small rk-dim">{E(p["short"])}</span></a></li>')
+    return f"""
+<h3 class="rk-heading" id="sketches">sketches</h3>
+<p class="rk-dim">{rich(says)}</p>
+<ul class="sketches">
+{chr(10).join(tiles)}
+</ul>"""
+
+
 def section(slug, d):
+    intro = d.get("intro")
+    intro = "" if not intro else f'\n<div class="intro"><p>{rich(intro["body"])}</p>{links(intro)}</div>'
     string = "\n  <li><rk-string></rk-string></li>\n"
     return f"""<section id="{slug}" aria-labelledby="{slug}-title">
 <h2 class="rk-title" id="{slug}-title">{E(slug)}</h2>
-<p class="lede rk-lead rk-dim">{rich(d["lede"])}</p>
+<p class="lede rk-lead rk-dim">{rich(d["lede"])}</p>{intro}
 <ul class="work">
   <li><rk-string></rk-string></li>
 {string.join(item(it) for it in d["items"])}
-</ul>
+</ul>{sketches(d["sketches"]) if d.get("sketches") else ""}
 </section>"""
 
 
@@ -251,7 +270,7 @@ write("portfolio/index.html", subpage(site["portfolio"]["title"], f"""<main id="
 <h1 class="rk-display">portfolio</h1>
 <nav class="rk-doors jump" aria-label="sections">{doors}</nav>
 {chr(10).join(section(s, d) for s, d in secs.items())}
-<footer><p class="rk-small rk-dim rk-sig" data-cat="rk 001">Auckland</p></footer>
+<footer><p class="rk-lead"><a href="mailto:{E(site["portfolio"]["email"])}">{E(site["portfolio"]["email"])}</a></p><p class="rk-small rk-dim rk-sig" data-cat="rk 001">Auckland</p></footer>
 </main>""", site["portfolio"]["description"], "portfolio/", "\n" + js("portfolio.js", "../"), portfolio=True))
 
 

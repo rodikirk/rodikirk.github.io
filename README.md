@@ -14,8 +14,8 @@ _build.py             writes every page below, with a fingerprint on each file l
 
 index.html            built. The front page: the opening widget
 <id>.html             built. One page per widget
-portfolio/            built. Music, education and design, a section each on one page
-music/ education/ design/ sketches.html   built. Redirects from the old addresses
+portfolio/            built. Music, Melodics, education and design, a section each on one page
+music/ melodics/ education/ design/ sketches.html   built. Redirects from the old addresses
 
 bar.css / bar.js      the bar along the top of every page, and the menu that drops from it (the widgets, then the portfolio)
 place.js              going from one widget to the next without loading a page
@@ -85,6 +85,12 @@ Each has a catalogue number, `rks 001` and up, given in the order they were star
 1. Open `editor.html` (locally or at rodikirk.com/editor.html), click text to edit, then **export json**.
 2. Save the export over `content.json`.
 3. `python3 _build.py`, then commit and push.
+
+An entry can have several `links`. A section can open with an `intro`, before its entries. To add an entry, add it to `items` in `content.json`, with a square picture in `assets/thumbs/`, 400 by 400.
+
+**The sketches** at the end of design are every widget in the menu, newest first, straight from `site.json`. Each needs a picture, `assets/thumbs/sketch-<id>.jpg`, or the build stops. Take a new one when a widget's look changes.
+
+**The email address** at the foot is `email`, under `portfolio` in `site.json`.
 
 ## Publish
 
