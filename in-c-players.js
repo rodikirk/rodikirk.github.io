@@ -76,8 +76,8 @@ const InCPlayers = (() => {
       for (const p of seated()) { const at = Math.max(0, Math.min(LAST, typeof to === "function" ? to(p.at) : to)); if (!p.on) { p.at = at; p.next = Infinity; continue; } p.next = beat + (n++ % 4) * 0.5; turnTo(p, at, p.next); emit(p.next, "move", p, { pattern: at, cut: true }); }
     };
     // A hand on one player. Rested by hand, a player stays out until asked back.
-    me.rest = (i) => { const p = me.players[i]; leave(p, me.done, 1); p.held = true; };
-    me.call = (i) => { me.ended = false; enter(me.players[i], me.done, 1); };
+    me.rest = (i, fade = 1) => { const p = me.players[i]; leave(p, me.done, fade); p.held = true; };
+    me.call = (i, fade = 1) => { me.ended = false; enter(me.players[i], me.done, fade); };
     me.put = (i, pan) => { const p = me.players[i]; p.pan = pan; p.placed = true; };
     me.scatter = () => { const done = [], all = seated().map((p) => [p.on ? 0 : 1, rand(), p]).sort((a, b) => a[0] - b[0] || a[1] - b[1]); for (const [, , p] of all) { p.placed = false; place(p, done); done.push(p); } };
     me.seats = (n) => { me.count = n; for (const p of me.players) if (p.i >= n && p.on) { p.on = false; p.next = Infinity; } if (!playing().length) for (const p of seated().slice(0, Math.ceil(n * 0.6))) enter(p, me.done); };

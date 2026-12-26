@@ -1,16 +1,6 @@
 <div id="board" tabindex="0" role="application" aria-label="Board of cells" aria-describedby="boardhelp"></div>
 <p id="boardhelp" class="sr-only">Arrow keys move. Enter adds or removes a cell. Space plays and pauses.</p>
 <p id="say" class="sr-only" role="status"></p>
-<div class="corner">
-  <div class="panel" id="feel">
-    <div class="group"><span class="rk-label rk-dim">voice</span><button class="rk-go rk-go--line" type="button" id="voice">string</button></div>
-    <div class="group"><span class="rk-label rk-dim" id="l-tempo">bpm</span>
-      <div class="rk-number" role="group" aria-labelledby="l-tempo">
-        <button type="button" id="slower"><rk-symbol name="minus" label="slower"></rk-symbol></button><output id="bpm" aria-live="polite">88</output><button type="button" id="faster"><rk-symbol name="add" label="faster"></rk-symbol></button>
-      </div></div>
-    <label class="group swing"><span class="rk-label rk-dim">swing <output id="swingout">54%</output></span><input type="range" class="rk-slide" id="swing" min="50" max="75" value="54" aria-label="swing"></label>
-  </div>
-</div>
 <div class="tray">
   <button class="rk-small rk-dim" type="button" id="who"></button>
   <div class="transport" role="group" aria-label="transport">
@@ -19,6 +9,17 @@
     <button class="rk-go rk-go--line" type="button" id="next"><rk-symbol name="next" label="next generation"></rk-symbol></button>
     <button class="rk-go rk-go--line" type="button" id="new">new</button>
     <button class="rk-go rk-go--line" type="button" id="tune" aria-haspopup="dialog"><rk-symbol name="tune" label="settings"></rk-symbol></button>
+  </div>
+</div>
+<dialog autofocus tabindex="-1" class="rk-sheet" id="sheet" aria-label="settings">
+  <div class="sheethead"><h2 class="rk-heading">settings</h2><button class="rk-go rk-go--line" type="button" id="shut"><rk-symbol name="close" label="close"></rk-symbol></button></div>
+  <div class="panel" id="feel">
+    <div class="group"><span class="rk-label rk-dim">voice</span><button class="rk-go rk-go--line" type="button" id="voice">string</button></div>
+    <div class="group"><span class="rk-label rk-dim" id="l-tempo">bpm</span>
+      <div class="rk-number" role="group" aria-labelledby="l-tempo">
+        <button type="button" id="slower"><rk-symbol name="minus" label="slower"></rk-symbol></button><output id="bpm" aria-live="polite">88</output><button type="button" id="faster"><rk-symbol name="add" label="faster"></rk-symbol></button>
+      </div></div>
+    <label class="group swing"><span class="rk-label rk-dim">swing <output id="swingout">54%</output></span><input type="range" class="rk-slide" id="swing" min="50" max="75" value="54" aria-label="swing"></label>
   </div>
   <div class="panel" id="pattern">
     <div class="group"><span class="rk-label rk-dim" id="l-plays">plays</span>
@@ -32,7 +33,4 @@
     <label class="group hold"><span class="rk-label rk-dim">hold</span><input type="checkbox" role="switch" class="rk-switch" id="hold" aria-label="hold this generation"></label>
     <button class="rk-go rk-go--line" type="button" id="clear">clear</button>
   </div>
-</div>
-<dialog autofocus tabindex="-1" class="rk-sheet" id="sheet" aria-label="settings">
-  <div class="sheethead"><h2 class="rk-heading">settings</h2><button class="rk-go rk-go--line" type="button" id="shut"><rk-symbol name="close" label="close"></rk-symbol></button></div>
 </dialog>

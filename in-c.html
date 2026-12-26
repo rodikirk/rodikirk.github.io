@@ -24,7 +24,7 @@
 <link rel="stylesheet" href="bar.css?v=6c890840">
 <link rel="stylesheet" href="style.css?v=2ed449b0">
 <link rel="stylesheet" href="tilt.css?v=48d5174d">
-<link rel="stylesheet" href="in-c.css?v=cf585803">
+<link rel="stylesheet" href="in-c.css?v=e0ae649e">
 <link rel="stylesheet" href="phone.css?v=5427189e">
 <script src="bar.js?v=6b315e0a" defer></script>
 <script src="p5.min.js?v=3af01ec8" defer></script>
@@ -32,9 +32,9 @@
 <script src="common.js?v=be55fa1e" defer></script>
 <script src="tilt.js?v=0fb6acf1" defer></script>
 <script src="in-c-patterns.js?v=758b3baf" defer></script>
-<script src="in-c-players.js?v=0da86942" defer></script>
+<script src="in-c-players.js?v=664a0de3" defer></script>
 <script src="in-c-sounds.js?v=e57a9e25" defer></script>
-<script src="in-c.js?v=b587cc6b" defer></script>
+<script src="in-c.js?v=af9b283d" defer></script>
 <script src="theme.js?v=6ee9d39c"></script>
 <script src="place.js?v=234c1490"></script>
 <script type="module" src="rk/start.js?v=0.4.0"></script>
@@ -75,17 +75,9 @@
 <h1 class="sr-only">in c</h1>
 <p class="sr-only">Terry Riley&#x27;s In C on strings: eight players work through 53 patterns, each in their own time, voice and place between left and right.</p>
 <div id="players" role="group" aria-label="players" aria-describedby="playershelp"></div>
-<p id="playershelp" class="sr-only">Left and right move a player between the speakers. Enter rests a player or brings them back. Space plays and pauses.</p>
+<p id="playershelp" class="sr-only">Left and right move a player between the speakers. Enter plays a note, and rests a player or brings them back. Space plays and pauses.</p>
 <div id="map" role="slider" tabindex="0" aria-label="pattern everyone is on" aria-valuemin="1" aria-valuemax="53" aria-valuenow="1"></div>
 <p id="told" class="sr-only" role="status"></p>
-<div class="corner">
-  <div class="panel" id="feel">
-    <div class="group"><span class="rk-label rk-dim" id="l-tempo">bpm</span>
-      <div class="rk-number" role="group" aria-labelledby="l-tempo">
-        <button type="button" id="slower"><rk-symbol name="minus" label="slower"></rk-symbol></button><output id="bpm" aria-live="polite">112</output><button type="button" id="faster"><rk-symbol name="add" label="faster"></rk-symbol></button>
-      </div></div>
-  </div>
-</div>
 <div class="tray">
   <div class="transport" role="group" aria-label="transport">
     <button class="rk-go" type="button" id="play"><rk-symbol name="play" label="play"></rk-symbol></button>
@@ -93,13 +85,19 @@
     <button class="rk-go rk-go--line" type="button" id="new" aria-label="new voices and places">new</button>
     <button class="rk-go rk-go--line" type="button" id="tune" aria-haspopup="dialog"><rk-symbol name="tune" label="settings"></rk-symbol></button>
   </div>
+</div>
+<dialog autofocus tabindex="-1" class="rk-sheet" id="sheet" aria-label="settings">
+  <div class="sheethead"><h2 class="rk-heading">settings</h2><button class="rk-go rk-go--line" type="button" id="shut"><rk-symbol name="close" label="close"></rk-symbol></button></div>
+  <div class="panel" id="feel">
+    <div class="group"><span class="rk-label rk-dim" id="l-tempo">bpm</span>
+      <div class="rk-number" role="group" aria-labelledby="l-tempo">
+        <button type="button" id="slower"><rk-symbol name="minus" label="slower"></rk-symbol></button><output id="bpm" aria-live="polite">112</output><button type="button" id="faster"><rk-symbol name="add" label="faster"></rk-symbol></button>
+      </div></div>
+  </div>
   <div class="panel" id="rules">
     <label class="group"><span class="rk-label rk-dim">stay</span><input type="range" class="rk-slide" id="stay" min="4" max="64" step="4" value="16" aria-label="about how many beats a player stays on a pattern"></label>
     <label class="group"><span class="rk-label rk-dim">spread</span><input type="range" class="rk-slide" id="apart" min="1" max="10" value="3" aria-label="how many patterns apart the players may be"></label>
   </div>
-</div>
-<dialog autofocus tabindex="-1" class="rk-sheet" id="sheet" aria-label="settings">
-  <div class="sheethead"><h2 class="rk-heading">settings</h2><button class="rk-go rk-go--line" type="button" id="shut"><rk-symbol name="close" label="close"></rk-symbol></button></div>
   <p class="rk-small rk-dim rk-sig" data-cat="rks 010">After <em>In C</em> by Terry Riley, and <a href="https://github.com/tomwaters/get_in_the_sea">get in the sea</a> by Tom Waters</p>
 </dialog>
 </body>
