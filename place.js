@@ -102,7 +102,7 @@ const Place = (() => {
     for (const el of [...page.body.children]) if (!el.matches(".bar, #set, #about, script")) document.body.append(document.importNode(el, true));
     words(page);
     if (!back) history.pushState(null, "", to.url); shown = to.url;
-    field(page.documentElement.getAttribute("data-rk-open"));
+    field();
     // The one that is arriving.
     open = sketch(); owner = open; usesP5 = !!to.p5;
     const made = new Function(`${to.code}\n;const _ = (f) => { try { return f(); } catch (e) {} };\nreturn { setup: _(() => setup), draw: _(() => draw), windowResized: _(() => windowResized), outline: _(() => outline) };\n//# sourceURL=${file(to.url) || "home"}.js`)();
@@ -128,14 +128,14 @@ const Place = (() => {
     const here = its("#set [aria-current]"); for (const l of document.querySelectorAll("#set a")) l.toggleAttribute("aria-current", false);
     if (here) { const l = [...document.querySelectorAll("#set a")].find((x) => x.dataset.key === here.dataset.key); if (l) l.setAttribute("aria-current", "page"); }
   }
-  // A sketch can open in a colour of its own; leaving it, you are back in yours.
-  let special = document.documentElement.getAttribute("data-rk-open");
-  function field(name) {
+  // A colour at random, so no two walks round are the same: never the one before, nor the two before that, nor one too like the last to see it shift.
+  const seen = [];
+  function field() {
     if (!window.RKField) return;
-    // Each has a colour of its own. If the last one had turned to the same, take the next along, so a change always shifts.
-    if (name) RKField.set(name === RKField.name ? RKField.names[(RKField.names.indexOf(name) + 1) % RKField.names.length] : name, false);
-    else if (special) { let mine = null; try { mine = localStorage.getItem("rk-field"); } catch (e) {} RKField.set(mine || HOME_FIELD, false); }
-    special = name;
+    const now = rgb(theme().bg), unlike = (n) => Math.hypot(...rgb(THEMES[FIELDS.indexOf(n)].bg).map((v, i) => v - now[i])) > 60;
+    seen.push(RKField.name); if (seen.length > 3) seen.shift();
+    const fresh = FIELDS.filter((n) => !seen.includes(n) && unlike(n));
+    RKField.set(fresh[Math.floor(Math.random() * fresh.length)]);
   }
 
   // ---------- the lines of one become the lines of the other ----------

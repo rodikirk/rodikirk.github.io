@@ -76,7 +76,7 @@ Each has a catalogue number, `rks 001` and up, given in the order they were star
 
 **One place:** choosing a widget from the menu does not load a page. `place.js` fetches the next page, sweeps up what the last widget started (listeners, timers, observers), swaps the markup and the styles, and runs the next one's scripts inside a function. What was sounding rings on and fades (`Audio.leave()` in `common.js`), the audio output stays open so the first touch sounds at once, and the lines of one turn into the lines of the next. Every widget still opens by itself at its own address, and if a change fails the page is loaded. For this a widget needs a function `outline()` that says what it looks like: `{ lines: [[x, y, x, y, ...], ...], dots: [[x, y, r], ...] }`. It must not wait for "load" or "DOMContentLoaded". It can listen for "place-leave" on the document if it has something of its own to put away.
 
-**Colours:** each widget opens in the colour named by `opens` in `site.json`. Arriving from a widget that has turned to that colour, it takes the next one along, so every change shifts.
+**Colours:** going from one widget to another picks a colour at random, never one of the last three (`field()` in `place.js`). Loading a page keeps the last colour, unless `opens` in `site.json` names one (strings).
 
 **Which one opens:** `opening` in `site.json`. It is rings.
 
