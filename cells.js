@@ -30,11 +30,11 @@ const $ = (id) => document.getElementById(id);
 RK_SOUND_OPTIONS.strips = 3;   // strip 0 is the site's own
 const VOICE = 1, BASS = 2;
 // Notes are left to ring. `voices` is how many can overlap: the engine has 16 plucked strings and 24 of the struck kind,
-// shared with the bass and the menu's strings. `hold` is how long the key is down and `ring` the decay, in seconds, as [high notes, low notes].
+// shared with the bass (4) and the menu's strings. Leave two over: a note that finds every one busy is lost. `hold` is how long the key is down and `ring` the decay, in seconds, as [high notes, low notes].
 // `up` lifts a small instrument to where it speaks, in semitones: low down, a phone would play none of it.
 // Cells already near the top stay where they are, so nothing gets piercing.
 const VOICES = [
-  { name: "string", id: "harp", voices: 12, hold: [8, 8], ring: [2.4, 4], level: 1 },
+  { name: "string", id: "harp", voices: 10, hold: [8, 8], ring: [2.4, 4], level: 1 },
   { name: "wood", id: "kalimba", voices: 20, up: 12, hold: [2, 2], level: 1 },
   { name: "bell", id: "music-box", voices: 22, up: 12, hold: [3, 3], level: 1 },
   { name: "keys", id: "felt-keys", voices: 20, hold: [0.9, 1.8], level: 1 },
@@ -339,17 +339,17 @@ function outline() {
 // ---------- hands ----------
 let hover = -1, cursor = 0, keyed = false; const fingers = new Map();
 const cellAt = (x, y) => { const c = Math.floor((x - box.x) / cw), r = Math.floor((y - box.y) / ch); return c < 0 || r < 0 || c >= C || r >= R ? -1 : r * C + c; };
-// force: how hard, 0 to 1. dir: which way the hand was going, for a bead that is knocked off.
-function setCell(k, alive, force = 0.6, dir = [0, -1]) {
+// force: how hard, 0 to 1. dir: which way the hand was going, for a bead that is knocked off. T: when it sounds, if not now.
+function setCell(k, alive, force = 0.6, dir = [0, -1], T) {
   if (k < 0) return;
   const had = lives(cellsNow[k]), vel = 0.36 + 0.44 * force, bright = 0.25 + 0.5 * force; due[k] = 0;
-  if (had === alive) { if (alive) { noteAt(k, vel, undefined, false, bright); strike(k, 0.5 + 0.4 * force); } else pluckString(Math.floor(k / C), ((k % C) + 0.5) / C, 0.15 + 0.2 * force); return; }   // already so: it only sounds
+  if (had === alive) { if (alive) { noteAt(k, vel, T, false, bright); strike(k, 0.5 + 0.4 * force); } else pluckString(Math.floor(k / C), ((k % C) + 0.5) / C, 0.15 + 0.2 * force); return; }   // already so: it only sounds
   if (!alive) drop(k, ...dir);
   // The sequencer may be a moment ahead of the picture, so change every copy.
   for (const b of [cellsNow, shown, ...queue.filter((e) => e.board).map((e) => e.board)]) b[k] = alive ? BORN : DEAD;
   turns++; if (!playing) seq = null;
-  if (alive) { noteAt(k, vel, undefined, false, bright); strike(k, 0.5 + 0.4 * force); }
-  else { noteAt(k, vel * 0.75, undefined, true, bright * 0.7); answer(k); pluckString(Math.floor(k / C), ((k % C) + 0.5) / C, 0.25 + 0.3 * force); }   // taken away: softer, and further off
+  if (alive) { noteAt(k, vel, T, false, bright); strike(k, 0.5 + 0.4 * force); }
+  else { noteAt(k, vel * 0.75, T, true, bright * 0.7); answer(k); pluckString(Math.floor(k / C), ((k % C) + 0.5) / C, 0.25 + 0.3 * force); }   // taken away: softer, and further off
 }
 function boardEvents() {
   const el = $("board");
@@ -366,10 +366,11 @@ function boardEvents() {
     const dx = e.clientX - f.x, dy = e.clientY - f.y, far = Math.hypot(dx, dy); if (!far) return;
     const speed = far / Math.max(4, e.timeStamp - f.t); f.speed = f.moved ? f.speed + (speed - f.speed) * 0.5 : speed; f.moved = true;   // pixels a millisecond, smoothed
     const n = Math.ceil(far / 12), force = Math.min(1, 0.15 + f.speed / 2), dir = [(dx / far) * (2 + 3 * force), (dy / far) * (2 + 3 * force)];
+    let nth = 0; const next = () => (nth++ && clockOff !== null ? now() + (nth - 1) * 0.014 : undefined);   // beads met in the same instant sound one after another; too many at once and the engine loses some
     for (let i = 1; i <= n; i++) {   // a quick drag misses nothing
       const x = f.x + (dx * i) / n, y = f.y + (dy * i) / n, k = cellAt(x, y); if (k === f.k) continue; f.k = k; f.row = k < 0 ? -1 : Math.floor(k / C);
-      setCell(k, f.add, force, dir);
-      if (!f.add && f.speed > 1.4) for (const by of [-1, 1]) { const o = Math.abs(dx) > Math.abs(dy) ? cellAt(x, y + by * ch) : cellAt(x + by * cw, y); if (o >= 0 && lives(cellsNow[o])) setCell(o, false, 0.2, dir); }   // a quick sweep takes the neighbours too
+      setCell(k, f.add, force, dir, next());
+      if (!f.add && f.speed > 1.4) for (const by of [-1, 1]) { const o = Math.abs(dx) > Math.abs(dy) ? cellAt(x, y + by * ch) : cellAt(x + by * cw, y); if (o >= 0 && lives(cellsNow[o])) setCell(o, false, 0.2, dir, next()); }   // a quick sweep takes the neighbours too
     }
     f.x = e.clientX; f.y = e.clientY; f.t = e.timeStamp;
   });

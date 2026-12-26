@@ -6,13 +6,16 @@
 // Players repeat a pattern, move on, rest and come back somewhere else. The long string underneath is the whole piece,
 // all 53 patterns end to end, with a bead for whoever is on each.
 //
-// Hands: drag a pattern to move it between the speakers, tap it to rest it or bring it back, press a name for another voice.
+// Hands: a string sounds as you touch it, the note nearest the finger. Tap a player to rest them or bring them back. Drag them
+// left or right to move them between the speakers, or throw them there. Hold them and they come forward and the others step back;
+// while nothing is playing, they play you their line instead. Pull the string up or down and let it go, or go on across the
+// others to strum. Press a name for another voice. Run a finger along the long string to hear the piece, and lift it to send
+// everyone there. Touch the empty space and everybody plays a note. Play winds up as a tape does, and stop runs down.
 // in-c-players.js decides who plays what and when. This file is the clock, the sound, the drawing and the hands.
 (() => {
-  const P = InCPatterns, S = InCSounds, V = S.VOICES, SEATS = 8, ROW = 44, LOOKAHEAD = 0.15, MAP = 44;
+  const P = InCPatterns, S = InCSounds, V = S.VOICES, SEATS = 8, ROW = 44, LOOKAHEAD = 0.15, POINTS = 72, TAU = Math.PI * 2;
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const sideways = matchMedia("(orientation: landscape) and (max-height: 480px)");
-  const wide = matchMedia("(min-width: 1100px)");
   const wall = () => performance.now() / 1000, page = () => wall() - Tilt.lag;   // page: tape time, which slows and stops with the tape
   const $ = (id) => document.getElementById(id);
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -28,8 +31,9 @@
 
   const band = InCPlayers.create(P, { count: SEATS, stay: 16, apart: 3 });
   // What is seen and heard of each player. `at` and `on` follow the band, at the moment the sound does.
-  const seats = band.players.map((p, i) => ({ i, voice: i, at: p.at, on: p.on, held: false, level: p.on ? 1 : 0, speed: 0.5, pan: p.pan, shownPan: p.pan, grow: 1, k: -1, until: 0, struck: 0, amp: 0, sent: { gain: -1, pan: 9 }, phase: i * 1.7 }));
-  let bpm = 112, playing = false, started = false, startedAt = 0, over = false;
+  const seats = band.players.map((p, i) => ({ i, voice: i, at: p.at, on: p.on, held: false, level: p.on ? 1 : 0, speed: 0.5, pan: p.pan, shownPan: p.pan, grow: 1, k: -1, until: 0, struck: 0, amp: 0, sent: { gain: -1, pan: 9, near: -1 }, phase: i * 1.7,
+    u: new Float32Array(POINTS), v: new Float32Array(POINTS), still: true, side: 1, hand: 0, lean: 0, mapAt: p.at, away: false }));   // u, v: the string's shape and speed. hand: how loud a touch is held up, even at rest. lean: how far forward
+  let bpm = 112, playing = false, wanted = false, waiting = false, started = false, startedAt = 0, over = false;
   let anchor = { beat: 0, t: 0 }, queue = [], clockOff = null, last = wall();
   const spb = () => 60 / bpm, beatAt = (t) => anchor.beat + (t - anchor.t) / spb(), timeOf = (b) => anchor.t + (b - anchor.beat) * spb();
 
@@ -41,30 +45,67 @@
     return ready ? rk : null;
   }
   function dress(s) { const rk = Audio.rk; if (rk && ready) { S.dress(rk, s.i, V[s.voice]); s.sent.gain = -1; s.sent.pan = 9; mix(s); } }
+  // Gain, place and distance. Further off is quieter and darker; leant on, a player is louder and brighter, and the others give way.
+  let front = 0;   // how far forward the one in front is
   function mix(s) {
-    const rk = Audio.rk; if (!rk || !ready) return;
-    const gain = V[s.voice].level * (auditioning > page() ? Math.max(s.level, 0.8) : s.level);
+    const rk = Audio.rk; if (!rk || !ready) return; const v = V[s.voice], give = front - s.lean;
+    const gain = v.level * Math.max(s.level * s.level, 0.9 * s.hand) * (1 + 0.8 * s.lean) * (1 - 0.4 * give), near = (0.55 + 0.45 * Math.max(s.level, s.hand)) * (1 + 0.7 * s.lean) * (1 - 0.25 * give);
     if (Math.abs(gain - s.sent.gain) > 0.004 || (gain === 0 && s.sent.gain !== 0)) rk.strip(s.i).gain(s.sent.gain = gain);
     if (Math.abs(s.shownPan - s.sent.pan) > 0.004) rk.strip(s.i).pan(s.sent.pan = s.shownPan);
+    if (v.cut && Math.abs(near - s.sent.near) > 0.02) rk.strip(s.i).filter("lp", v.cut * (s.sent.near = near));
   }
-  const hush = () => { const rk = Audio.rk; if (rk && ready) for (const s of seats) rk.allNotesOff(s.i); };
-  function sing(s, note, when) {
+  function sing(s, note, when, vel, pan = 0) {
     const rk = sound(); if (!rk || note.pitch === null) return; const n = S.touch(V[s.voice], note, spb());
-    rk.note({ strip: s.i, pitch: n.pitch, velocity: n.velocity, duration: n.duration, when: when + n.late });
+    rk.note({ strip: s.i, instrument: V[s.voice].patch.id, pitch: n.pitch, velocity: vel ?? n.velocity, duration: n.duration, pan, when: when === undefined ? undefined : when + n.late });
   }
-  // Paused, a few notes let you hear what a hand has changed.
-  let auditioning = 0;
-  function audition(s) {
-    if (playing || clockOff === null || !sound()) return;
-    auditioning = page() + 1.2; mix(s); let n = 0;
-    P[s.at].some(([pitch], k) => { if (pitch === null) return false; const t = page() + 0.05 + n * 0.13; sing(s, { pitch, k, beat: 0.5, length: 0.5 }, t + clockOff); queue.push({ T: t, type: "note", who: s.i, k, length: 0.25, pitch, heard: true }); return ++n > 3; });
+  // A note played by hand: the k-th of the player's pattern, or the nearest to it that is not a rest. x: where on the page.
+  function pluck(s, k, vel, x, T) {
+    const pat = P[s.at], all = pat.map((n, i) => i).filter((i) => pat[i][0] !== null).sort((a, b) => Math.abs(a - k) - Math.abs(b - k)); k = all[0];
+    const step = SHAPES[s.at].steps[k], at = leftOf(s) + widthOf(s.at) * (step.a + step.b) / 2; x ??= at;
+    s.hand = 1; mix(s);
+    sing(s, { pitch: pat[k][0], k: 1, beat: 0.5, length: 0.5 }, T === undefined || clockOff === null ? undefined : T + clockOff, vel, T === undefined ? 0.5 * clamp((x - at) / field.w, -1, 1) : 0);
+    if (T === undefined) hit(s, k, 0.2, x, 0.4 + vel); else queue.push({ T, type: "note", who: s.i, k, length: 0.4, pitch: pat[k][0], heard: true });
+    wake();
   }
+  const noteUnder = (s, x) => { const f = (x - leftOf(s)) / widthOf(s.at), steps = SHAPES[s.at].steps; let best = 0, far = 9; steps.forEach((n, k) => { const d = n.pitch === null ? 9 : Math.max(0, n.a - f, f - n.b); if (d < far) { far = d; best = k; } }); return best; };
+  // Everybody who is on, one after another from left to right.
+  function strum(vel = 0.5, gap = 0.07) { reel.ready(); const t = page() + 0.01; seats.filter((s) => s.i < band.count && s.on).sort((a, b) => a.pan - b.pan).forEach((s, n) => pluck(s, 0, vel, undefined, t + n * gap)); }
+  // Nothing is playing and somebody is held: they play their line, round and round, until let go.
+  let solo = null;
+  function rehearse(t) {
+    if (!solo || clockOff === null || !Audio.running) return; const s = solo.s, pat = P[s.at]; s.hand = 1;
+    while (solo.t < t + 0.1) { if (solo.k >= pat.length) solo.k = 0; const [pitch, d] = pat[solo.k]; if (pitch !== null) { sing(s, { pitch, k: solo.k, beat: solo.k ? 0.5 : 0, length: d }, solo.t + clockOff); queue.push({ T: solo.t, type: "note", who: s.i, k: solo.k, length: d, pitch, heard: true }); } solo.t += d * spb(); solo.k++; }
+  }
+
+  // ---------- starting and stopping: like tape ----------
+  // Play winds the sound up to pitch. Stop lets it run down, echo and all, and the players with it, since they count tape time. Once
+  // it is still, what was ringing is put away out of hearing and the tape runs again, ready for a finger. With the tilt on, the tape
+  // belongs to the tilt: then the notes stop coming and the last ones ring out. The same as in cells.js.
+  const reel = {
+    is: "", t: 0, quiet: false,
+    hide(on) { if (on !== this.quiet) Audio.rk.master.gain((this.quiet = on) || Audio.muted ? 0 : 0.8); },   // 0.8 is the site's level: see setMuted in rk-sound
+    go(is) { this.is = is; this.t = wall(); wake(); },
+    up() { if (!Audio.running) return; this.ready(); if (!Tilt.on) { Audio.rk.speed(0.4, 0); this.go("up"); } },
+    down() { if (!Audio.running || Tilt.on) return false; Audio.rk.speed(0, 0.18); this.go("down"); return true; },
+    // A finger or a new start: be able to be heard at once.
+    ready() { if (this.is === "down") halt(); if (this.is === "away") { this.hide(false); this.is = ""; } },
+    // Play again while it was still running down.
+    caught() { if (this.is !== "down") return false; Audio.rk.speed(Tilt.speed, 0.11); this.hide(false); this.is = ""; return true; },
+    step() {
+      if (!this.is) return; const rk = Audio.rk, age = wall() - this.t; wake();
+      if (this.is === "up" && age > 0.02) { rk.speed(Tilt.speed, 0.13); this.is = ""; }   // a moment later, or the slow start is never heard
+      else if (this.is === "down") { if (rk.tapeSpeed < 0.1) this.hide(true); if (rk.tapeSpeed < 0.02 || age > 1.3) halt(); }
+      else if (this.is === "away" && age > 2.5) this.ready();
+    },
+    still() { if (this.is !== "down") return; const rk = Audio.rk; this.hide(true); rk.allNotesOff(); rk.speed(Tilt.speed, 0); this.go("away"); },
+  };
 
   // ---------- the clock ----------
   function run(t) {
     if (!playing) return;
     // The first tap is still starting the sound: wait for it, but not for ever, so the opening is heard.
-    if (Audio.rk && !(Audio.running && ready) && t - startedAt < 2) { anchor = { beat: band.done, t: t + 0.06 }; return; }
+    if (Audio.rk && !(Audio.running && ready) && t - startedAt < 2) { anchor = { beat: band.done, t: t + 0.03 }; return; }
+    if (waiting) { waiting = false; reel.up(); }
     if (timeOf(band.done) < t - 0.1) anchor = { beat: band.done, t: t + 0.05 };   // after a stall, carry on from where it stopped
     for (const e of band.advance(beatAt(t + LOOKAHEAD))) {
       const T = timeOf(e.beat), when = clockOff === null ? undefined : Math.max(T + clockOff, Audio.rk ? Audio.rk.now() : 0);
@@ -80,15 +121,20 @@
   }
   function act(e, t) {
     const s = seats[e.who];
-    if (e.type === "end") { over = true; setPlaying(false); tell("That was the last pattern. Press play to go round again."); return; }
+    if (e.type === "end") { over = true; halt(); tell("That was the last pattern. Press play to go round again."); return; }
     if (e.type === "note") {
       if (!e.heard && s.at !== e.pattern) turn(s, e.pattern);
-      s.k = e.k; s.until = e.T + e.length * spb(); if (e.pitch === null) return;
-      s.struck = t; s.amp = calm.matches ? 0 : 1;
+      if (e.pitch === null) { s.k = e.k; s.until = 0; return; } hit(s, e.k, e.length, undefined, 1);
     }
     if (e.type === "move") turn(s, e.pattern);
-    if (e.type === "in") { s.on = true; s.speed = 1 / (e.fade * spb()); if (s.level < 0.05) s.shownPan = e.pan; s.pan = e.pan; turn(s, e.pattern); label(s); }
+    if (e.type === "in") { s.on = true; s.speed = 1 / (e.fade * spb()); if (s.level < 0.05 && !s.hand) s.shownPan = e.pan; s.pan = e.pan; turn(s, e.pattern); label(s); }
     if (e.type === "out") { s.on = false; s.speed = 1 / (e.fade * spb()); label(s); }
+  }
+  // A note is heard: it lights, and the string shakes where it is, or where the finger is.
+  function hit(s, k, length, x, amp) {
+    s.k = k; s.until = page() + length * spb(); s.struck = page(); s.amp = amp; wake(); if (calm.matches) return;
+    const step = SHAPES[s.at].steps[k] || SHAPES[s.at].steps[0], at = ((x ?? leftOf(s) + widthOf(s.at) * (step.a + step.b) / 2) - field.x) / (field.end - field.x), top = Math.min(6, rowH * 0.1) * amp * Math.max(0.3, s.level) * (s.side = -s.side);
+    for (let j = 1; j < POINTS - 1; j++) s.v[j] += top * Math.exp(-(((j / (POINTS - 1) - at) / 0.05) ** 2)); s.still = false;
   }
   function turn(s, at) { if (s.at !== at) { s.at = at; s.k = -1; s.until = 0; if (!calm.matches && s.level > 0.1) s.grow = 0; } label(s); }
 
@@ -109,19 +155,16 @@
   }
 
   // ---------- layout ----------
-  let tray, rowH = 60, top = 0, field = { x: 0, w: 1, end: 1 }, map = { x: 0, y: 0, w: 1 };
+  let tray, MAP = 44, rowH = 60, top = 0, field = { x: 0, w: 1, end: 1 }, map = { x: 0, y: 0, w: 1 };
   function layout() {
     if (!tray) return;
-    if (wide.matches !== ($("rules").parentElement === tray)) {
-      if (wide.matches) { if ($("sheet").open) $("sheet").close(); tray.append($("rules")); document.querySelector(".corner").append($("feel")); }
-      else $("sheet").querySelector(".rk-sig").before($("feel"), $("rules"));
-    }
-    const head = document.querySelector(".corner").getBoundingClientRect(), low = tray.getBoundingClientRect(), spine = document.querySelector("rk-spine")?.offsetWidth || 0;
+    const low = tray.getBoundingClientRect(), spine = document.querySelector("rk-spine")?.offsetWidth || 0;
+    MAP = height > 700 ? Math.min(72, Math.round(height * 0.07)) : 44;
     const gap = width > 720 ? 16 : 12, names = width > 720 ? 96 : 72;
-    const a = sideways.matches ? { x: low.right + 12, y: barH + 4, first: 4, b: height - 4 } : { x: spine + gap, y: head.bottom, first: 6, b: low.top - 8 };
+    const a = sideways.matches ? { x: low.right + 12, y: barH + 4, first: 4, b: height - 4 } : { x: spine + gap, y: barH, first: 6, b: low.top - 8 };
     const from = a.y + a.first, h = a.b - MAP - 4 - from, n = clamp(Math.floor(h / ROW), 3, SEATS);
     if (n !== band.count && !started) { band.count = n; opening(); }
-    else if (n !== band.count) { band.seats(n); if (!playing) for (const e of band.advance(band.done + 0.001)) if (e.type === "in") act({ ...e, T: page() }, page()); }
+    else if (n !== band.count) { for (const s of seats) if (s.i >= n && s.on) s.away = true; band.seats(n); if (!playing) for (const e of band.advance(band.done + 0.001)) if (e.type === "in") act({ ...e, T: page() }, page()); for (const s of seats) if (s.i < n && s.away) { s.away = false; back(s); } }   // a phone on its side seats fewer: who had to go comes back with the room
     rowH = Math.min(h / n, 104); top = from + (h - rowH * n) / 2;
     field = { x: a.x + names, w: Math.max(1, width - gap - a.x - names), end: width };   // never below 1: while a phone is being turned, the width is still the old one
     for (const s of seats) {
@@ -129,106 +172,164 @@
       Object.assign(s.el.style, { left: a.x + "px", top: top + s.i * rowH + "px", width: width - gap - a.x + "px", height: rowH + "px" }); s.button.style.width = names - 8 + "px";
     }
     map = { x: field.x, y: a.b - MAP, w: field.w };
-    Object.assign($("map").style, { left: map.x + "px", top: map.y + "px", width: map.w + "px", height: MAP + "px" });
-   
+    Object.assign($("map").style, { left: map.x + "px", top: map.y + "px", width: map.w + "px", height: MAP + "px" }); wake();
   }
   const widthOf = (at) => { const lo = 40 + field.w * 0.03, hi = Math.min(field.w * 0.62, 640); return lo + (hi - lo) * Math.sqrt(SHAPES[at].size / BIGGEST); };
   const leftOf = (s) => field.x + (field.w - widthOf(s.at)) * (s.shownPan + 1) / 2;
 
   // ---------- drawing ----------
-  // A string at rest from x0 to x1, shaking if the pattern beside it was struck a moment ago.
-  function stretch(g, x0, x1, y, sway) {
-    if (Math.abs(sway) < 0.15 || x1 - x0 < 8) { g.lineTo(x0, y); g.lineTo(x1, y); return; }
-    for (let i = 0; i <= 20; i++) g.lineTo(x0 + (x1 - x0) * i / 20, y + sway * Math.sin(Math.PI * i / 20));
-  }
+  const swayAt = (s, x) => { if (s.still) return 0; const f = clamp((x - field.x) / (field.end - field.x), 0, 1) * (POINTS - 1), j = Math.min(POINTS - 2, Math.floor(f)); return s.u[j] + (s.u[j + 1] - s.u[j]) * (f - j); };
+  // A level stretch of a player's string from x0 to x1, with whatever shape a note or a finger has given it.
+  function stretch(g, s, x0, x1, y) { if (!s.still) for (let x = x0, d = (field.end - field.x) / (POINTS - 1); x < x1; x += d) g.lineTo(x, y + swayAt(s, x)); else g.lineTo(x0, y); g.lineTo(x1, y + swayAt(s, x1)); }
+  const lineOf = (s) => top + (s.i + 0.5) * rowH;
   function drawPlayer(s, c, t) {
-    const g = drawingContext, y = top + (s.i + 0.5) * rowH, shape = SHAPES[s.at], w = widthOf(s.at), x0 = leftOf(s), up = Math.min(rowH * 0.7, 62) / Math.max(shape.range, 5);
-    const lift = s.level * s.grow, high = (p) => (p === null ? y : y - (p - shape.mid) * up * lift - (shape.range < 3 ? lift * 3 : 0));
-    const age = t - s.struck, ring = s.amp * Math.exp(-age * 5) * Math.cos(age * 58), sway = ring * 3.5 * s.level, from = field.x, X = (f) => x0 + w * f;
-    g.strokeStyle = s.level > 0.5 ? c.fg : c.dim; g.lineWidth = 1.25; g.setLineDash(s.held && !s.on ? [3, 4] : []);
-    g.beginPath(); g.moveTo(from, y); stretch(g, from, x0, y, sway); for (const n of shape.steps) { g.lineTo(X(n.a), high(n.pitch)); g.lineTo(X(n.b), high(n.pitch)); } stretch(g, x0 + w, field.end, y, -sway); g.stroke(); g.setLineDash([]);
-    if (lift > 0.04) shape.steps.forEach((n, k) => {
-      if (n.pitch === null) return; const live = k === s.k && t < s.until && s.level > 0.05, a = X(n.a), b = Math.max(a + 1.5, X(n.b) - Math.min(2, (X(n.b) - a) * 0.3)), h = high(n.pitch);
-      g.strokeStyle = live ? c.spot : c.fg; g.lineWidth = (live ? 7 + 4 * Math.exp(-age * 9) : 5) * lift; g.beginPath(); g.moveTo(a, h);
-      if (live && b - a > 14) for (let i = 1; i <= 12; i++) g.lineTo(a + (b - a) * i / 12, h + ring * Math.min(4, (b - a) * 0.06) * Math.sin(Math.PI * i / 12)); else g.lineTo(b, h);
-      g.stroke();
+    const g = drawingContext, y = lineOf(s), shape = SHAPES[s.at], w = widthOf(s.at), x0 = leftOf(s), up = Math.min(rowH * 0.7, 62) / Math.max(shape.range, 5) * (1 + 0.25 * s.lean);
+    const lift = s.level * s.grow, high = (p) => (p === null ? y : y - (p - shape.mid) * up * lift - (shape.range < 3 ? lift * 3 : 0)), age = t - s.struck, X = (f) => x0 + w * f;
+    g.globalAlpha = 1 - 0.45 * (front - s.lean);
+    g.strokeStyle = s.level > 0.5 ? c.fg : c.dim; g.lineWidth = 1.25 + s.lean; g.setLineDash(s.held && !s.on ? [3, 4] : []);
+    g.beginPath(); g.moveTo(field.x, y); stretch(g, s, field.x, x0, y); for (const n of shape.steps) stretch(g, s, X(n.a), X(n.b), high(n.pitch)); stretch(g, s, x0 + w, field.end, y); g.stroke(); g.setLineDash([]);
+    const shown = Math.max(lift, 0.5 * s.hand * (1 - s.level));   // touched at rest, the notes show for a moment on the string
+    if (shown > 0.04) shape.steps.forEach((n, k) => {
+      if (n.pitch === null) return; const live = k === s.k && t < s.until, a = X(n.a), b = Math.max(a + 1.5, X(n.b) - Math.min(2, (X(n.b) - a) * 0.3));
+      g.strokeStyle = live ? c.spot : c.fg; g.lineWidth = (live ? 7 + 4 * Math.exp(-age * 9) : 5) * shown * (1 + 0.5 * s.lean); g.beginPath(); g.moveTo(a, high(n.pitch) + swayAt(s, a)); stretch(g, s, a, b, high(n.pitch)); g.stroke();
     });
-    if (s.level < 0.5) { const r = 5 * (1 - s.level * 2); g.beginPath(); g.arc(x0 + w / 2, y, r + 0.5, 0, Math.PI * 2); g.fillStyle = c.bg; g.fill(); g.strokeStyle = c.dim; g.lineWidth = 1.5; g.stroke(); }
+    if (s.level < 0.5 && shown < 0.3) { const r = 5 * (1 - s.level * 2); g.beginPath(); g.arc(x0 + w / 2, y + swayAt(s, x0 + w / 2), r + 0.5, 0, TAU); g.fillStyle = c.bg; g.fill(); g.strokeStyle = c.dim; g.lineWidth = 1.5; g.stroke(); }
+    g.globalAlpha = 1;
+  }
+  // The strings move in steps of 1/60 s whatever the screen's rate. Under a finger the string goes where the finger is.
+  let owed = 0;
+  function moveStrings(dt) {
+    owed = Math.min(owed + dt, 0.1);
+    while (owed >= 1 / 60) {
+      owed -= 1 / 60;
+      for (const s of seats) {
+        const hands = calm.matches ? [] : [...fingers.values()].filter((f) => f.s === s); if (s.still && !hands.length) continue;
+        let most = 0; const { u, v } = s;
+        for (let i = 0; i < 2; i++) {
+          for (let j = 1; j < POINTS - 1; j++) v[j] = (v[j] + 0.38 * (u[j - 1] + u[j + 1] - 2 * u[j]) - 0.02 * u[j]) * 0.975;
+          for (let j = 1; j < POINTS - 1; j++) { u[j] += v[j] * 0.33; most = Math.max(most, Math.abs(u[j]) + Math.abs(v[j])); }
+        }
+        for (const f of hands) { const at = (f.x - field.x) / (field.end - field.x) * (POINTS - 1), wide = Math.max(2, 60 / (field.end - field.x) * POINTS); for (let j = 1; j < POINTS - 1; j++) { const w = Math.exp(-(((j - at) / wide) ** 2)); u[j] += (f.pull - u[j]) * w * 0.5; v[j] *= 1 - w; } }
+        s.still = most < 0.02 && !hands.length; if (s.still) { u.fill(0); v.fill(0); }
+      }
+    }
   }
   // The whole piece as one string. What everyone has played is inked; beads show how many are on a pattern.
   function drawMap(c) {
-    const g = drawingContext, cell = map.w / P.length, e = ends(), done = e ? e[0] - 1 : over ? P.length : 0, y0 = map.y + 26, h = 22, Y = (p) => y0 - (p - LOW) / (HIGH - LOW) * h;
+    const g = drawingContext, cell = map.w / P.length, e = ends(), done = e ? e[0] - 1 : over ? P.length : 0, h = MAP / 2, y0 = map.y + h + 4, Y = (p) => y0 - (p - LOW) / (HIGH - LOW) * h;
     let pitch = SHAPES[0].steps[0].pitch; g.lineJoin = "round";
     for (const [from, to, colour, weight] of [[0, done, c.fg, 1.25], [done, P.length, c.dim, 1]]) {
       g.strokeStyle = colour; g.lineWidth = weight; g.beginPath(); g.moveTo(map.x + from * cell, Y(pitch));
       for (let i = from; i < to; i++) for (const n of SHAPES[i].steps) { if (n.pitch !== null) pitch = n.pitch; g.lineTo(map.x + (i + n.a) * cell, Y(pitch)); g.lineTo(map.x + (i + n.b) * cell, Y(pitch)); }
       g.stroke();
     }
-    const heads = new Map(); for (const s of seats) if (s.on && s.i < band.count) heads.set(s.at, (heads.get(s.at) || 0) + 1);
-    g.fillStyle = c.fg; for (const [at, n] of heads) { g.beginPath(); g.arc(map.x + (at + 0.5) * cell, map.y + 36, Math.min(2.8, cell * 0.36) * Math.sqrt(n), 0, Math.PI * 2); g.fill(); }
+    // Everyone's bead is on their pattern, or runs to the finger that is on the string. Beads together make a bigger one.
+    g.fillStyle = c.fg; const at = seats.filter((s) => s.i < band.count && s.on), r = clamp(cell * 0.36, 1.7, 5);
+    for (const s of at) { const n = at.filter((o) => Math.abs(o.mapAt - s.mapAt) < 0.3).length, mine = [...fingers.values()].some((f) => f.s === s); g.beginPath(); g.arc(map.x + (s.mapAt + 0.5) * cell, map.y + MAP - 8, r * Math.sqrt(n) * (mine ? 1.6 : 1), 0, TAU); g.fill(); }
     if (hover >= 0) { g.strokeStyle = c.fg; g.lineWidth = 1; g.beginPath(); g.moveTo(map.x + (hover + 0.5) * cell, map.y); g.lineTo(map.x + (hover + 0.5) * cell, map.y + MAP - 2); g.stroke(); }
   }
+  // Nothing is drawn while nothing moves, so a page left open does not run a phone warm.
+  let awake = 0;
+  function wake() { awake = wall() + 1; }
+  const ease = (from, to, dt, time) => (calm.matches || Math.abs(to - from) < 0.002 ? to : from + (to - from) * (1 - Math.exp(-dt / time)));
   function frame() {
     const t = page(), real = wall(), dt = Math.min(0.1, real - last); last = real;
     if (Audio.ctx && Audio.running) { const d = Audio.rk.now() - t; clockOff = clockOff === null || Math.abs(d - clockOff) > 0.05 ? d : clockOff + (d - clockOff) * 0.02; }
     if (Audio.rk) sound();
-    run(t); settle(t);
+    reel.step(); run(t); rehearse(t); settle(t);
+    for (const [, f] of fingers) if (!f.mode && real - f.t0 > 0.28) lean(f);
+    if (playing || fingers.size || queue.length || scrub) wake();
+    if (real > awake) return;
+    front = Math.max(...seats.map((s) => s.lean));
     for (const s of seats) {
-      const to = s.on ? 1 : 0; s.level = calm.matches && !playing ? to : s.level < to ? Math.min(to, s.level + dt * s.speed) : Math.max(to, s.level - dt * s.speed);
+      const to = s.on ? 1 : 0, was = s.level, leant = [...fingers.values()].some((f) => f.s === s && f.mode === "lean"), dragged = [...fingers.values()].some((f) => f.s === s && f.mode === "move");
+      s.level = calm.matches && !playing ? to : s.level < to ? Math.min(to, s.level + dt * s.speed) : Math.max(to, s.level - dt * s.speed);
       s.grow = calm.matches ? 1 : Math.min(1, s.grow + dt / Math.max(0.12, spb() / 2));
-      const p = band.players[s.i], drift = playing && !p.placed && !calm.matches ? 0.08 * Math.sin(t * 0.23 + s.phase) : 0, dragged = [...fingers.values()].some((f) => f.s === s);
-      s.shownPan += (clamp(s.pan + drift, -1, 1) - s.shownPan) * (dragged || calm.matches ? 1 : 1 - Math.exp(-dt * 3)); mix(s);
+      s.hand = Math.max(0, s.hand - dt / (s.on ? 1 : 2.2)); s.lean = ease(s.lean, leant && s.level > 0 ? 1 : 0, dt, leant ? 0.22 : 0.6);
+      s.mapAt = ease(s.mapAt, scrub ? scrub.at : s.at, dt, scrub ? 0.05 + s.i * 0.012 : 0.12);
+      const p = band.players[s.i], drift = playing && !p.placed && !calm.matches ? 0.08 * Math.sin(t * 0.23 + s.phase) : 0, pan = clamp(s.pan + drift, -1, 1), had = s.shownPan;
+      s.shownPan = Math.abs(pan - had) < 0.0005 ? pan : had + (pan - had) * (dragged || calm.matches ? 1 : 1 - Math.exp(-dt * 5)); mix(s);
+      if (s.level !== was || s.shownPan !== had || s.grow < 1 || s.hand || s.lean || !s.still || s.mapAt !== s.at) wake();
     }
-    readout();
-    const c = theme(); background(c.bg); drawingContext.lineCap = "butt"; drawingContext.lineJoin = "miter";
+    moveStrings(dt); readout();
+    const c = theme(), g = drawingContext; g.globalAlpha = 1; g.fillStyle = c.bg; g.fillRect(0, 0, width, height); g.lineCap = "butt"; g.lineJoin = "miter";
     for (const s of seats) if (s.i < band.count) drawPlayer(s, c, t);
     drawMap(c);
   }
 
   // ---------- hands ----------
   const fingers = new Map(); let hover = -1;
-  function toggleRest(s) {
-    // The band may be a moment ahead of the picture; what matters is what is seen.
-    const p = band.players[s.i];
-    if (s.on) { if (p.on) band.rest(s.i); p.held = true; s.held = true; s.on = false; s.speed = 1 / (0.8 * spb()); }
-    else { band.call(s.i); s.held = false; s.on = true; s.speed = 1 / (0.8 * spb()); s.pan = p.pan; if (!playing) { band.advance(band.done); turn(s, p.at); audition(s); } }
-    queue = queue.filter((e) => e.who !== s.i || (e.type !== "in" && e.type !== "out"));
-    label(s); tell(s.on ? `${V[s.voice].name} is back.` : `${V[s.voice].name} rests.`);
-  }
-  function movePan(s, pan) { s.pan = clamp(pan, -1, 1); band.put(s.i, s.pan); if (calm.matches) s.shownPan = s.pan; label(s); }
+  const FADE = 3;   // beats, for a player rested or brought back by hand: long enough to be heard going and coming
+  function rest(s) { const p = band.players[s.i]; if (p.on) band.rest(s.i, FADE); p.held = true; s.held = true; s.on = false; s.hand = 0; after(s); }
+  function back(s) { const p = band.players[s.i]; band.call(s.i, FADE - 1); s.held = false; s.on = true; if (!playing) { band.advance(band.done); turn(s, p.at); } after(s); }
+  // The band may be a moment ahead of the picture; what matters is what is seen.
+  function after(s) { s.speed = 1 / ((s.on ? FADE - 1 : FADE) * spb()); queue = queue.filter((e) => e.who !== s.i || (e.type !== "in" && e.type !== "out")); label(s); tell(s.on ? `${V[s.voice].name} is back.` : `${V[s.voice].name} rests.`); wake(); }
+  const toggleRest = (s) => (s.on ? rest(s) : back(s));
+  // Held still: a player steps forward. One who was resting comes in; if nothing is playing, they play their line.
+  function lean(f) { f.mode = "lean"; const s = f.s; if (!playing) solo = { s, t: page() + 0.08, k: 0 }; else if (!s.on) back(s); }
+  function movePan(s, pan) { s.pan = clamp(pan, -1, 1); band.put(s.i, s.pan); if (calm.matches) s.shownPan = s.pan; label(s); wake(); }
   function seat(s) {
     const el = document.createElement("div"); el.className = "player";
     el.innerHTML = '<button type="button" class="voice"><span class="rk-label"></span></button><div class="place" role="slider" tabindex="0" aria-valuemin="-100" aria-valuemax="100"></div>';
     s.el = el; s.button = el.firstChild; s.place = el.lastChild; s.name = el.querySelector("span"); $("players").append(el);
-    s.button.addEventListener("click", () => { do s.voice = (s.voice + 1) % V.length; while (seats.some((o) => o !== s && o.voice === s.voice)); if (Audio.rk && ready) Audio.rk.allNotesOff(s.i); dress(s); label(s); audition(s); });
+    // The voice changes as the name is touched, and you hear it. A key press comes as a click.
+    const next = () => { do s.voice = (s.voice + 1) % V.length; while (seats.some((o) => o !== s && o.voice === s.voice)); reel.ready(); dress(s); label(s); pluck(s, 0, 0.6); };
+    s.button.addEventListener("pointerdown", (e) => { if (!e.button) next(); }); s.button.addEventListener("click", (e) => { if (e.detail === 0) next(); });
     const at = s.place;
-    at.addEventListener("pointerdown", (e) => { if (e.button) return; at.setPointerCapture(e.pointerId); fingers.set(e.pointerId, { s, x: e.clientX, y: e.clientY, pan: s.shownPan, moved: false }); s.pan = s.shownPan; });
-    at.addEventListener("pointermove", (e) => {
-      const f = fingers.get(e.pointerId); if (!f) return; const dx = e.clientX - f.x; if (!f.moved && Math.abs(dx) < 6) return;
-      f.moved = true; f.x = e.clientX; f.pan = clamp(f.pan + 2 * dx / Math.max(40, field.w - widthOf(s.at)), -1, 1); movePan(s, f.pan);   // a wide pattern has less room to move
+    at.addEventListener("pointerdown", (e) => {
+      if (e.button) return; at.setPointerCapture(e.pointerId); reel.ready(); const off = Math.abs(e.clientY - lineOf(s)) / (rowH / 2);
+      fingers.set(e.pointerId, { s, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: e.timeStamp, t0: wall(), pan: s.shownPan, pull: 0, vx: 0, mode: "" });
+      pluck(s, noteUnder(s, e.clientX), 0.72 - 0.28 * Math.min(1, off), e.clientX);
     });
-    at.addEventListener("pointerup", (e) => { const f = fingers.get(e.pointerId); if (!f) return; fingers.delete(e.pointerId); if (!f.moved) { if (Math.abs(e.clientY - f.y) < 12) toggleRest(s); } else { tell(`${V[s.voice].name}, ${side(s.pan)}.`); audition(s); } });
-    at.addEventListener("pointercancel", (e) => fingers.delete(e.pointerId));
+    at.addEventListener("pointermove", (e) => {
+      const f = fingers.get(e.pointerId); if (!f) return; const dx = e.clientX - f.x, dy = e.clientY - f.y, dt = Math.max(4, e.timeStamp - f.t), ax = Math.abs(e.clientX - f.x0), ay = Math.abs(e.clientY - f.y0);
+      if (!f.mode && Math.max(ax, ay) > 7) { f.mode = ax > ay ? "move" : "strum"; if (f.mode === "move") s.pan = s.shownPan; }
+      f.x = e.clientX; f.y = e.clientY; f.t = e.timeStamp;
+      if (f.mode === "move") { const by = 2 * dx / Math.max(40, field.w - widthOf(s.at)); f.vx += (by / dt - f.vx) * 0.5; f.pan = clamp(f.pan + by, -1, 1); movePan(s, f.pan); }   // a wide pattern has less room to move
+      if (f.mode !== "strum") return;
+      // Up or down: the string comes with the finger until it slips off, and then each one that is crossed sounds.
+      const far = f.s ? f.y - f.y0 : 0;
+      if (f.s && Math.abs(far) > rowH * 0.42) { const was = f.s; f.s = null; if (wall() - f.t0 > 0.15) pluck(was, noteUnder(was, f.x), 0.5 + 0.35 * Math.min(1, Math.abs(dy) / dt / 1.5), f.x); f.crossed = f.y - Math.sign(far) * 0.5; return; }
+      if (f.s) { f.pull = far; return; }
+      for (const o of seats) if (o.i < band.count && (f.crossed - lineOf(o)) * (f.y - lineOf(o)) < 0) pluck(o, noteUnder(o, f.x), 0.36 + 0.45 * Math.min(1, Math.abs(dy) / dt / 1.8), f.x);
+      f.crossed = f.y;
+    });
+    const lift = (e) => {
+      const f = fingers.get(e.pointerId); if (!f) return; fingers.delete(e.pointerId); wake(); if (solo && solo.s === s) solo = null; if (e.type === "pointercancel") return;
+      if (!f.mode) toggleRest(s);
+      else if (f.mode === "move") { if (e.timeStamp - f.t < 60) movePan(s, s.pan + f.vx * 60); tell(`${V[s.voice].name}, ${side(s.pan)}.`); }   // thrown: it goes on a little way
+      else if (f.mode === "strum" && f.s && Math.abs(f.pull) > 6) pluck(s, noteUnder(s, f.x), 0.4 + 0.45 * Math.min(1, Math.abs(f.pull) / (rowH * 0.42)), f.x);   // pulled and let go: the further, the harder
+    };
+    at.addEventListener("pointerup", lift); at.addEventListener("pointercancel", lift);
     at.addEventListener("keydown", (e) => {
       const by = { ArrowLeft: -0.1, ArrowDown: -0.1, ArrowRight: 0.1, ArrowUp: 0.1, Home: -2, End: 2 }[e.key];
-      if (by) movePan(s, s.pan + by); else if (e.key === "Enter") { if (!e.repeat) toggleRest(s); } else return; e.preventDefault();
+      if (by) movePan(s, s.pan + by); else if (e.key === "Enter") { if (!e.repeat) { reel.ready(); pluck(s, 0, 0.6); toggleRest(s); } } else return; e.preventDefault();
     });
     label(s);
   }
   // Send everyone somewhere else in the piece.
   function go(to) {
     over = false; band.go(to); queue = queue.filter((e) => e.type === "in" || e.type === "out");
-    if (!playing) band.advance(band.done).forEach(() => {});
+    if (!playing) band.advance(band.done);
     for (const s of seats) turn(s, band.players[s.i].at);
+    if (!playing) strum(0.45);
   }
+  let scrub = null;   // a finger on the long string: the pattern it is on, and the last note it passed
   function mapEvents() {
-    const el = $("map"), at = (e) => clamp(Math.floor((e.clientX - map.x) / map.w * P.length), 0, P.length - 1); let down = -1;
-    el.addEventListener("pointerdown", (e) => { if (e.button) return; el.setPointerCapture(e.pointerId); down = hover = at(e); });
-    el.addEventListener("pointermove", (e) => { if (down >= 0 || e.pointerType === "mouse") hover = at(e); });
-    el.addEventListener("pointerup", (e) => { if (down < 0) return; down = -1; const to = at(e); go(to); if (e.pointerType !== "mouse") hover = -1; tell(`Everyone to pattern ${to + 1}.`); });
-    el.addEventListener("pointercancel", () => { down = hover = -1; }); el.addEventListener("pointerleave", () => { if (down < 0) hover = -1; });
+    const el = $("map"), place = (e) => clamp((e.clientX - map.x) / map.w, 0, 0.99999) * P.length;
+    // Each note the finger comes to is played by whoever is nearest the middle, and heard where the finger is.
+    function pass(e) {
+      const p = place(e), at = Math.floor(p), steps = SHAPES[at].steps, k = Math.max(0, steps.findIndex((n) => p - at < n.b)), key = at * 100 + k, first = scrub.key === undefined; hover = scrub.at = at; wake();
+      const speed = Math.abs(e.clientX - scrub.x) / Math.max(4, e.timeStamp - scrub.t); if (key === scrub.key || (!first && (wall() - scrub.last < 0.055 || !Audio.running))) return;
+      Object.assign(scrub, { key, x: e.clientX, t: e.timeStamp, last: wall() }); const s = seats.filter((o) => o.i < band.count).sort((a, b) => b.on - a.on || Math.abs(a.pan) - Math.abs(b.pan))[0], pitch = steps[k].pitch ?? steps.find((n) => n.pitch !== null).pitch;
+      s.hand = 1; mix(s); sing(s, { pitch, k: 1, beat: 0.5, length: 0.5 }, undefined, first ? 0.6 : 0.4 + 0.25 * Math.min(1, speed), 1.4 * (p / P.length - 0.5) - s.shownPan * 0.5);
+    }
+    el.addEventListener("pointerdown", (e) => { if (e.button || scrub) return; el.setPointerCapture(e.pointerId); reel.ready(); scrub = { id: e.pointerId, at: 0, x: e.clientX, t: e.timeStamp, last: 0 }; pass(e); });
+    el.addEventListener("pointermove", (e) => { if (scrub ? scrub.id === e.pointerId : e.pointerType === "mouse") { if (scrub) pass(e); else { hover = Math.floor(place(e)); wake(); } } });
+    el.addEventListener("pointerup", (e) => { if (!scrub || scrub.id !== e.pointerId) return; const to = scrub.at; scrub = null; go(to); if (e.pointerType !== "mouse") hover = -1; tell(`Everyone to pattern ${to + 1}.`); });
+    el.addEventListener("pointercancel", () => { scrub = null; hover = -1; wake(); }); el.addEventListener("pointerleave", () => { if (!scrub) { hover = -1; wake(); } });
     el.addEventListener("keydown", (e) => {
-      const by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 5, PageDown: -5 }[e.key], from = (ends() || [1])[0] - 1;
+      const by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 5, PageDown: -5 }[e.key], from = (ends() || [1])[0] - 1; reel.ready();
       if (by) go(clamp(from + by, 0, P.length - 1)); else if (e.key === "Home") go(0); else if (e.key === "End") go(P.length - 1); else return; e.preventDefault();
     });
   }
@@ -240,20 +341,26 @@
     for (const s of seats) { const p = band.players[s.i]; Object.assign(s, { at: p.at, on: p.on, held: false, pan: p.pan, k: -1, until: 0, speed: 1 }); if (!started) { s.level = p.on ? 1 : 0; s.shownPan = p.pan; } label(s); }
   }
   function setPlaying(on) {
-    if (on && over) { opening(); nextTheme(); }
-    playing = on; startedAt = page();
-    if (on) { started = true; Audio.unlock(); anchor = { beat: band.done, t: startedAt + 0.06 }; }
-    else { hush(); queue = queue.filter((e) => e.type !== "note"); for (const e of queue) act(e, page()); queue = []; for (const s of seats) s.until = 0; }
-    const b = $("play").querySelector("rk-symbol"); b.setAttribute("name", on ? "pause" : "play"); b.setAttribute("label", on ? "pause" : "play");
+    if (on === wanted) return; icon(on); wake(); solo = null;
+    if (!on) { if (!playing || !reel.down()) halt(); return; }
+    if (reel.caught()) return;
+    if (over) { opening(); nextTheme(); }
+    playing = waiting = started = true; startedAt = page(); Audio.unlock(); reel.ready(); anchor = { beat: band.done, t: startedAt + 0.03 };
+  }
+  function icon(on) { wanted = on; const b = $("play").querySelector("rk-symbol"); b.setAttribute("name", on ? "pause" : "play"); b.setAttribute("label", on ? "pause" : "play"); }
+  // It has stopped. Notes that were planned and not yet heard are dropped; who has come, gone or moved on has still done so.
+  function halt() {
+    if (Audio.rk) Audio.rk.cancelNotes(); reel.still(); playing = waiting = false; icon(false);
+    const rest = queue.filter((e) => e.type !== "note" && e.type !== "end"); queue = []; for (const e of rest) act(e, page());
   }
   function shuffle() {
-    const deck = V.map((v, i) => i).sort(() => Math.random() - 0.5); band.scatter(); hush();
+    const deck = V.map((v, i) => i).sort(() => Math.random() - 0.5); band.scatter();
     for (const s of seats) { s.voice = deck[s.i]; s.pan = band.players[s.i].pan; dress(s); label(s); }
-    nextTheme(); tell("New voices and places.");
+    nextTheme(); if (!playing) strum(0.55); tell("New voices and places.");
   }
   function controls() {
-    const press = (id, fn) => $(id).addEventListener("click", fn);
-    press("play", () => setPlaying(!playing)); press("new", shuffle);
+    const press = (id, fn) => $(id).addEventListener("click", (e) => { if (id !== "play") reel.ready(); wake(); fn(e); });
+    press("play", () => setPlaying(!wanted)); press("new", shuffle);
     press("next", () => { go((at) => at + 1); tell("Everyone on to the next pattern."); });
     press("tune", () => $("sheet").showModal());
     press("shut", () => $("sheet").close());
@@ -263,17 +370,35 @@
     const slide = (id, set, words) => { const el = $(id), f = () => { const v = +el.value; set(v); el.style.setProperty("--at", (v - el.min) / (el.max - el.min) * 100 + "%"); el.setAttribute("aria-valuetext", words(v)); }; el.addEventListener("input", f); f(); };
     slide("stay", (v) => { for (const p of band.players) p.due = p.due * v / band.stay; band.stay = v; }, (v) => `${v} beats`);
     slide("apart", (v) => (band.apart = v), (v) => `${v} pattern${v > 1 ? "s" : ""}`);
-    window.addEventListener("keydown", (e) => { if (e.key !== " " || e.repeat || e.target.closest("button, input, a, dialog")) return; e.preventDefault(); setPlaying(!playing); });
+    window.addEventListener("keydown", (e) => { if (e.key !== " " || e.repeat || e.target.closest("button, input, a, dialog")) return; e.preventDefault(); setPlaying(!wanted); });
+    // The space round the strings is part of it: touch it and everybody plays a note.
+    window.addEventListener("pointerdown", (e) => { if (!e.button && (e.target === document.documentElement || e.target.matches("body, canvas, main, .tray, .transport"))) strum(0.42); });
+    document.addEventListener("rk-field", () => { awake = wall() + 4; }); window.addEventListener("pageshow", wake); document.addEventListener("visibilitychange", () => { clockOff = null; last = wall(); wake(); });
   }
 
   // ---------- p5 ----------
   window.setup = () => {
+    pixelDensity(Math.min(2, window.devicePixelRatio || 1));   // a third pixel is not seen in something that moves
     const c = createCanvas(windowWidth, windowHeight); c.elt.setAttribute("aria-hidden", "true"); tray = document.querySelector(".tray");
     chrome(); seats.forEach(seat); controls(); mapEvents(); Tilt.mount(tray, { tape: true, playing: () => playing }); layout();
     new ResizeObserver(layout).observe(tray); if (document.fonts) document.fonts.ready.then(layout);
     last = wall();
-    seats.forEach((s, n) => setTimeout(() => { if (!started && !calm.matches) { s.struck = page(); s.amp = 1; } }, 600 + n * 80));   // on arrival the strings are strummed once, in silence
+    // On arrival the strings are strummed once and one player is moved aside and back, in silence: these can be played, and moved.
+    if (calm.matches) return; const quiet = () => !started && !fingers.size;
+    seats.forEach((s, n) => setTimeout(() => { if (quiet()) hit(s, 0, 0, undefined, 0.8); }, 400 + n * 60));
+    const s = seats.find((o) => o.on && Math.abs(o.pan) < 0.75) || seats.find((o) => o.on); if (s) { const home = s.pan, by = home > 0 ? -0.35 : 0.35; setTimeout(() => { if (quiet() && s.pan === home) { s.pan += by; wake(); setTimeout(() => { if (s.pan === home + by) { s.pan = home; wake(); } }, 420); } }, 900); }
   };
   window.windowResized = () => { resizeCanvas(windowWidth, windowHeight); layout(); };
   window.draw = frame;
+  // What is on the screen now, for the page to turn into another sketch: each player's string, the long one, and the beads.
+  window.outline = () => {
+    const lines = [], dots = [];
+    for (const s of seats) if (s.i < band.count) {
+      const y = lineOf(s), sh = SHAPES[s.at], w = widthOf(s.at), x0 = leftOf(s), up = Math.min(rowH * 0.7, 62) / Math.max(sh.range, 5) * s.level, every = Math.ceil(sh.steps.length / 56), at = [field.x, y, x0, y];
+      sh.steps.forEach((n, k) => { if (k % every) return; const h = n.pitch === null ? y : y - (n.pitch - sh.mid) * up; at.push(x0 + w * n.a, h, x0 + w * (sh.steps[Math.min(sh.steps.length, k + every) - 1].b), h); });
+      lines.push([...at, x0 + w, y, field.end, y]); if (s.level < 0.5) dots.push([x0 + w / 2, y, 5]); else dots.push([map.x + (s.mapAt + 0.5) * map.w / P.length, map.y + MAP - 8, 3]);
+    }
+    const long = []; for (let i = 0; i < 120; i++) { const p = i / 119 * (P.length - 0.001), n = SHAPES[Math.floor(p)].steps.find((o) => p % 1 < o.b && o.pitch !== null) || { pitch: LOW }; long.push(map.x + i / 119 * map.w, map.y + MAP / 2 + 4 - (n.pitch - LOW) / (HIGH - LOW) * MAP / 2); }
+    return { lines: [...lines, long], dots };
+  };
 })();
