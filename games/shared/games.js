@@ -5,8 +5,8 @@
 export const SITE = { cat: "rk 003", name: "small music machines" };
 // The menu, strongest first. RESTING games are off the menu: their pages still open by address. Move a name to bring one back, then run tools/pages.py.
 export const HOME = "https://www.rodikirk.com/games/";
-export const ORDER = ["chop", "drop", "decks", "motif", "dub", "process", "stab", "null", "leap"];
-export const RESTING = ["pocket", "ghost", "ribbon", "splice", "drift", "patch"];
+export const ORDER = ["chop", "drop", "decks", "motif", "process", "stab", "ghost", "patch", "null", "leap"];
+export const RESTING = ["dub", "pocket", "ribbon", "splice", "drift"];
 export const GAMES = {
   decks: { field: "ochre", line: "Beatmatch two records by ear", tag: "beatmatching", unit: "ms apart",
     how: "Match the speeds, line up the kicks, let go." },

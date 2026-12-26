@@ -15,7 +15,7 @@ const ROUNDS = [
 machine({
   id: "patch", load: [CLUB, GLASS], strips: 4,
   async start(m) {
-    const { rk, rnd, stage } = m, results = []; let round = 0, spec, theirs, yours, beads, tags, clock, printed; const PAD = 0.3; room(rk, 118, { delay: { feedback: 0.36, tone: 2400 }, reverb: { size: 1, decay: 1.7 } });
+    const { rk, rnd, stage } = m, results = [], marks = []; let round = 0, spec, theirs, yours, beads, tags, clock, printed; const PAD = 0.3; room(rk, 118, { delay: { feedback: 0.36, tone: 2400 }, reverb: { size: 1, decay: 1.7 } });
     dress(rk, 2, CLUB, { level: 0.6, drive: 0.18, lift: 0.4, sends: { room: 0.07 } }); dress(rk, 3, GLASS, { level: PAD, chorus: 1, sends: { reverb: 0.4 } });
     const which = doors("which sound you hear", [["theirs", "theirs"], ["yours", "yours"]], (v) => { rk.strip(0).mute(v !== "theirs"); rk.strip(1).mute(v !== "yours"); }), box = el("div", { class: "patch" }); stage.append(which.el, box);
     const real = (c, t) => (c[4] ? c[2] * Math.pow(c[3] / c[2], t) : c[2] + (c[3] - c[2]) * t);                     // how far along the string -> the control's own value
@@ -37,11 +37,11 @@ machine({
       m.say(spec.name); m.actions([["print it", print]]);
     }
     function print() {
-      if (printed) return; printed = true; const off = theirs.map((v, i) => Math.abs(v - yours[i]) * 100), score = mean(off); results.push(score);
+      if (printed) return; printed = true; const off = theirs.map((v, i) => Math.abs(v - yours[i]) * 100), score = mean(off); results.push(score); marks.push(off.map((v) => (v <= 10 ? "●" : "○")).join(""));
       spec.controls.forEach((c, i) => { beads[i].lock(); beads[i].truth(theirs[i]); tags[i].textContent = "theirs " + c[5](real(c, theirs[i])) + ", yours " + c[5](real(c, yours[i])); });
       m.say(el("strong", {}, fmt(score) + "% off")); m.actions([[round < ROUNDS.length ? "next sound" : "finish", () => (round < ROUNDS.length ? next() : done())]]);
     }
-    function done() { clock.stop(); m.quiet(); m.finish({ value: mean(results) }); }
+    function done() { clock.stop(); m.quiet(); m.finish({ value: mean(results), share: marks.join("\n") }); }
     m.onkey = (e) => { if (e.key === " " && !/BUTTON|A/.test(e.target.tagName)) { e.preventDefault(); which.flip(); } };
     m.test = { state: () => ({ round, printed, theirs, yours }), solve() { theirs.forEach((v, i) => beads[i].set(v)); } };
     next();

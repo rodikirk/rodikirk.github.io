@@ -43,7 +43,7 @@ machine({
     function done() {
       clock.stop(); m.quiet(); const W = 340, H = 28, g = svg("svg", { viewBox: "0 0 " + W + " " + H * GHOSTS, class: "smm-trace", role: "img", "aria-label": "Each ghost note was found at " + results.map((r) => fmt(r) + " dB").join(", ") });
       results.forEach((r, i) => { const y = H * i + 16, x = 64 + clamp((r - START) / (0 - START), 0, 1) * 210, a = svg("text", { x: 0, y: y + 4, class: "tx" }), b = svg("text", { x: W, y: y + 4, "text-anchor": "end", class: "tx" }); a.textContent = "step " + (spots[i] + 1); b.textContent = r === 0 ? "missed" : fmt(r) + " dB"; g.append(a, b, svg("path", { d: "M64 " + y + "H274", class: "ln thin" }), svg("circle", { cx: x, cy: y, r: 6, class: "spotfill" })); });
-      m.finish({ value: mean(results), trace: g, detail: "Lower is better." });
+      m.finish({ value: mean(results), trace: g, detail: "Lower is better.", share: results.map((r) => (r <= -30 ? "●" : "○")).join("") });
     }
     m.test = { state: () => ({ n, level, on, spot: spots[n - 1] }), guess };
     next();
