@@ -122,11 +122,11 @@ def bar(piece=None, up="", portfolio=False):
   </div>
   <rk-string quiet></rk-string>
 </nav>
-<div class="menu" id="set" popover aria-label="things to play, and the portfolio">
+<div class="menu" id="set" popover aria-label="things to play, the games, and the portfolio">
   <ul>
 {rows}
   </ul>
-  <div class="menu-foot">{field}<a class="rk-door menu-door" href="{up}portfolio/"{' aria-current="page"' if portfolio else ""}>portfolio</a></div>
+  <div class="menu-foot">{field}<a class="rk-door menu-door" href="{up}games/">games</a><a class="rk-door menu-door" href="{up}portfolio/"{' aria-current="page"' if portfolio else ""}>portfolio</a></div>
 </div>{sheet}"""
 
 

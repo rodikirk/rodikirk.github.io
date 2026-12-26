@@ -46,7 +46,7 @@ rk-spine:not([card]) { top: var(--bar); }
 /* The one you are on: a bead sits on its string. */
 .menu li [aria-current]::after { content: ""; position: absolute; z-index: 1; right: 0; bottom: calc(var(--rk-bead) / -2); width: var(--rk-bead); height: var(--rk-bead); border-radius: 50%; background: var(--rk-ink); }
 /* The way to the portfolio stays in view, however short the screen. */
-.menu-foot { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; justify-content: flex-end; min-height: var(--rk-hit); padding: var(--rk-space-2) 0; background: var(--rk-ground); }
+.menu-foot { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; justify-content: flex-end; gap: var(--rk-space-5); min-height: var(--rk-hit); padding: var(--rk-space-2) 0; background: var(--rk-ground); }
 .menu-door { position: relative; color: var(--rk-ink); }
 .menu-door::after { content: ""; position: absolute; left: 0; right: 0; bottom: 9px; height: var(--rk-stroke-strong); background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform var(--rk-t-sixteenth) var(--rk-ease-pluck); }
 .menu-door[aria-current]::after { transform: scaleX(1); }

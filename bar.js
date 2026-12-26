@@ -4,7 +4,7 @@
 (() => {
   const bar = document.querySelector(".bar"), menu = document.getElementById("set"), pick = bar.querySelector(".bar-pick"), icon = pick.querySelector("rk-symbol");
   const rows = [...menu.querySelectorAll("li")], links = rows.map((r) => r.querySelector("a")), line = bar.querySelector("rk-string");
-  const stops = [...links, menu.querySelector(".menu-door")];   // everywhere the arrow keys go: the widgets, then the portfolio
+  const stops = [...links, ...menu.querySelectorAll(".menu-door")];   // everywhere the arrow keys go: the widgets, then the games and the portfolio
   const ring = (s, at, how) => s.pluck && s.pluck(at, how);
   const NOTES = [74, 72, 69, 67, 65, 62, 60, 57, 55, 53, 50];   // D minor pentatonic, top string highest
   function sing(i, vel) { const A = window.siteAudio; if (A && A.on) A.pluck(440 * Math.pow(2, (NOTES[i % NOTES.length] - 69) / 12), vel, 0.35, 0.2, undefined, 0.45 - (0.9 * i) / Math.max(1, rows.length - 1)); }   // low to the left

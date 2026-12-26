@@ -17,7 +17,7 @@ index.html            built. The front page: the opening widget
 portfolio/            built. One project to a screen, in sections for music, Melodics, education and design
 music/ melodics/ education/ design/ sketches.html   built. Redirects from the old addresses
 
-bar.css / bar.js      the bar along the top of every page, and the menu that drops from it (the widgets, then the portfolio)
+bar.css / bar.js      the bar along the top of every page, and the menu that drops from it (the widgets, then the games and the portfolio)
 place.js              going from one widget to the next without loading a page
 common.js             for widgets: the sound engine, the sound switch, barH
 scales.js             the twelve scales the widgets share, and how to climb them
