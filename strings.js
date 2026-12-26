@@ -40,7 +40,7 @@ function ring(s, vel, at, dir, wait = 0) {
   picker.answer(s.pitch - T.ROOT, s.y);
   const i = strings.indexOf(s); if (!looping) pedal.record({ i, vel, at, dir });
   const rk = sound(); if (!rk) return;
-  s.id = rk.nextId();
+  s.id = rk.nextId(); s.rang = now();
   rk.note({ strip: 1, instrument: T.PATCH.id, id: s.id, pitch: s.pitch, velocity: constrain(vel, 0.05, 1), bright: constrain(map(abs(at - 0.5), 0, 0.5, 0.3, 0.75) + 0.25 * (vel - 0.6), 0.1, 0.95), pan: map(i, 0, COUNT - 1, 0.2, -0.2) + 0.5 * (at - 0.5), when: wait ? rk.now() + wait : undefined });
 }
 
@@ -62,7 +62,7 @@ function strumAll() {
   for (let i = COUNT - 1; i >= 0; i--) setTimeout(() => { const s = strings[i]; if (mine === strumming) pluck(s, s.at ?? 0.3, s.hard || 0.62, 1); }, (COUNT - 1 - i) * 75);
 }
 // A hand laid across them all.
-function hush() { strumming++; for (const s of strings) s.hushed = true; const rk = sound(); if (rk) rk.allNotesOff(1); wake(); }
+function hush() { strumming++; for (const s of strings) { s.hushed = true; s.rang = -9; } const rk = sound(); if (rk) rk.allNotesOff(1); wake(); }
 let picker;   // the creature and its pop-up: scale-picker.js
 function choose(m) { tune(m, m.home); wake(); if (!pedal.moving) strumAll(); }
 function controls() {
@@ -81,7 +81,7 @@ function setup() {
   const c = createCanvas(windowWidth, windowHeight);
   c.elt.setAttribute("aria-hidden", "true");
   chrome();
-  strings = Array.from({ length: COUNT }, () => ({ y: 0, pitch: 0, u: new Float32Array(SEG + 1), v: new Float32Array(SEG + 1), glow: 0, still: true, hushed: false, at: null, hard: 0, id: 0 }));
+  strings = Array.from({ length: COUNT }, () => ({ y: 0, pitch: 0, u: new Float32Array(SEG + 1), v: new Float32Array(SEG + 1), glow: 0, still: true, hushed: false, at: null, hard: 0, id: 0, rang: -9 }));
   controls(); tune(mode, notes); layout(); sound();   // the string is loaded and the room is set before the first touch
   document.fonts.ready.then(layout);
   // An iPhone can change the size of the page without saying so.
@@ -224,7 +224,7 @@ window.addEventListener("keydown", (e) => {
   wake(); if (e.key !== " " || e.repeat || e.metaKey || e.ctrlKey || e.altKey || picker.open || (e.target.closest && e.target.closest("a, button, input, dialog"))) return;
   e.preventDefault(); engaged = true;
   if (pedal.on && !pedal.recording) pedal.toggle();
-  else if (pedal.recording || strings.every((s) => s.still || s.hushed)) strumAll();
+  else if (pedal.recording || !strings.some((s) => now() - s.rang < 5)) strumAll();   // the page shaking a string by itself is not a sound to stop
   else hush();
 });
 document.addEventListener("rk-field", wake);
