@@ -239,21 +239,6 @@ window.SITE_CONTENT = {
       },
       "items": [
         {
-          "id": "grid",
-          "field": "bush",
-          "title": "grid",
-          "role": "web · sound · real data",
-          "body": "New Zealand's electricity as a moving picture: where it's made, what from, and where it goes. Every source has its own sound. It runs a day behind.",
-          "pic": "grid.jpg",
-          "alt": "New Zealand in the colours of its power",
-          "links": [
-            {
-              "label": "see the last day",
-              "href": "https://grid-nz.vercel.app/"
-            }
-          ]
-        },
-        {
           "id": "tides",
           "field": "sand",
           "title": "tides",
@@ -265,6 +250,21 @@ window.SITE_CONTENT = {
             {
               "label": "see the tide now",
               "href": "https://tides-five.vercel.app/"
+            }
+          ]
+        },
+        {
+          "id": "grid",
+          "field": "bush",
+          "title": "grid",
+          "role": "web · sound · real data",
+          "body": "New Zealand's electricity as a moving picture: where it's made, what from, and where it goes. Every source has its own sound. It runs a day behind.",
+          "pic": "grid.jpg",
+          "alt": "New Zealand in the colours of its power",
+          "links": [
+            {
+              "label": "see the last day",
+              "href": "https://grid-nz.vercel.app/"
             }
           ]
         },
