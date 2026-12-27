@@ -1,7 +1,10 @@
 /* The menu: one colour, the names, hairlines between them. */
 body.rk { min-height: 100dvh; }
 header, main, footer { padding: 0 var(--rk-space-4); max-width: 760px; }
-header { padding-top: max(var(--rk-space-5), env(safe-area-inset-top)); padding-bottom: var(--rk-space-5); }
+/* The way back to the site. In a game, the arrow comes here. */
+.back { margin-bottom: var(--rk-space-4); }
+@media (hover: hover) { .rk .back:hover svg { transform: translateX(-4px); } }
+header { padding-top: max(var(--rk-space-2), env(safe-area-inset-top)); padding-bottom: var(--rk-space-5); }
 h1 { margin: 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--rk-space-1); --size: clamp(40px, 10vw, 84px); }
 h1 span { display: block; height: auto; width: min(100%, calc(var(--size) * var(--ratio))); aspect-ratio: var(--ratio); }
 h1 svg { display: block; width: 100%; height: 100%; }

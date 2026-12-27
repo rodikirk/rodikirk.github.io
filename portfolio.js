@@ -11,5 +11,8 @@
   };
   addEventListener("scroll", mark, { passive: true }); addEventListener("resize", mark);
   document.addEventListener("rk-field", () => setTimeout(() => { shown = null; mark(); }), { once: true });   // once rk-design is up
+  // Arriving at one screen from another page, go straight there: Safari gives up part way through the smooth scroll.
+  const to = location.hash.length > 1 && document.getElementById(location.hash.slice(1)), arrive = () => to && to.scrollIntoView({ behavior: "instant" });
+  if (performance.getEntriesByType("navigation")[0]?.type === "navigate") { arrive(); addEventListener("load", () => { arrive(); requestAnimationFrame(arrive); }); }
   addEventListener("load", mark); mark();
 })();

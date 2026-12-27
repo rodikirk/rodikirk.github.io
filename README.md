@@ -17,7 +17,7 @@ index.html            built. The front page: the opening widget
 portfolio/            built. One project to a screen, in sections for music, Melodics, education and design
 music/ melodics/ education/ design/ sketches.html   built. Redirects from the old addresses
 
-bar.css / bar.js      the bar along the top of every page, and the menu that drops from it (the widgets, then the games and the portfolio)
+bar.css / bar.js      the bar along the top of every page, and the menu that drops from it (the widgets, then the portfolio)
 place.js              going from one widget to the next without loading a page
 common.js             for widgets: the sound engine, the sound switch, barH
 scales.js             the twelve scales the widgets share, and how to climb them
@@ -38,7 +38,7 @@ assets/portfolio/      the portfolio's pictures, up to 1300 px
 assets/thumbs/        square pictures of the sketches, for the portfolio
 assets/share/         the picture a shared link shows, one per page
 sitemap.xml, robots.txt   built. For search engines
-games/                small music machines (rk 003), at rodikirk.com/games. A copy: made in the music-games repo and put here by its tools/publish.py. Never edit it here
+games/                small music machines (rk 003), at rodikirk.com/games. Reached from its screen in the portfolio, not from the menu. A copy: made in the music-games repo and put here by its tools/publish.py. Never edit it here
 ```
 
 ## The widgets

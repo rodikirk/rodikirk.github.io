@@ -272,14 +272,14 @@ window.SITE_CONTENT = {
           "id": "machines",
           "field": "blue",
           "title": "small music machines",
-          "role": "web · fourteen daily games",
-          "body": "Small daily games for your ears and your timing. Match two records, find the swing, throw the band into the echo and catch it on the one.",
+          "role": "web · ten daily games",
+          "body": "Small daily games for your ears and your timing. Chop a break, count the bars, mix two records, work out a riff.",
           "pic": "machines.jpg",
           "alt": "The front page of small music machines",
           "links": [
             {
               "label": "play",
-              "href": "https://music-games.rodi-kirk.workers.dev"
+              "href": "../games/"
             }
           ]
         }
