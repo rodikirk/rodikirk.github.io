@@ -416,7 +416,7 @@ function boardEvents() {
     e.preventDefault(); touched = keyed = true; stir(); tell(says || about(cursor));
   });
   // Another tab, or a call: no finger is still down when it comes back.
-  document.addEventListener("visibilitychange", () => { stir(); if (document.hidden) { for (const h of hands.values()) if (h.id && Audio.rk) Audio.rk.noteOff(h.id); hands.clear(); } });
+  document.addEventListener("visibilitychange", () => { stir(); if (document.hidden) { if (playing) setPlaying(false); for (const h of hands.values()) if (h.id && Audio.rk) Audio.rk.noteOff(h.id); hands.clear(); } });
   document.addEventListener("rk-field", stir);
 }
 

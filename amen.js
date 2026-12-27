@@ -222,15 +222,14 @@ function hands() {
   addEventListener("keyup", (e) => letGo(e.code));
   addEventListener("blur", () => { if (grabs.size) { grabs.clear(); regrab(); } });
   document.addEventListener("visibilitychange", () => { 
-    if (document.hidden) { unshow(); wanted = null; grabs.clear(); regrab(); away = going(); pause(0.02); }
-    else if (away) { away = false; resume(); }
+    if (document.hidden) { unshow(); wanted = null; grabs.clear(); regrab(); pause(0.02); }
   });
   $("play").addEventListener("click", press);
   for (const [id, by] of [["slower", -5], ["faster", 5]]) $(id).addEventListener("click", () => setTempo((tempo || bpm) + by));
   const slide = $("mangle"), at = () => slide.style.setProperty("--at", slide.value + "%");
   slide.addEventListener("input", () => { m = slide.value / 100; fresh = -Infinity; at(); stir(4); }); at();
 }
-let away = false, over = -1;   // away: it was playing when the page was left. over: the hit under a mouse that is not pressed, which stands up a little
+let over = -1;   // the hit under a mouse that is not pressed, which stands up a little
 function hover(c) { if (c !== over) { over = c; wake(200); } }
 // A finger on a cell. How near the string it is says how loud, and where it is across the page says from which side.
 function grip(cell, x, y) {

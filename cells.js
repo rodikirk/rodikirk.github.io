@@ -327,7 +327,7 @@ function draw() {
   for (const b of loose) { const a = real - b.t; spot(b.x + b.vx * 90 * a, b.y + b.vy * 90 * a + 900 * a * a, b.r * (1 - a / 0.6)); g.fill(); }
 }
 document.addEventListener("rk-field", wake); window.addEventListener("pageshow", wake);
-document.addEventListener("visibilitychange", () => { clockOff = null; last = wall(); wake(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden && wanted) halt(); clockOff = null; last = wall(); wake(); });
 
 // What is on the screen now, for the page to turn into another sketch: the strings, and the beads on them.
 function outline() {

@@ -106,4 +106,6 @@ function mousePressed(e) {
   if (d < R + 40) grab = { last: atan2(mouseY - cy, mouseX - cx) };
 }
 function mouseReleased() { grab = null; }
+// Leave the page and the record stops, until it is spun again.
+document.addEventListener("visibilitychange", () => { if (!document.hidden) return; motorOn = false; grab = null; omega = 0; if (deck && deck.scratch && Audio.rk) { deck.scratch(0); sentRate = 0; } });
 function keyPressed() { if (key === " ") { startDeck(); motorOn = !motorOn; nextTheme(); } }

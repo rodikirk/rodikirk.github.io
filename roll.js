@@ -143,6 +143,7 @@
     if (rk && Audio.running) { rk.deck("master").stop(STOP); held = true; stopping = setTimeout(() => { rk.allNotesOff(1); rk.allNotesOff(2); Snd.hush(rk); hushed = true; stopping = setTimeout(rearm, 900); }, STOP * 1000 + 60); }
   }
   const toggle = () => (playing || cue ? halt() : play());
+  document.addEventListener("visibilitychange", () => { if (document.hidden) halt(); });
   function button() { const on = playing || !!cue, b = $("roll-play"); b.querySelector("rk-symbol").setAttribute("name", on ? "stop" : "play"); b.querySelector("span").textContent = on ? "stop" : "play"; }
 
   // ---------- page ----------

@@ -373,7 +373,7 @@
     window.addEventListener("keydown", (e) => { if (e.key !== " " || e.repeat || e.target.closest("button, input, a, dialog")) return; e.preventDefault(); setPlaying(!wanted); });
     // The space round the strings is part of it: touch it and everybody plays a note.
     window.addEventListener("pointerdown", (e) => { if (!e.button && (e.target === document.documentElement || e.target.matches("body, canvas, main, .tray, .transport"))) strum(0.42); });
-    document.addEventListener("rk-field", () => { awake = wall() + 4; }); window.addEventListener("pageshow", wake); document.addEventListener("visibilitychange", () => { clockOff = null; last = wall(); wake(); });
+    document.addEventListener("rk-field", () => { awake = wall() + 4; }); window.addEventListener("pageshow", wake); document.addEventListener("visibilitychange", () => { if (document.hidden && wanted) halt(); clockOff = null; last = wall(); wake(); });
   }
 
   // ---------- p5 ----------

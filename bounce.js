@@ -108,6 +108,8 @@ window.addEventListener("keydown", (e) => {
   const ang = random(TWO_PI); throwBall(cos(ang) * 2.2 * S(), sin(ang) * 2.2 * S());
 });
 
+document.addEventListener("visibilitychange", () => { if (document.hidden) { mode = "idle"; seg = null; } });   // leave the page and the ball drops
+
 // --- draw ---
 function draw() {
   background(theme().bg);

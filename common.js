@@ -75,6 +75,19 @@ addEventListener("DOMContentLoaded", () => Audio.unlock());
     this.rk = null; this.ctx = null; this.muted = muted;
   };
 }
+// Leave the page (another tab or app, a locked phone) and the sketch stops itself; each one does that in its own script. Once
+// what was ringing has faded the output is switched off, and it stays off, whoever asks, until the next tap or key.
+{
+  const c = RK_SOUND_OPTIONS.context; let resting = false, fading = 0;
+  if (c) {
+    const resume = c.resume.bind(c); c.resume = () => (resting ? Promise.resolve() : resume());
+    for (const type of ["pointerdown", "pointerup", "touchend", "keydown", "click"]) window.addEventListener(type, () => { resting = false; }, { capture: true });
+    document.addEventListener("visibilitychange", () => {
+      clearTimeout(fading); if (document.hidden) fading = setTimeout(() => { resting = true; c.suspend().catch(() => {}); }, 4000);   // longer than a tape takes to stop (acid.js)
+    });
+    c.addEventListener("statechange", () => soundSwitch.update());
+  }
+}
 window.siteAudio = Audio;   // for bar.js, which also runs on pages without sound
 
 // Start audio from any gesture the browser accepts: mouse press, finger lift, key press.

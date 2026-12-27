@@ -80,5 +80,6 @@ const LoopPedal = { mount({ play, blocked = () => false, fromFirst = false }) {
     e.preventDefault(); if (e.repeat) return;
     if (e.key === "Enter") press(true); else clear();
   });
+  document.addEventListener("visibilitychange", () => { while (document.hidden && moving()) toggle(); });   // leave the page and the loop stops
   return { record, draw, toggle, fill, beat, get on() { return state !== "off"; }, get moving() { return moving(); }, get recording() { return state === "rec" || state === "dub"; }, get byKey() { return byKey; } };
 } };

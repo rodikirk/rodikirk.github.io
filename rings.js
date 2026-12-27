@@ -500,7 +500,7 @@ window.addEventListener("pointercancel", release);
 document.addEventListener("rk-field", wake);
 // Back from another tab or app: the balls go straight to where the beat has got to.
 document.addEventListener("visibilitychange", () => {
-  wake(); if (document.hidden) return;
+  wake(); if (document.hidden) { if (rings.some((g) => g.P)) together(); for (const g of rings) g.omega = 0; clearTimeout(climb); return; }   // they stop where they are, and the middle starts them again as they were
   const t = last = now(); clockOff = null;
   for (const g of rings) if (g.P && !g.held) { g.theta = g.dir * PI * ((t - T0) / PULSE - g.off) / g.P; g.omega = g.dir * lockSpeed(g.P); g.lastN = null; }
 });

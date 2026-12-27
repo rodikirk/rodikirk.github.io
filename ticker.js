@@ -132,6 +132,7 @@ const force = (bead, lean, i) => { const [lo, hi] = bead.loud; return lo + (hi -
 function start() { if (st.playing) return; st.playing = true; stir(); if (!speed) { speed = 0.3; rousing = true; pulse = 0; accents = Accents.make(); due = []; onAudio = Audio.running; waitUntil = wall() + 1.5; begin(); } showPlay(); }
 const begin = () => { read = clock(); beat = 0; nextAt = 0.01; };
 function stop() { st.playing = false; stir(); showPlay(); }
+function still() { stop(); speed = 0; rousing = false; due = []; if (Audio.rk) Audio.rk.cancelNotes(STRIP); }   // at once: the page has been left
 // A finger has come or gone: forget the notes planned but not yet heard, and plan them again.
 function takeBack() {
   const now = clock(), i = due.findIndex((e) => e.when > now + 0.003); if (i < 0) return;
@@ -281,7 +282,7 @@ box.addEventListener("keydown", (e) => {
   e.preventDefault(); e.stopPropagation(); touched = true; takeBack();
   const i = clamp(beads[0].i + by, 0, st.steps - 1); at.fill(i); for (const b of beads) b.i = i; tellPrice(i / (st.steps - 1)); touch(i, 0.6); pluck(i / (st.steps - 1), 3);
 });
-document.addEventListener("visibilitychange", () => { stir(); if (document.hidden && finger) lift({ pointerId: finger.id }); });
+document.addEventListener("visibilitychange", () => { stir(); if (!document.hidden) return; if (finger) lift({ pointerId: finger.id }); if (st.playing || speed) still(); });
 document.addEventListener("rk-field", stir);
 
 // ---------- controls ----------
