@@ -1,0 +1,32 @@
+<main class="ff">
+  <h1 class="rk-hide">fifths</h1>
+  <canvas id="field" tabindex="0" role="application" aria-label="A melody inside a ring of twelve keys" aria-describedby="help"></canvas>
+  <p id="help" class="rk-hide">Draw inside the ring to write a melody. Space plays and stops. Left and right turn the ring to the next key. Up and down change the scale. N draws a new melody.</p>
+  <p id="told" class="rk-hide" role="status"></p>
+  <div class="tray">
+    <button class="rk-small rk-dim" type="button" id="who"></button>
+    <button class="rk-go" type="button" id="play"><rk-symbol name="play" label="play"></rk-symbol></button>
+    <div id="quick" role="group" aria-label="sound">
+      <label class="group"><span class="rk-label rk-dim">tone</span><input type="range" class="rk-slide" id="tone" min="0" max="100" aria-label="tone: dark to bright"></label>
+      <label class="group"><span class="rk-label rk-dim">length</span><input type="range" class="rk-slide" id="length" min="0" max="100" aria-label="length: how long a note rings"></label>
+    </div>
+    <button class="rk-go rk-go--line" type="button" id="open" aria-haspopup="dialog"><rk-symbol name="tune" label="shape the sound"></rk-symbol></button>
+  </div>
+</main>
+<dialog autofocus tabindex="-1" class="rk-sheet" id="sheet" aria-labelledby="sheet-title">
+  <div class="sheethead"><h2 class="rk-heading" id="sheet-title">sound</h2><button class="rk-go rk-go--line" type="button" id="shut"><rk-symbol name="close" label="close"></rk-symbol></button></div>
+  <div class="rk-doors" id="voices" role="radiogroup" aria-label="voice"></div>
+  <div id="shape"><canvas id="drawn" aria-hidden="true"></canvas>
+    <button type="button" class="knob" data-x="soft" data-y="tone" aria-label="strike"></button>
+    <button type="button" class="knob" data-x="length" data-y="wobble" aria-label="ring"></button>
+    <button type="button" class="knob" data-x="echo" data-y="space" aria-label="room"></button>
+  </div>
+  <div class="names rk-label rk-dim" aria-hidden="true"><span>strike</span><span>ring</span><span>room</span></div>
+  <div class="panel">
+    <label class="group"><span class="rk-label rk-dim">speed</span><input type="range" class="rk-slide" id="speed" min="0" max="100" aria-label="speed of the melody"></label>
+    <label class="group"><span class="rk-label rk-dim">chord</span><input type="range" class="rk-slide" id="chord" min="0" max="100" aria-label="chord: how loud the two notes above are"></label>
+    <div class="group"><span class="rk-label rk-dim" id="l-reach">octaves</span><div class="rk-doors" role="radiogroup" aria-labelledby="l-reach" id="reach"></div></div>
+    <label class="group"><span class="rk-label rk-dim">bass</span><input type="checkbox" role="switch" class="rk-switch" id="bass" checked aria-label="a bass note for the key"></label>
+    <div class="group"><span class="rk-label rk-dim" id="l-drift">turns itself</span><div class="rk-doors" role="radiogroup" aria-labelledby="l-drift" id="drift"></div></div>
+  </div>
+</dialog>

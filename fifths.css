@@ -1,0 +1,45 @@
+/* fifths: layout only. Colour, type and sizes come from rk-design (rk/rk.css). */
+#field { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.rk #field:focus-visible { outline: none; }  /* the bead that is the key gets a line round it instead */
+.tray { position: fixed; z-index: 4; left: calc(var(--rk-spine) + var(--rk-space-3)); right: var(--rk-space-4); bottom: var(--low); display: flex; align-items: flex-end; gap: var(--rk-space-4); white-space: nowrap; pointer-events: none; }
+.tray > * { pointer-events: auto; }
+.tray .who { min-width: 11rem; }
+.tray .rk-go { min-width: var(--rk-hit); min-height: var(--rk-hit); flex: none; }
+#open { margin-left: auto; }
+#quick { display: flex; gap: var(--rk-space-5); min-width: 0; }
+#quick .group { display: flex; flex-direction: column; width: 9rem; min-width: 4rem; flex: 0 1 9rem; }
+.rk-slide, .panel .rk-switch { --rk-spot: var(--rk-ink); }  /* the spot colour belongs to what is away from home */
+#quick .rk-slide { min-width: 0; margin-top: calc(-1 * var(--rk-space-2)); height: calc(var(--rk-hit) - var(--rk-space-2)); }
+
+.rk-sheet { touch-action: pan-y; padding-top: var(--rk-space-3); }
+.sheethead { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--rk-space-2); }
+.sheethead h2 { margin: 0; } .sheethead .rk-go { min-height: var(--rk-hit); }
+/* The sound, drawn as one line with three beads to pull it by. */
+#shape { position: relative; height: 148px; touch-action: none; }
+#drawn { position: absolute; inset: 0; width: 100%; height: 100%; }
+.knob { position: absolute; width: var(--rk-hit); height: var(--rk-hit); margin: calc(var(--rk-hit) / -2); padding: 0; border: 0; border-radius: 50%; background: none; cursor: grab; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.knob:active { cursor: grabbing; }
+.rk .knob:focus-visible { border-radius: 50%; }
+.names { position: relative; height: 1.2rem; margin-bottom: var(--rk-space-2); }
+.names span { position: absolute; translate: -50% 0; } .names span:nth-child(1) { left: 14%; } .names span:nth-child(2) { left: 47%; } .names span:nth-child(3) { left: 76%; }
+.panel { display: grid; gap: 0 var(--rk-space-6); }
+.panel .group { display: flex; align-items: center; gap: var(--rk-space-3); min-height: var(--rk-hit); }
+.panel .group > .rk-label { width: 5.75rem; flex: none; }
+
+@media (max-width: 720px) {
+  .tray { left: var(--rk-space-3); right: var(--rk-space-3); flex-wrap: wrap; gap: var(--rk-space-1) var(--rk-space-2); }
+  .tray .who { min-width: 0; }
+  #quick { order: -1; flex: 1 0 100%; box-sizing: border-box; padding: 0 var(--rk-space-1); } #quick .group { flex: 1; width: auto; }
+  #play { margin-left: auto; } #open { margin-left: 0; }
+  .tray .rk-go { padding: 0; width: calc(var(--rk-hit) + var(--rk-space-3)); }
+  .rk-sheet .panel > .group { min-height: var(--rk-hit); }
+  #shape { height: 128px; }
+}
+/* A phone on its side: one row, and the settings beside the drawing. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .tray { left: calc(var(--rk-spine) + var(--rk-space-2)); right: var(--rk-space-3); flex-wrap: nowrap; align-items: flex-end; }
+  .tray .who { min-width: 0; }
+  #quick { order: 0; flex: none; flex-direction: column; gap: 0; padding: 0; width: 8rem; margin-left: auto; } #quick .group { flex: none; width: auto; }
+  #play { margin-left: 0; order: 1; } #open { order: 2; margin-left: 0; }
+  .panel { grid-template-columns: 1fr 1fr; } #shape { height: 104px; }
+}

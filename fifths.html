@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en" class="rk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fifths · draw a melody, turn the key · Rodi Kirk</title>
+<meta name="description" content="Draw a melody inside a ring and it plays round and round. Turn the ring and the melody moves to another key, in twelve scales.">
+<link rel="canonical" href="https://www.rodikirk.com/fifths.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Rodi Kirk">
+<meta property="og:title" content="fifths · draw a melody, turn the key · Rodi Kirk">
+<meta property="og:description" content="Draw a melody inside a ring and it plays round and round. Turn the ring and the melody moves to another key, in twelve scales.">
+<meta property="og:url" content="https://www.rodikirk.com/fifths.html">
+<meta property="og:image" content="https://www.rodikirk.com/assets/share/fifths.png?v=117421de">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "fifths", "url": "https://www.rodikirk.com/fifths.html", "description": "Draw a melody inside a ring and it plays round and round. Turn the ring and the melody moves to another key, in twelve scales.", "applicationCategory": "MultimediaApplication", "operatingSystem": "Any", "isAccessibleForFree": true, "creator": {"@type": "Person", "@id": "https://www.rodikirk.com/#rodi-kirk", "name": "Rodi Kirk", "url": "https://www.rodikirk.com/"}}</script>
+<meta name="theme-color" content="#e8b23a">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="rk/rk.css?v=0.4.0">
+<link rel="stylesheet" href="bar.css?v=6c890840">
+<link rel="stylesheet" href="style.css?v=e41ef9d0">
+<link rel="stylesheet" href="scale-picker.css?v=8f555748">
+<link rel="stylesheet" href="fifths.css?v=ed29c624">
+<link rel="stylesheet" href="phone.css?v=5427189e">
+<script src="bar.js?v=6b315e0a" defer></script>
+<script src="rk-sound/rk-sound.global.js?v=bdc38c0e" defer></script>
+<script src="common.js?v=f9b18df1" defer></script>
+<script src="scales.js?v=244b8135" defer></script>
+<script src="scale-picker.js?v=9f112735" defer></script>
+<script src="fifths-sound.js?v=7d98d55e" defer></script>
+<script src="fifths.js?v=1bde69e2" defer></script>
+<script src="theme.js?v=6ee9d39c"></script>
+<script src="place.js?v=2f0c78d4"></script>
+<script type="module" src="rk/start.js?v=0.4.0"></script>
+</head>
+<body>
+<rk-spine cat="rks 014" name="fifths"></rk-spine>
+<nav class="bar" aria-label="site">
+  <button class="fieldbtn" type="button" aria-label="Next colour"><rk-mark kind="rk"></rk-mark></button>
+  <button class="bar-pick" type="button" popovertarget="set"><rk-symbol name="menu"></rk-symbol><b>fifths</b></button>
+  <button class="bar-info" type="button" id="info" aria-haspopup="dialog"><rk-symbol name="info" label="about this sketch"></rk-symbol></button>
+  <div class="bar-end">
+  <a class="bar-name" href="./" aria-label="Rodi Kirk, home"><rk-name of="rodi kirk"></rk-name></a>
+  <label class="sound"><span>sound</span><rk-symbol name="sound-on"></rk-symbol><rk-symbol name="sound-off"></rk-symbol><input type="checkbox" role="switch" class="rk-switch"></label>
+  </div>
+  <rk-string quiet></rk-string>
+</nav>
+<div class="menu" id="set" popover aria-label="things to play, and the portfolio">
+  <ul>
+    <li><a href="strings.html" data-key="1">strings</a><rk-string quiet></rk-string></li>
+    <li><a href="shapes.html" data-key="5">shapes</a><rk-string quiet></rk-string></li>
+    <li><a href="rings.html" data-key="6">rings</a><rk-string quiet></rk-string></li>
+    <li><a href="ticker.html" data-key="7">ticker</a><rk-string quiet></rk-string></li>
+    <li><a href="cells.html" data-key="9">cells</a><rk-string quiet></rk-string></li>
+    <li><a href="in-c.html" data-key="10">in c</a><rk-string quiet></rk-string></li>
+    <li><a href="acid.html" data-key="11">acid</a><rk-string quiet></rk-string></li>
+    <li><a href="pads.html" data-key="12">pads</a><rk-string quiet></rk-string></li>
+    <li><a href="amen.html" data-key="13">amen</a><rk-string quiet></rk-string></li>
+    <li><a href="fifths.html" data-key="14" aria-current="page">fifths</a><rk-string quiet></rk-string></li>
+  </ul>
+  <div class="menu-foot"><button class="fieldbtn" type="button" aria-label="Next colour"><rk-mark kind="rk"></rk-mark></button><a class="rk-door menu-door" href="portfolio/">portfolio</a></div>
+</div>
+<dialog autofocus tabindex="-1" class="rk-sheet about" id="about" aria-labelledby="about-title">
+  <div class="sheethead"><h2 class="rk-heading" id="about-title">fifths</h2><button class="rk-go rk-go--line" type="button" id="aboutshut"><rk-symbol name="close" label="close"></rk-symbol></button></div>
+  <p class="rk-lead">Draw a melody inside the ring. Turn the ring to change its key.</p>
+  <p>The ring is the circle of fifths. Keys that sit side by side share almost all their notes, so a small turn is gentle and a big one is a surprise.</p>
+  <p>Tap the scale to change the notes. The button at the right shapes the sound.</p>
+  <p>After &lt;a href="https://github.com/dessertplanet/fifths"&gt;fifths&lt;/a&gt; by dessertplanet, a script for monome crow.</p>
+  <p class="rk-label rk-dim">rks 014</p>
+</dialog>
+<main class="ff">
+  <h1 class="rk-hide">fifths</h1>
+<p class="sr-only">Draw a melody inside a ring and it plays round and round. Turn the ring and the melody moves to another key, in twelve scales.</p>
+  <canvas id="field" tabindex="0" role="application" aria-label="A melody inside a ring of twelve keys" aria-describedby="help"></canvas>
+  <p id="help" class="rk-hide">Draw inside the ring to write a melody. Space plays and stops. Left and right turn the ring to the next key. Up and down change the scale. N draws a new melody.</p>
+  <p id="told" class="rk-hide" role="status"></p>
+  <div class="tray">
+    <button class="rk-small rk-dim" type="button" id="who"></button>
+    <button class="rk-go" type="button" id="play"><rk-symbol name="play" label="play"></rk-symbol></button>
+    <div id="quick" role="group" aria-label="sound">
+      <label class="group"><span class="rk-label rk-dim">tone</span><input type="range" class="rk-slide" id="tone" min="0" max="100" aria-label="tone: dark to bright"></label>
+      <label class="group"><span class="rk-label rk-dim">length</span><input type="range" class="rk-slide" id="length" min="0" max="100" aria-label="length: how long a note rings"></label>
+    </div>
+    <button class="rk-go rk-go--line" type="button" id="open" aria-haspopup="dialog"><rk-symbol name="tune" label="shape the sound"></rk-symbol></button>
+  </div>
+</main>
+<dialog autofocus tabindex="-1" class="rk-sheet" id="sheet" aria-labelledby="sheet-title">
+  <div class="sheethead"><h2 class="rk-heading" id="sheet-title">sound</h2><button class="rk-go rk-go--line" type="button" id="shut"><rk-symbol name="close" label="close"></rk-symbol></button></div>
+  <div class="rk-doors" id="voices" role="radiogroup" aria-label="voice"></div>
+  <div id="shape"><canvas id="drawn" aria-hidden="true"></canvas>
+    <button type="button" class="knob" data-x="soft" data-y="tone" aria-label="strike"></button>
+    <button type="button" class="knob" data-x="length" data-y="wobble" aria-label="ring"></button>
+    <button type="button" class="knob" data-x="echo" data-y="space" aria-label="room"></button>
+  </div>
+  <div class="names rk-label rk-dim" aria-hidden="true"><span>strike</span><span>ring</span><span>room</span></div>
+  <div class="panel">
+    <label class="group"><span class="rk-label rk-dim">speed</span><input type="range" class="rk-slide" id="speed" min="0" max="100" aria-label="speed of the melody"></label>
+    <label class="group"><span class="rk-label rk-dim">chord</span><input type="range" class="rk-slide" id="chord" min="0" max="100" aria-label="chord: how loud the two notes above are"></label>
+    <div class="group"><span class="rk-label rk-dim" id="l-reach">octaves</span><div class="rk-doors" role="radiogroup" aria-labelledby="l-reach" id="reach"></div></div>
+    <label class="group"><span class="rk-label rk-dim">bass</span><input type="checkbox" role="switch" class="rk-switch" id="bass" checked aria-label="a bass note for the key"></label>
+    <div class="group"><span class="rk-label rk-dim" id="l-drift">turns itself</span><div class="rk-doors" role="radiogroup" aria-labelledby="l-drift" id="drift"></div></div>
+  </div>
+</dialog>
+</body>
+</html>
