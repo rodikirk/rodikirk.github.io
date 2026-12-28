@@ -15,7 +15,8 @@ const FifthsSound = (() => {
     {"format": "rk-sound-1", "id": "fifths-music-box", "name": "music box", "category": "keys", "type": "additive", "gain": -8.17, "voices": 12, "restrike": true, "additive": {"partials": [[1, 1, 1], [2, 0.1, 0.6], [6.27, 0.3, 0.3], [17.55, 0.1, 0.12], [0.5, 0.05, 0.9]], "decay": 2.4, "keyDecay": 0.3, "a": 0.0008, "strike": 2, "strikeHz": 6000, "strikeDecay": 0.006, "velBright": 0.6, "spread": 0.45, "vel": 0.7, "level": 0.5}},
     {"format": "rk-sound-1", "id": "fifths-bass", "name": "bass", "category": "bass", "type": "pluck", "gain": -1.87, "voices": 4, "restrike": true, "pluck": {"decay": 2.4, "bright": 0.08, "pick": 0.22, "damp": 0.25, "keyDecay": 0.4, "velBright": 0.5, "vel": 0.7, "level": 0.8, "keyBright": 0.3, "noise": 0.16}},
   ];
-  const VOICES = PATCHES.slice(0, -1).map((p) => p.name), BASS = PATCHES[PATCHES.length - 1].id, STRIP = 1, LOW = 0;   // LOW: the strip the bass is on, out of reach of the shape
+  const CHORD = "fifths-chord", BACK = 2; PATCHES.push({ ...PATCHES[0], id: CHORD, name: "chord" });   // the band's chords are on felt, on a strip of their own
+  const VOICES = PATCHES.slice(0, -2).map((p) => p.name), BASS = PATCHES[PATCHES.length - 2].id, STRIP = 1, LOW = 0;   // LOW: the strip the bass is on, out of reach of the shape
   const OPENING = { soft: 0.2, tone: 0.5, length: 0.45, wobble: 0.15, echo: 0.2, space: 0.35 };
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
   const patch = (voice) => PATCHES.find((p) => p.name === voice), id = (voice) => patch(voice).id;
@@ -32,6 +33,7 @@ const FifthsSound = (() => {
     rk.master.delay({ sync: 0, time: 0.36, feedback: 0.42, tone: 2000, pingpong: 0.6, level: 1 });
     rk.master.reverb({ size: 1.2, decay: 2.8, damp: 4400, predelay: 0.03, lowcut: 200, level: 1.2 });
     rk.strip(STRIP).sends({ room: 0.16 }); rk.strip(LOW).sends({ room: 0.16, reverb: 0.06 });
+    rk.strip(BACK).filter("lp", 1500, 0.04).gain(0.62).sends({ room: 0.2, reverb: 0.3 });
     rk.master.colour();   // a desk, then a tape machine, whose drift is the wobble
   }
   // Only what has changed is sent: a finger moves far more often than the engine wants to hear about it.
@@ -44,6 +46,6 @@ const FifthsSound = (() => {
     tell("space", 0.75 * s.space ** 1.3, (x) => lane.sends({ reverb: x })); tell("echo", 0.55 * s.echo ** 1.2, (x) => lane.sends({ delay: x }));
     tell("wobble", 0.9 * s.wobble ** 1.4, (x) => rk.set("/master/insert/3/wobble", x));
   }
-  return { PATCHES, VOICES, BASS, STRIP, LOW, OPENING, id, seconds, cutoff, controls, load, room, shape };
+  return { PATCHES, VOICES, BASS, STRIP, LOW, BACK, CHORD, OPENING, id, seconds, cutoff, controls, load, room, shape };
 })();
 if (typeof module !== "undefined") module.exports = FifthsSound;
