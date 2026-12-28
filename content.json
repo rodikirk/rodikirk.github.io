@@ -10,7 +10,7 @@
           "field": "ink",
           "title": "Aron, Sam and Rodi",
           "role": "piano · steel pan · electronics",
-          "body": "Aron Ottignon plays piano. Sam Dubois plays steel pan. I catch what they play and bend it, live, with samplers and custom code. We recorded an LP for <em>Blue Note</em>, and we've improvised a lot of shows.",
+          "body": "Aron Ottignon plays piano. Sam Dubois plays steel pan. As well as drums, I catch what they play and bend it, live, with samplers and custom code. We recorded an LP for <em>Blue Note</em>, and we've played and improvised a lot of shows.",
           "pic": "aron.jpg",
           "alt": "Playing live at Funkhaus with Aron Ottignon",
           "links": [
@@ -41,10 +41,10 @@
         },
         {
           "id": "again",
-          "field": "blue",
+          "field": "sand",
           "title": "Again",
           "role": "remix · Electric Wire Hustle",
-          "body": "My version of a song by Electric Wire Hustle. Motor City Drum Ensemble liked it enough to put it on his <em>DJ-Kicks</em>.",
+          "body": "My remix of <em>Again</em> by Electric Wire Hustle. It's on Motor City Drum Ensemble's <em>DJ-Kicks</em> compilation.",
           "pic": "again.jpg",
           "alt": "Cover of the Motor City Drum Ensemble DJ-Kicks compilation",
           "links": [
@@ -59,7 +59,7 @@
           "field": "pink",
           "title": "Tickled",
           "role": "film score · Sundance 2016",
-          "body": "I wrote the music for this documentary. I've done other scores and placements too, on HBO, Magnolia Pictures and Netflix.",
+          "body": "I made the music for <em>Tickled</em>, which is a very strange documentary and well worth watching. It premiered at Sundance. I've done a few other things for film and TV since, and some of my music ended up in <em>Tiger King</em>.",
           "pic": "tickled.jpg",
           "alt": "Poster for the documentary Tickled",
           "links": [
@@ -74,7 +74,7 @@
           "field": "clay",
           "title": "Underwater, on Push",
           "role": "solo · Ableton · 2014",
-          "body": "A dub track I recorded with a full band, then worked out how to play on my own, with a Push, a Space Echo and a Juno 106. There's a second video on how it works.",
+          "body": "A dub track of mine, played solo on an Ableton Push with a Space Echo and a Juno 106. There are two videos: the performance, and how it works.",
           "pic": "push.jpg",
           "alt": "Rodi playing an Ableton Push on a bench outdoors in Berlin",
           "links": [
@@ -86,10 +86,10 @@
         },
         {
           "id": "distance",
-          "field": "cream",
+          "field": "ochre",
           "title": "Distance From View",
           "role": "album · Round Trip Mars · 2011",
-          "body": "An instrumental hip-hop album, made to be played from start to finish. I had David Axelrod and Jodorowsky's <em>El Topo</em> in my head.",
+          "body": "This is an instrumental hip-hop album I put out in 2011. I was listening to a lot of David Axelrod and I'd just seen <em>El Topo</em>, and you can hear both of them in it.",
           "pic": "distance.jpg",
           "alt": "Cover of Distance From View",
           "links": [
@@ -106,13 +106,13 @@
       "description": "The ideas behind Rodi Kirk's work at Melodics: a method for learning music by playing it, guided learning that keeps people in the flow channel, and licensed songs that pay the people who made them.",
       "intro": {
         "id": "app",
-        "field": "ochre",
+        "field": "cream",
         "art": "app",
         "title": "Melodics",
         "role": "the app · drums, keys and pads",
         "body": "Melodics is an app that helps you learn drums, keys or pads. Plug in your instrument, choose a song or a lesson, and play along as the notes come past. It listens, and shows you how your timing was.",
         "more": [
-          "I've worked on the music and the learning: what people play, what comes next, and how it feels. These are the three ideas behind it."
+          "I've worked on the core product, music and the learning: what people play, what comes next, and how it feels. These are the three core ideas behind it."
         ],
         "links": [
           {
@@ -127,12 +127,12 @@
           "field": "bush",
           "title": "Start in the middle",
           "role": "the learning method",
-          "body": "Music lessons usually start with single notes and work up from there. It sounds like common sense, but it isn't how people learn music.",
-          "art": "middle",
+          "body": "You already know a lot about music, because you've been listening to it your whole life. So it's a bit odd that lessons usually start with single notes, as if you know nothing.",
           "more": [
-            "You've been listening to music your whole life, so you already know heaps. You don't hear notes and intervals. You hear a riff, a groove, a tune. The method I wrote for Melodics starts there, in the middle, then goes down into the details or up into whole songs.",
-            "I think a lot of people quit because what they're practising sounds nothing like the music in their head. Theory is useful, but it comes from the music, not the other way around."
+            "I'd rather start with a riff or a groove. It's small enough to learn and it already sounds like music. Once you can play it, you can look closer at how it works, or go on and build the whole song.",
+            "I think a lot of people give up because their practice doesn't sound like the music they wanted to play."
           ],
+          "art": "middle",
           "links": [
             {
               "label": "read the playbook",
@@ -150,11 +150,11 @@
           "title": "Not too hard, not too easy",
           "role": "guided learning",
           "body": "You know when you're playing and an hour just disappears? That's flow. It happens when the challenge matches what you can do.",
-          "art": "flow",
           "more": [
             "Too hard and you get anxious. Too easy and you get bored. The sweet spot is different for everyone, and it keeps moving as you get better.",
             "So a lot of guided learning is picking the right next thing to play. Each lesson builds on the last one. That sounds obvious, but it's easy to get wrong. When we were working on a path I'd play it as if I'd never touched the instrument, and write down every spot where I got lost."
           ],
+          "art": "flow",
           "links": [
             {
               "label": "how it works",
@@ -168,12 +168,12 @@
           "title": "Real songs, paid in full",
           "role": "licensed music",
           "body": "The very first lesson I made for Melodics was a demo of <em>A Milli</em> by Lil Wayne. You hit some pads and build up a song you know, chunk by chunk.",
-          "art": "songs",
           "more": [
             "Under the hood it was packed with learning. The three syllables of \"A-mil-li\" run over a beat in four, so you're playing a polyrhythm. But none of that nerdy stuff matters while you're playing. You're just hitting pads loaded with dope sounds. That's what I mean by learning music by playing music.",
             "We didn't have the rights to it though, so it stayed a demo. Somebody wrote that song, and they should get paid when it's used to teach people. So we built our rights deals from the ground up, first directly with artists, then with major publishers and labels.",
             "It took ten years, but those deals now cover a huge share of popular music, and <em>A Milli</em> is finally cleared. If you teach people music, I think you should be an ally to artists."
           ],
+          "art": "songs",
           "links": [
             {
               "label": "see the songs",
@@ -192,7 +192,7 @@
           "field": "pink",
           "title": "Writing on practice",
           "role": "essays and a podcast · Ableton",
-          "body": "Why repeating things works, how to practise drums without a drum kit, and what goes on in your head when you learn music.",
+          "body": "Two articles and a podcast for Ableton, about how to practise and why it works.",
           "pic": "writing.jpg",
           "alt": "Artwork from Ableton's The Science of Practice",
           "links": [
@@ -234,15 +234,15 @@
         "field": "cream",
         "title": "Sketches",
         "role": "made for this site",
-        "body": "Small instruments you can play right here in the browser. The newest is first."
+        "body": "I keep making little instruments that run in the browser. Have a play. The newest one's at the top."
       },
       "items": [
         {
           "id": "tides",
-          "field": "sand",
+          "field": "bush",
           "title": "tides",
           "role": "web · sound · live data",
-          "body": "I made this so I'd know when to go for a swim. Now it knows the tide at about 640 beaches around New Zealand.",
+          "body": "I live near the beach and I wanted to know when to go for a swim. So I made a picture of the tide that moves when the tide does. The core functionality is just so useful to me living in the area, and I love the idea as a blend of art and music and software that has a real use. It works for about 640 beaches around New Zealand now.",
           "pic": "tides.jpg",
           "alt": "A blue to green picture of the tide at Cheltenham Beach",
           "links": [
@@ -254,10 +254,10 @@
         },
         {
           "id": "grid",
-          "field": "bush",
+          "field": "ochre",
           "title": "grid",
           "role": "web · sound · real data",
-          "body": "New Zealand's electricity as a moving picture: where it's made, what from, and where it goes. Every source has its own sound. It runs a day behind.",
+          "body": "This one shows all the electricity in New Zealand for a day. You can see which power stations are running and where the power's going, and you can hear it too, because each kind of power has its own sound. It's always a day behind, because that's when the real data comes out.",
           "pic": "grid.jpg",
           "alt": "New Zealand in the colours of its power",
           "links": [
@@ -269,10 +269,10 @@
         },
         {
           "id": "machines",
-          "field": "blue",
+          "field": "sand",
           "title": "small music machines",
           "role": "web · ten daily games",
-          "body": "Small daily games for your ears and your timing. Chop a break, count the bars, mix two records, work out a riff.",
+          "body": "Ten short music games, with a new puzzle every day. They're about listening and timing.",
           "pic": "machines.jpg",
           "alt": "The front page of small music machines",
           "links": [
