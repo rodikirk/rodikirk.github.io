@@ -12,7 +12,7 @@
 const $ = (id) => document.getElementById(id), clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v)), mod = (a, n) => ((a % n) + n) % n, mix = (a, b, t) => a + (b - a) * t;
 const calm = matchMedia("(prefers-reduced-motion: reduce)"), TAU = Math.PI * 2, STEP = TAU / 12, S = FifthsSound;
 const wall = () => performance.now() / 1000, ease = (t) => t * t * (3 - 2 * t);
-const st = { scale: Scales.named("major"), voice: "felt", shape: { ...S.OPENING }, speed: 0.5, chord: 0.4, reach: 2, bass: true, drift: 0, playing: false };
+const st = { scale: Scales.named("major"), voice: "kalimba", shape: { ...S.OPENING }, speed: 0.5, chord: 0.4, reach: 2, bass: true, drift: 0, playing: false };
 const say = (text) => { $("told").textContent = text; };
 
 // ---------- the music ----------

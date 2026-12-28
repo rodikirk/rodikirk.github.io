@@ -20,6 +20,9 @@ read = lambda *a: open(P(*a), encoding="utf-8").read()
 site = json.loads(read("site.json"))
 content = json.loads(read("content.json"))
 RK = json.loads(read("rk", "VERSION.json"))["version"]
+for n, p in enumerate(sorted(site["pieces"], key=lambda p: p.get("cat", "")), 1):   # every sketch has a number of its own, in order, with none missed
+    if p.get("cat") != f"rks {n:03d}":
+        sys.exit(f"site.json: {p['id']} has {p.get('cat') or 'no number'} where rks {n:03d} should be. Numbers run in order and are never reused; the next new one is rks {len(site['pieces']):03d}.")
 SHOWN = [p for p in site["pieces"] if not p.get("off")]
 MENU = [p for p in SHOWN if not p.get("hidden")]   # a hidden widget keeps its page but is not in the menu
 for p in SHOWN:
