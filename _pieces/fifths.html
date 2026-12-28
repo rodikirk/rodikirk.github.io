@@ -7,8 +7,9 @@
     <button class="rk-small rk-dim" type="button" id="who"></button>
     <button class="rk-go" type="button" id="play"><rk-symbol name="play" label="play"></rk-symbol></button>
     <div id="quick" role="group" aria-label="sound">
-      <label class="group"><span class="rk-label rk-dim">tone</span><input type="range" class="rk-slide" id="tone" min="0" max="100" aria-label="tone: dark to bright"></label>
+      <label class="group"><span class="rk-label rk-dim" id="sound-name">sound</span><input type="range" class="rk-slide" id="sound" min="0" max="5" step="1" aria-label="sound"></label>
       <label class="group"><span class="rk-label rk-dim">length</span><input type="range" class="rk-slide" id="length" min="0" max="100" aria-label="length: how long a note rings"></label>
+      <label class="group"><span class="rk-label rk-dim">echo</span><input type="range" class="rk-slide" id="echo" min="0" max="100" aria-label="echo: how much comes back, and for how long"></label>
     </div>
     <button class="rk-go rk-go--line" type="button" id="open" aria-haspopup="dialog"><rk-symbol name="tune" label="shape the sound"></rk-symbol></button>
   </div>

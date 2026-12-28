@@ -156,7 +156,7 @@ function band(i, bar, when, drawing) {
   if (!bar || turned) { harmonise(drawing ? notes.slice(-4).map((n) => ({ note: nearest(n.raw, key) - ROOT, weight: 1 })) : sung(i - bar), !(i - bar)); comp(bar ? 0.5 : 0.62, when); bass(chord.notes[0], bar ? 0.36 : 0.5, when); }
   else if (bar === 4) comp(0.42, when, true); else if (bar === 6) bass(chord.notes[0], 0.24, when);
 }
-const echo = () => { const rk = sound(); if (rk) rk.master.delay({ time: clamp(3 * long() / 2, 0.12, 0.9) }); };   // the echo is a step and a half behind, so it falls between the notes
+const echo = () => { if (sound()) S.behind(clamp(3 * long() / 2, 0.12, 0.9)); };   // the echo is a step and a half behind, so it falls between the notes
 
 // ---------- the ring ----------
 // `key` is the key, counted in fifths from the first one and never wrapped. `k` is how far the ring is turned, `w` how fast it is going.
@@ -355,7 +355,7 @@ let tried = 0, unsent = false;
 function send() { unsent = false; const rk = sound(); if (rk) S.shape(rk, st.voice, st.shape); }
 function shaped(quiet) {
   if (quiet) send(); else if (!unsent) { unsent = true; requestAnimationFrame(send); }
-  for (const id of ["tone", "length"]) { const el = $(id); el.value = st.shape[id] * 100; el.style.setProperty("--at", el.value + "%"); }
+  for (const id of ["length", "echo"]) { const el = $(id); el.value = st.shape[id] * 100; el.style.setProperty("--at", el.value + "%"); }
   knobs.forEach((b, i) => { const { x, y } = b.dataset; b.style.left = mix(...ZONES[i], st.shape[x]) * 100 + "%"; b.style.top = yOf(st.shape[y]) * 100 + "%"; b.setAttribute("aria-label", `${["strike", "ring", "room"][i]}: ${word(x)}, ${word(y)}`); });
   if (!quiet) { hinted = 2; wake(); if (!st.playing && wall() - tried > 0.28) { tried = wall(); strike(nearest(ROOT + root(key), key), 0.65, 0); } }
 }
@@ -388,12 +388,15 @@ function doors(el, names, get, set) {   // one of a few words. Arrow keys move b
   const paint = () => [...el.children].forEach((b, i) => { const on = i === get(); b.setAttribute("aria-checked", on); b.tabIndex = on ? 0 : -1; });
   names.forEach((name, i) => { const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "radio"); b.textContent = name; b.addEventListener("click", () => { set(i); paint(); }); el.appendChild(b); });
   el.addEventListener("keydown", (e) => { const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!by) return; e.preventDefault(); e.stopPropagation(); set((get() + by + names.length) % names.length); paint(); el.children[get()].focus(); });
-  paint();
+  paint(); return paint;
 }
 const slide = (id, get, set) => { const el = $(id), paint = () => el.style.setProperty("--at", el.value + "%"); el.value = get() * 100; paint(); el.addEventListener("input", () => { set(el.value / 100); paint(); }); };
-slide("tone", () => st.shape.tone, (v) => { st.shape.tone = v; shaped(); }); slide("length", () => st.shape.length, (v) => { st.shape.length = v; shaped(); });
+slide("echo", () => st.shape.echo, (v) => { st.shape.echo = v; shaped(); }); slide("length", () => st.shape.length, (v) => { st.shape.length = v; shaped(); });
 slide("speed", () => st.speed, (v) => { pos = posNow(); was = clock(); st.speed = v; echo(); wake(); }); slide("chord", () => st.chord, (v) => { st.chord = v; if (!st.playing && wall() - tried > 0.5) { tried = wall(); harmonise([], true); comp(0.6); } wake(); });
-doors($("voices"), S.VOICES, () => S.VOICES.indexOf(st.voice), (i) => { st.voice = S.VOICES[i]; tried = 0; send(); shaped(); say(st.voice); });
+// Which sound it is: along the first slider, whose word is the sound's name, or by name in the sheet.
+const which = () => S.VOICES.indexOf(st.voice), pick = (i) => { if (i === which()) return; st.voice = S.VOICES[i]; tried = 0; send(); shaped(); named(); };
+function named() { const el = $("sound"); el.max = S.VOICES.length - 1; el.value = which(); el.style.setProperty("--at", (100 * which()) / el.max + "%"); el.setAttribute("aria-valuetext", st.voice); $("sound-name").textContent = st.voice; paintVoices(); }
+const paintVoices = doors($("voices"), S.VOICES, which, (i) => { pick(i); say(st.voice); }); named(); $("sound").addEventListener("input", () => pick(+$("sound").value));
 doors($("reach"), ["1", "2", "3"], () => st.reach - 1, (i) => { st.reach = i + 1; levels.clear(); const fold = (n) => { while (n > MIDDLE + span()) n -= 12; while (n < MIDDLE - span()) n += 12; return n; }, had = { 1: 7, 2: 12, 3: 18 }[was1]; was1 = st.reach; for (const s of [...steps, ...notes]) if (s) s.raw = fold(s.raw); f = f.map(fold); for (const q of line) q.y *= had / span(); for (const n of notes) if (n.y !== undefined) n.y *= had / span(); wake(); }); let was1 = st.reach;   // what no longer fits comes in by an octave
 $("new").addEventListener("click", () => another()); $("clear").addEventListener("click", () => { steps.fill(null); notes = []; line = []; wake(); say("The melody is cleared."); });
 doors($("drift"), DRIFTS.map((d) => d[0]), () => st.drift, (i) => { st.drift = i; wake(); });

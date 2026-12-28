@@ -4,7 +4,7 @@
 // A shape is six numbers from 0 to 1:
 //   soft    how gently it is struck        tone    how bright it is
 //   length  how long it rings              wobble  how worn the tape is
-//   echo    how much comes back            space   how big the room is
+//   echo    how much comes back, and for how long (tape-echo.js)      space   how big the room is
 const FifthsSound = (() => {
   const PATCHES = [
     {"format": "rk-sound-1", "id": "fifths-felt", "name": "felt", "category": "keys", "type": "additive", "gain": -13.51, "voices": 12, "restrike": true, "additive": {"partials": [[1, 1, 1], [1.0005, 0.45, 0.8], [2.0016, 0.5, 0.62], [3.0054, 0.22, 0.45], [4.0128, 0.13, 0.34], [5.0249, 0.07, 0.27], [6.043, 0.045, 0.22], [7.0683, 0.022, 0.18], [8.1018, 0.014, 0.15], [10.198, 0.006, 0.11]], "decay": 6.5, "keyDecay": 0.45, "a": 0.004, "s": 0, "r": 0.22, "damp": true, "strike": 4, "strikeHz": 650, "strikeDecay": 0.03, "velBright": 0.85, "spread": 0.25, "vel": 0.75, "level": 0.5}},
@@ -17,7 +17,7 @@ const FifthsSound = (() => {
   ];
   const CHORD = "fifths-chord", BACK = 2; PATCHES.push({ ...PATCHES[0], id: CHORD, name: "chord" });   // the band's chords are on felt, on a strip of their own
   const VOICES = PATCHES.slice(0, -2).map((p) => p.name), BASS = PATCHES[PATCHES.length - 2].id, STRIP = 1, LOW = 0;   // LOW: the strip the bass is on, out of reach of the shape
-  const OPENING = { soft: 0.2, tone: 0.5, length: 0.45, wobble: 0.15, echo: 0.2, space: 0.35 };
+  const OPENING = { soft: 0.2, tone: 0.5, length: 0.45, wobble: 0.15, echo: 0.3, space: 0.35 };
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
   const patch = (voice) => PATCHES.find((p) => p.name === voice), id = (voice) => patch(voice).id;
   const seconds = (length) => 0.16 * 2 ** (length * 5);   // how long a key is held down: 0.16 to 5 s
@@ -29,8 +29,10 @@ const FifthsSound = (() => {
     return { decay, a: b.a + 0.16 * s.soft ** 2.4, strike: (b.strike || 0) * (1 - s.soft) ** 1.6 * (0.5 + s.tone) };
   }
   const load = (rk) => Promise.all(PATCHES.map((p) => rk.loadInstrument(p)));
+  let tape = null;   // the echo: the melody goes to it, and a little of the chords
+  const behind = (seconds) => { if (tape) tape.time(seconds); };
   function room(rk) {
-    rk.master.delay({ sync: 0, time: 0.36, feedback: 0.42, tone: 2000, pingpong: 0.6, level: 1 });
+    tape = TapeEcho.on(rk);
     rk.master.reverb({ size: 1.2, decay: 2.8, damp: 4400, predelay: 0.03, lowcut: 200, level: 1.2 });
     rk.strip(STRIP).sends({ room: 0.16 }); rk.strip(LOW).sends({ room: 0.16, reverb: 0.06 });
     rk.strip(BACK).filter("lp", 1500, 0.04).gain(0.62).sends({ room: 0.2, reverb: 0.3 });
@@ -42,10 +44,11 @@ const FifthsSound = (() => {
     const lane = rk.strip(STRIP);
     for (const [k, v] of Object.entries(controls(voice, s))) tell(voice + k, v, (x) => rk.setInstrument(id(voice), k, x));
     tell("tone", cutoff(s.tone), (x) => lane.filter("lp", x, 0.04));
-    tell("gain", 1 + 0.45 * (0.5 - s.tone) + 0.3 * s.soft, (x) => lane.gain(x));   // a dark sound is a quiet one, and a slow strike loses its knock: some of that is given back
-    tell("space", 0.75 * s.space ** 1.3, (x) => lane.sends({ reverb: x })); tell("echo", 0.55 * s.echo ** 1.2, (x) => lane.sends({ delay: x }));
+    const { dry, send } = tape.wear(s.wobble).mix(s.echo);
+    tell("gain", dry * (1 + 0.45 * (0.5 - s.tone) + 0.3 * s.soft), (x) => lane.gain(x));   // a dark sound is a quiet one, and a slow strike loses its knock: some of that is given back
+    tell("space", (0.75 * s.space ** 1.3) / dry, (x) => lane.sends({ reverb: x })); tell("echo", send, (x) => { lane.sends({ chain: x }); rk.strip(BACK).sends({ chain: 0.22 * x }); });
     tell("wobble", 0.9 * s.wobble ** 1.4, (x) => rk.set("/master/insert/3/wobble", x));
   }
-  return { PATCHES, VOICES, BASS, STRIP, LOW, BACK, CHORD, OPENING, id, seconds, cutoff, controls, load, room, shape };
+  return { PATCHES, VOICES, BASS, STRIP, LOW, BACK, CHORD, OPENING, id, seconds, cutoff, controls, load, room, shape, behind };
 })();
 if (typeof module !== "undefined") module.exports = FifthsSound;
