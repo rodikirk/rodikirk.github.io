@@ -11,7 +11,7 @@ window.SITE_CONTENT = {
           "field": "ink",
           "title": "Aron, Sam and Rodi",
           "role": "piano · steel pan · electronics",
-          "body": "Aron Ottignon plays piano. Sam Dubois plays steel pan. As well as drums, I catch what they play and bend it, live, with samplers and custom code. We recorded an LP for <em>Blue Note</em>, and we've played and improvised a lot of shows.",
+          "body": "Aron Ottignon plays piano. Sam Dubois plays steel pan. As well as playing drums and bass, I catch what they play and bend it, live, with samplers and custom code. We recorded an LP for <em>Blue Note</em>, and we've played and improvised a lot of shows.",
           "pic": "aron.jpg",
           "alt": "Playing live at Funkhaus with Aron Ottignon",
           "links": [
