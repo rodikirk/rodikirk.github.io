@@ -11,7 +11,7 @@
 <meta property="og:title" content="fifths · draw a melody, turn the key · Rodi Kirk">
 <meta property="og:description" content="Draw a melody inside a ring and it plays round and round. Turn the ring and the melody moves to another key, in twelve scales.">
 <meta property="og:url" content="https://www.rodikirk.com/fifths.html">
-<meta property="og:image" content="https://www.rodikirk.com/assets/share/fifths.png?v=117421de">
+<meta property="og:image" content="https://www.rodikirk.com/assets/share/fifths.png?v=93c86517">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -24,7 +24,7 @@
 <link rel="stylesheet" href="bar.css?v=6c890840">
 <link rel="stylesheet" href="style.css?v=e41ef9d0">
 <link rel="stylesheet" href="scale-picker.css?v=8f555748">
-<link rel="stylesheet" href="fifths.css?v=ed29c624">
+<link rel="stylesheet" href="fifths.css?v=8a3862cf">
 <link rel="stylesheet" href="phone.css?v=5427189e">
 <script src="bar.js?v=6b315e0a" defer></script>
 <script src="rk-sound/rk-sound.global.js?v=bdc38c0e" defer></script>
@@ -32,7 +32,7 @@
 <script src="scales.js?v=244b8135" defer></script>
 <script src="scale-picker.js?v=9f112735" defer></script>
 <script src="fifths-sound.js?v=7d98d55e" defer></script>
-<script src="fifths.js?v=7ce30015" defer></script>
+<script src="fifths.js?v=5b26af91" defer></script>
 <script src="theme.js?v=6ee9d39c"></script>
 <script src="place.js?v=2f0c78d4"></script>
 <script type="module" src="rk/start.js?v=0.4.0"></script>
@@ -66,8 +66,8 @@
 </div>
 <dialog autofocus tabindex="-1" class="rk-sheet about" id="about" aria-labelledby="about-title">
   <div class="sheethead"><h2 class="rk-heading" id="about-title">fifths</h2><button class="rk-go rk-go--line" type="button" id="aboutshut"><rk-symbol name="close" label="close"></rk-symbol></button></div>
-  <p class="rk-lead">Draw a melody inside the ring. Turn the ring to change its key.</p>
-  <p>The ring is the circle of fifths. Keys that sit side by side share almost all their notes, so a small turn is gentle and a big one is a surprise.</p>
+  <p class="rk-lead">Draw a melody inside the ring. Left to right is time, low to high is pitch. Tap a note to take it away.</p>
+  <p>Touch the ring to change the key. The ring is the circle of fifths. Keys that sit side by side share almost all their notes, so a small turn is gentle and a big one is a surprise.</p>
   <p>Tap the scale to change the notes. The button at the right shapes the sound.</p>
   <p>After &lt;a href="https://github.com/dessertplanet/fifths"&gt;fifths&lt;/a&gt; by dessertplanet, a script for monome crow.</p>
   <p class="rk-label rk-dim">rks 014</p>
@@ -76,7 +76,7 @@
   <h1 class="rk-hide">fifths</h1>
 <p class="sr-only">Draw a melody inside a ring and it plays round and round. Turn the ring and the melody moves to another key, in twelve scales.</p>
   <canvas id="field" tabindex="0" role="application" aria-label="A melody inside a ring of twelve keys" aria-describedby="help"></canvas>
-  <p id="help" class="rk-hide">Draw inside the ring to write a melody. Space plays and stops. Left and right turn the ring to the next key. Up and down change the scale. N draws a new melody.</p>
+  <p id="help" class="rk-hide">Draw inside the ring to write a melody: left to right is time, low to high is pitch. Tap a note to take it away. Space plays and stops. Left and right turn the ring to the next key. Up and down change the scale. N draws a new melody.</p>
   <p id="told" class="rk-hide" role="status"></p>
   <div class="tray">
     <button class="rk-small rk-dim" type="button" id="who"></button>
@@ -98,6 +98,7 @@
   </div>
   <div class="names rk-label rk-dim" aria-hidden="true"><span>strike</span><span>ring</span><span>room</span></div>
   <div class="panel">
+    <div class="group"><span class="rk-label rk-dim">melody</span><button class="rk-go rk-go--line" type="button" id="new">new</button><button class="rk-go rk-go--line" type="button" id="clear">clear</button></div>
     <label class="group"><span class="rk-label rk-dim">speed</span><input type="range" class="rk-slide" id="speed" min="0" max="100" aria-label="speed of the melody"></label>
     <label class="group"><span class="rk-label rk-dim">chord</span><input type="range" class="rk-slide" id="chord" min="0" max="100" aria-label="chord: how loud the two notes above are"></label>
     <div class="group"><span class="rk-label rk-dim" id="l-reach">octaves</span><div class="rk-doors" role="radiogroup" aria-labelledby="l-reach" id="reach"></div></div>

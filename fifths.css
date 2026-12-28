@@ -6,6 +6,10 @@
 .tray .who { min-width: 11rem; }
 .tray .rk-go { min-width: var(--rk-hit); min-height: var(--rk-hit); flex: none; }
 #open { margin-left: auto; }
+.waits { animation: waits 1s ease-in-out infinite alternate; }  /* a melody is drawn, and on an iPhone the sound needs a tap */
+@keyframes waits { to { scale: 1.12; } }
+@media (prefers-reduced-motion: reduce) { .waits { animation: none; outline: 2px solid var(--rk-ink); outline-offset: 3px; } }
+#ms { position: fixed; z-index: 8; left: 0; top: 0; margin: 0; padding: var(--rk-space-1) var(--rk-space-2); background: var(--rk-ink); color: var(--rk-on-ink); pointer-events: none; white-space: pre; }
 #quick { display: flex; gap: var(--rk-space-5); min-width: 0; }
 #quick .group { display: flex; flex-direction: column; width: 9rem; min-width: 4rem; flex: 0 1 9rem; }
 .rk-slide, .panel .rk-switch { --rk-spot: var(--rk-ink); }  /* the spot colour belongs to what is away from home */
@@ -25,6 +29,8 @@
 .panel { display: grid; gap: 0 var(--rk-space-6); }
 .panel .group { display: flex; align-items: center; gap: var(--rk-space-3); min-height: var(--rk-hit); }
 .panel .group > .rk-label { width: 5.75rem; flex: none; }
+.panel .group > .rk-go { flex: 0 1 6rem; min-width: 0; min-height: var(--rk-hit); padding-inline: var(--rk-space-2); }
+.panel .group:has(> .rk-go) { padding-block: var(--rk-space-1); }
 
 @media (max-width: 720px) {
   .tray { left: var(--rk-space-3); right: var(--rk-space-3); flex-wrap: wrap; gap: var(--rk-space-1) var(--rk-space-2); }

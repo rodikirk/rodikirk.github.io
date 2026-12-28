@@ -1,7 +1,7 @@
 <main class="ff">
   <h1 class="rk-hide">fifths</h1>
   <canvas id="field" tabindex="0" role="application" aria-label="A melody inside a ring of twelve keys" aria-describedby="help"></canvas>
-  <p id="help" class="rk-hide">Draw inside the ring to write a melody. Space plays and stops. Left and right turn the ring to the next key. Up and down change the scale. N draws a new melody.</p>
+  <p id="help" class="rk-hide">Draw inside the ring to write a melody: left to right is time, low to high is pitch. Tap a note to take it away. Space plays and stops. Left and right turn the ring to the next key. Up and down change the scale. N draws a new melody.</p>
   <p id="told" class="rk-hide" role="status"></p>
   <div class="tray">
     <button class="rk-small rk-dim" type="button" id="who"></button>
@@ -23,6 +23,7 @@
   </div>
   <div class="names rk-label rk-dim" aria-hidden="true"><span>strike</span><span>ring</span><span>room</span></div>
   <div class="panel">
+    <div class="group"><span class="rk-label rk-dim">melody</span><button class="rk-go rk-go--line" type="button" id="new">new</button><button class="rk-go rk-go--line" type="button" id="clear">clear</button></div>
     <label class="group"><span class="rk-label rk-dim">speed</span><input type="range" class="rk-slide" id="speed" min="0" max="100" aria-label="speed of the melody"></label>
     <label class="group"><span class="rk-label rk-dim">chord</span><input type="range" class="rk-slide" id="chord" min="0" max="100" aria-label="chord: how loud the two notes above are"></label>
     <div class="group"><span class="rk-label rk-dim" id="l-reach">octaves</span><div class="rk-doors" role="radiogroup" aria-labelledby="l-reach" id="reach"></div></div>
