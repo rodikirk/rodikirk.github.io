@@ -1,0 +1,14 @@
+// The hand on the kerb of the album's cover: tall, thin capitals, each a few strokes. Ten wide and twenty high, top left is 0,0. A stroke that starts with ~ is a curve through its points.
+const HAND = (() => {
+  const raw = {
+    a: "0,20 5,0 10,20|2,13 8.2,12.4", b: "1,0 1,20|~1,.2 8,2 8,7.4 1,9.5|~1,9.5 9.6,11.5 9.4,18.4 1,20", c: "~9.5,2.5 6,0 1.6,5 .8,12 3,19 7,20 9.8,17", d: "1,0 1,20|~1,.2 7.5,3 9.6,10 7.5,17 1,20", e: "9,0 1,.4 1,20 9.6,19.6|1,9.6 7.6,9.3",
+    f: "9.4,0 1,.4 1,20|1,9.6 7.4,9.2", g: "~9.4,3 6,0 1.6,4.5 .8,12 3.4,19.2 7.4,19.4 9.4,15|5.6,12.2 9.6,12 9.6,20", h: "1,0 1,20|9.2,0 9.2,20|1,10 9.2,9.6", i: "5,0 5,20", j: "~8,0 8,14 6,19.8 2,19.4 1,15.4", k: "1,0 1,20|9,0 1,11.4|3.4,8.8 9.6,20",
+    l: "1,0 1,20 9.2,19.6", m: "0,20 1.4,0 5,12 8.8,0 10,20", n: "1,20 1,0 9,20 9,0", o: "~5,0 1.2,4.4 .8,13 5,20 9.2,14 8.9,4.6 5,0", p: "1,20 1,0|~1,.2 8.6,1.6 8.8,8 1,11", q: "~5,0 1.2,4.4 .8,13 5,20 9.2,14 8.9,4.6 5,0|6,14 10,21", r: "1,20 1,0|~1,.2 8.4,1.6 8.4,8 1,10.4|3.4,10 9.6,20",
+    s: "~9,2.6 5.6,0 1.6,3.4 3,8.2 7.6,11.6 9,16 5.4,20 .8,17.4", t: "0,.6 10,0|5,.4 5,20", u: "~1,0 1,13 4.6,20 8.8,14 9.2,0", v: "0,0 4.8,20 10,0", w: "0,0 2.4,20 5,6 7.6,20 10,0", x: "0,0 10,20|9.6,0 .4,20", y: "0,0 5,9.6 10,0|5,9.6 4.8,20", z: "0,.4 9.6,0 .4,20 10,19.6",
+    0: "~5,0 1.2,4.4 .8,13 5,20 9.2,14 8.9,4.6 5,0", 1: "2.6,4 5.4,0 5.4,20", 2: "~1,4.4 4.6,0 8.6,3.4 7,10 .8,20|.8,20 9.6,19.4", 3: "~1,2.4 5,0 8.6,4.4 4,9.4 9.2,14.6 5,20 .8,17.6", 4: "7,20 7,0 .4,13.4 10,13", 5: "8.6,0 1.8,.4 1.4,8.6|~1.4,8.6 7.4,8 9,14.4 5.4,20 .8,18",
+  };
+  const at = (s) => s.split(" ").map((p) => p.split(",").map(Number)), curve = (P) => { const out = [], n = 9; for (let i = 0; i < P.length - 1; i++) { const [a, b, c, d] = [P[Math.max(0, i - 1)], P[i], P[i + 1], P[Math.min(P.length - 1, i + 2)]]; for (let k = 0; k < n; k++) { const t = k / n; out.push([0, 1].map((j) => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t))); } } out.push(P.at(-1)); return out; };
+  // every stroke as points about one unit apart, with how far along the letter each one is (0 to 1), so it can be drawn as it is written
+  const even = (P) => { const out = [P[0]]; for (let i = 1; i < P.length; i++) { const [a, b] = [P[i - 1], P[i]], n = Math.max(1, Math.round(Math.hypot((b[0] - a[0]) * 1, b[1] - a[1]) / 1.1)); for (let k = 1; k <= n; k++) out.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]); } return out; };
+  return Object.fromEntries(Object.entries(raw).map(([ch, s]) => { const S = s.split("|").map((q) => even(q[0] === "~" ? curve(at(q.slice(1))) : at(q))), all = S.reduce((a, q) => a + q.length, 0); let k = 0; return [ch, { wide: ch === "i" ? 0.35 : ch === "1" ? 0.6 : "mw".includes(ch) ? 1.25 : 1, strokes: S.map((q) => q.map(([x, y]) => [x / 10, y / 20, k++ / all])) }]; }));
+})();

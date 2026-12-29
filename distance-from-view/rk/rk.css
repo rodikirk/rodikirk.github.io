@@ -1,0 +1,231 @@
+/* Besley and Archivo, SIL Open Font Licence 1.1. Licence texts in fonts/licences. The -ext files hold macrons (ā ē ī ō ū) and load only when a page uses them. */
+@font-face { font-family: "Besley"; font-style: normal; font-weight: 400 900; font-display: swap; src: url("fonts/besley-latin-wght-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Archivo"; font-style: normal; font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; src: url("fonts/archivo-latin-standard-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Besley"; font-style: normal; font-weight: 400 900; font-display: swap; src: url("fonts/besley-latin-ext-wght-normal.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Archivo"; font-style: normal; font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; src: url("fonts/archivo-latin-ext-standard-normal.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Besley"; font-style: italic; font-weight: 400 900; font-display: swap; src: url("fonts/besley-latin-wght-italic.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Archivo"; font-style: italic; font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; src: url("fonts/archivo-latin-standard-italic.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Besley"; font-style: italic; font-weight: 400 900; font-display: swap; src: url("fonts/besley-latin-ext-wght-italic.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Archivo"; font-style: italic; font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; src: url("fonts/archivo-latin-ext-standard-italic.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+
+/* rk-design 0.4.0 tokens. Made by tools/build.mjs from tokens/tokens.json. Do not edit. */
+:root {
+  --rk-font-name: Besley, Georgia, serif;
+  --rk-font-text: Archivo, "Helvetica Neue", Arial, sans-serif;
+  --rk-space-1: 0.25rem;
+  --rk-space-2: 0.5rem;
+  --rk-space-3: 0.75rem;
+  --rk-space-4: 1rem;
+  --rk-space-5: 1.5rem;
+  --rk-space-6: 2rem;
+  --rk-space-7: 3rem;
+  --rk-space-8: 4rem;
+  --rk-space-9: 6rem;
+  --rk-hit: 2.75rem;
+  --rk-stroke: 1px;
+  --rk-stroke-strong: 2px;
+  --rk-radius: 2px;
+  --rk-bead: 0.875rem;
+  --rk-spine: 22px;
+  --rk-measure: 40rem;
+  --rk-moment-size: clamp(4.96rem, 2.9333rem + 9.007vw, 8rem);
+  --rk-poster-size: clamp(3.41rem, 2.0167rem + 6.193vw, 5.5rem);
+  --rk-display-size: clamp(2.79rem, 1.65rem + 5.067vw, 4.5rem);
+  --rk-readout-size: clamp(2.48rem, 1.4667rem + 4.504vw, 4rem);
+  --rk-title-size: clamp(1.55rem, 0.9167rem + 2.815vw, 2.5rem);
+  --rk-heading-size: 1.5rem;
+  --rk-lead-size: 1.25rem;
+  --rk-body-size: 1.0625rem;
+  --rk-small-size: 0.875rem;
+  --rk-control-size: 0.9375rem;
+  --rk-label-size: 0.75rem;
+  --rk-figure-size: 0.9375rem;
+  --rk-bpm: 120;
+  --rk-beat: calc(60s / var(--rk-bpm));
+  --rk-t-tick: calc(var(--rk-beat) * 0.125);
+  --rk-t-sixteenth: calc(var(--rk-beat) * 0.25);
+  --rk-t-eighth: calc(var(--rk-beat) * 0.5);
+  --rk-t-beat: calc(var(--rk-beat) * 1);
+  --rk-t-bar: calc(var(--rk-beat) * 4);
+  --rk-ease-pluck: cubic-bezier(0.16, 1, 0.3, 1);
+  --rk-ease-glide: cubic-bezier(0.37, 0, 0.63, 1);
+  --rk-ease-press: cubic-bezier(0.3, 0, 1, 1);
+}
+:root { --rk-ground: #e8b23a; --rk-ink: #1a1916; --rk-dim: #594928; --rk-faint: #7a612e; --rk-line: #ba9037; --rk-wash: #daa839; --rk-spot: #2a3fd1; --rk-spot-text: #2435c7; --rk-on-spot: #faf8f4; --rk-on-ink: #e8b23a; --rk-early: #845f03; --rk-early-text: #634600; --rk-late: #576292; --rk-late-text: #3e4876; --rk-on: #4b6d54; --rk-on-text: #31523a; --rk-miss: #a84438; --rk-miss-text: #8a271f; }
+[data-rk-field="ink"] { --rk-ground: #1a1916; --rk-ink: #faf8f4; --rk-dim: #83817e; --rk-faint: #676562; --rk-line: #403f3b; --rk-wash: #252421; --rk-spot: #e8b23a; --rk-spot-text: #e8b23a; --rk-on-spot: #1a1916; --rk-on-ink: #1a1916; --rk-early: #c79a3e; --rk-early-text: #c79a3e; --rk-late: #6d79ab; --rk-late-text: #737fb1; --rk-on: #6f9277; --rk-on-text: #6f9277; --rk-miss: #c25b4e; --rk-miss-text: #ca6255; }
+[data-rk-field="clay"] { --rk-ground: #b4452e; --rk-ink: #faf8f4; --rk-dim: #f5e6df; --rk-faint: #e5b5a7; --rk-line: #c66b56; --rk-wash: #b9513b; --rk-spot: #efb842; --rk-spot-text: #ffe6b7; --rk-on-spot: #1a1916; --rk-on-ink: #b4452e; --rk-early: #e8ba60; --rk-early-text: #ffe7bb; --rk-late: #b0bef4; --rk-late-text: #e4eafe; --rk-on: #a4c9ac; --rk-on-text: #cdf3d5; --rk-miss: #ffab9e; --rk-miss-text: #fee4e0; }
+[data-rk-field="ochre"] { --rk-ground: #e8b23a; --rk-ink: #1a1916; --rk-dim: #594928; --rk-faint: #7a612e; --rk-line: #ba9037; --rk-wash: #daa839; --rk-spot: #2a3fd1; --rk-spot-text: #2435c7; --rk-on-spot: #faf8f4; --rk-on-ink: #e8b23a; --rk-early: #845f03; --rk-early-text: #634600; --rk-late: #576292; --rk-late-text: #3e4876; --rk-on: #4b6d54; --rk-on-text: #31523a; --rk-miss: #a84438; --rk-miss-text: #8a271f; }
+[data-rk-field="bush"] { --rk-ground: #2f5d50; --rk-ink: #faf8f4; --rk-dim: #c1ccc5; --rk-faint: #94a9a0; --rk-line: #577a6e; --rk-wash: #3b6659; --rk-spot: #f2a7c3; --rk-spot-text: #ffb4d0; --rk-on-spot: #1a1916; --rk-on-ink: #2f5d50; --rk-early: #cb9e42; --rk-early-text: #f1c369; --rk-late: #95a2d7; --rk-late-text: #b9c7fe; --rk-on: #89ad91; --rk-on-text: #add2b5; --rk-miss: #f28677; --rk-miss-text: #ffb9ae; }
+[data-rk-field="blue"] { --rk-ground: #2a3fd1; --rk-ink: #faf8f4; --rk-dim: #b7c6ef; --rk-faint: #86a0e8; --rk-line: #4b6bdc; --rk-wash: #334dd4; --rk-spot: #e8b23a; --rk-spot-text: #f4be48; --rk-on-spot: #1a1916; --rk-on-ink: #2a3fd1; --rk-early: #c89b3f; --rk-early-text: #efc066; --rk-late: #93a0d4; --rk-late-text: #b7c5fb; --rk-on: #87ab8f; --rk-on-text: #abd0b3; --rk-miss: #ef8475; --rk-miss-text: #ffb5a9; }
+[data-rk-field="pink"] { --rk-ground: #f2a7c3; --rk-ink: #2a0d18; --rk-dim: #6c3f4f; --rk-faint: #8b576a; --rk-line: #c6859d; --rk-wash: #e59db7; --rk-spot: #2a3fd1; --rk-spot-text: #2536c9; --rk-on-spot: #faf8f4; --rk-on-ink: #f2a7c3; --rk-early: #866000; --rk-early-text: #644700; --rk-late: #596494; --rk-late-text: #3f4977; --rk-on: #4d6e55; --rk-on-text: #32533b; --rk-miss: #ab463b; --rk-miss-text: #8b2920; }
+[data-rk-field="cream"] { --rk-ground: #faf8f4; --rk-ink: #1a1916; --rk-dim: #73726e; --rk-faint: #92908c; --rk-line: #c8c6c2; --rk-wash: #ebe9e5; --rk-spot: #b4452e; --rk-spot-text: #b4452e; --rk-on-spot: #faf8f4; --rk-on-ink: #faf8f4; --rk-early: #b58929; --rk-early-text: #946b00; --rk-late: #6d79ab; --rk-late-text: #6470a1; --rk-on: #6f9277; --rk-on-text: #587a60; --rk-miss: #c25b4e; --rk-miss-text: #b95246; }
+[data-rk-field="sand"] { --rk-ground: #efdfca; --rk-ink: #3c302a; --rk-dim: #6f6157; --rk-faint: #8c7e71; --rk-line: #c8b9a7; --rk-wash: #e3d3bf; --rk-spot: #b5563c; --rk-spot-text: #a5482e; --rk-on-spot: #faf8f4; --rk-on-ink: #efdfca; --rk-early: #a5790f; --rk-early-text: #835e00; --rk-late: #6d79ab; --rk-late-text: #576292; --rk-on: #66886e; --rk-on-text: #4a6c53; --rk-miss: #c25b4e; --rk-miss-text: #a84438; }
+[data-rk-field] { background-color: var(--rk-ground); color: var(--rk-ink); }
+
+.rk-moment { font-family: var(--rk-font-name); font-size: var(--rk-moment-size); line-height: 0.92; font-weight: 900; letter-spacing: -0.005em; text-transform: lowercase; }
+.rk-poster { font-family: var(--rk-font-text); font-size: var(--rk-poster-size); line-height: 0.86; font-weight: 800; font-stretch: 62%; letter-spacing: -0.005em; text-transform: uppercase; }
+.rk-display { font-family: var(--rk-font-name); font-size: var(--rk-display-size); line-height: 0.95; font-weight: 500; letter-spacing: -0.01em; text-transform: lowercase; }
+.rk-readout { font-family: var(--rk-font-name); font-size: var(--rk-readout-size); line-height: 1; font-weight: 500; letter-spacing: -0.01em; font-variant-numeric: tabular-nums lining-nums; }
+.rk-title { font-family: var(--rk-font-name); font-size: var(--rk-title-size); line-height: 1.05; font-weight: 500; text-transform: lowercase; }
+.rk-heading { font-family: var(--rk-font-name); font-size: var(--rk-heading-size); line-height: 1.2; font-weight: 500; }
+.rk-lead { font-family: var(--rk-font-text); font-size: var(--rk-lead-size); line-height: 1.45; font-weight: 400; font-stretch: 100%; }
+.rk-body { font-family: var(--rk-font-text); font-size: var(--rk-body-size); line-height: 1.5; font-weight: 400; font-stretch: 100%; }
+.rk-small { font-family: var(--rk-font-text); font-size: var(--rk-small-size); line-height: 1.45; font-weight: 400; font-stretch: 100%; }
+.rk-control { font-family: var(--rk-font-text); font-size: var(--rk-control-size); line-height: 1.2; font-weight: 600; font-stretch: 88%; letter-spacing: 0.08em; text-transform: uppercase; }
+.rk-label { font-family: var(--rk-font-text); font-size: var(--rk-label-size); line-height: 1.3; font-weight: 600; font-stretch: 80%; letter-spacing: 0.12em; text-transform: uppercase; }
+.rk-figure { font-family: var(--rk-font-text); font-size: var(--rk-figure-size); line-height: 1.3; font-weight: 500; font-stretch: 88%; font-variant-numeric: tabular-nums lining-nums; }
+
+/* ---- base ---- */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.rk, body.rk { margin: 0; background: var(--rk-ground); color: var(--rk-ink); font-family: var(--rk-font-text); font-size: var(--rk-body-size); line-height: 1.5;
+  -webkit-font-smoothing: antialiased; font-synthesis: none; transition: background-color var(--rk-t-sixteenth) linear, color var(--rk-t-sixteenth) linear; }
+.rk a { color: inherit; text-underline-offset: 0.22em; text-decoration-thickness: var(--rk-stroke); }
+.rk em, .rk i { font-style: italic; }
+.rk ::selection { background: var(--rk-spot); color: var(--rk-on-spot); }
+.rk-dim { color: var(--rk-dim); }
+.rk-measure { max-width: var(--rk-measure); }
+.rk-hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* One focus ring everywhere: two pixels of ink, clear of the thing. */
+.rk :focus-visible { outline: var(--rk-stroke-strong) solid var(--rk-ink); outline-offset: 3px; border-radius: var(--rk-radius); }
+
+/* The dot field: the quiet texture behind instruments and games. */
+.rk-dots { background-image: radial-gradient(circle, var(--rk-line) 1px, transparent 1.5px); background-size: 22px 22px; background-position: 11px 11px; }
+
+/* The signature that ends a line of small print, with the catalogue number: "sound on, headphones best · rk 002".
+   Put the number in data-cat. Without one it signs "· rk". */
+.rk-sig::after { content: " · rk"; font-family: var(--rk-font-text); font-weight: 600; font-stretch: 80%; letter-spacing: 0.12em; text-transform: uppercase; font-style: normal; white-space: nowrap; }
+.rk-sig[data-cat]::after { content: " · " attr(data-cat); }
+
+/* People who ask for less motion get none that travels: changes still happen, at once. */
+@media (prefers-reduced-motion: reduce) {
+  .rk *, .rk *::before, .rk *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
+}
+
+/* ---- components ----
+   Rules that hold for all of them:
+   - anything you can press is at least 44 px in both directions (--rk-hit)
+   - state is shown by shape or position first, colour second
+   - corners are 2 px; beads are the only round things */
+
+/* Rule: a string at rest. <rk-string> is the live one. */
+.rk-rule { border: 0; height: var(--rk-stroke); background: var(--rk-line); margin: 0; }
+
+/* Go button: the one filled thing on a screen. Add .rk-go--line for the second choice. */
+.rk-go { display: inline-flex; align-items: center; justify-content: center; gap: var(--rk-space-2); min-height: calc(var(--rk-hit) + 6px); min-width: var(--rk-hit); padding: 0 var(--rk-space-5);
+  border: var(--rk-stroke) solid var(--rk-ink); border-radius: var(--rk-radius); background: var(--rk-ink); color: var(--rk-on-ink); cursor: pointer; text-decoration: none; -webkit-tap-highlight-color: transparent;
+  font-family: var(--rk-font-text); font-size: var(--rk-control-size); font-weight: 600; font-stretch: 88%; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1.2;
+  transition: transform var(--rk-t-tick) var(--rk-ease-press), background-color var(--rk-t-tick) linear; }
+.rk-go--line { background: transparent; color: var(--rk-ink); }
+.rk-go--spot { background: var(--rk-spot); border-color: var(--rk-spot); color: var(--rk-on-spot); }
+.rk-go:active { transform: translateY(1px); }
+@media (hover: hover) { .rk-go--line:hover { background: var(--rk-wash); } }
+.rk-go:disabled, .rk-go[aria-disabled="true"] { background: transparent; color: var(--rk-faint); border-color: var(--rk-faint); border-style: dashed; cursor: not-allowed; }
+/* Beside a word, a symbol is drawn at 1.25em but its holder is 0.6em wide: the 24 grid has empty margins, and without the trim
+   the word and symbol together sit off the middle of the button. A symbol alone (give it a label) keeps the full 24 px. */
+.rk-go rk-symbol, .rk-link rk-symbol { width: 0.6em; height: 1.25em; flex: none; overflow: visible; }
+.rk-go rk-symbol svg, .rk-link rk-symbol svg { width: 1.25em; height: 1.25em; margin: 0 -0.325em; }
+.rk-go:has(> rk-symbol[label]) { padding: 0 var(--rk-space-4); } .rk-go > rk-symbol[label], .rk-go > rk-symbol[label] svg { width: 24px; height: 24px; margin: 0; }
+
+/* Link with an arrow: "see the tide now" */
+.rk-link { display: inline-flex; align-items: center; gap: var(--rk-space-2); min-height: var(--rk-hit); text-decoration: none;
+  font-family: var(--rk-font-text); font-size: var(--rk-control-size); font-weight: 600; font-stretch: 88%; letter-spacing: 0.08em; text-transform: uppercase; }
+.rk-link svg { transition: transform var(--rk-t-sixteenth) var(--rk-ease-pluck); }
+@media (hover: hover) { .rk-link:hover svg { transform: translateX(4px); } .rk-link:hover { text-decoration: underline; } }
+
+/* Doors: pick one of a few words. Mark the group role="radiogroup" and each door role="radio" with aria-checked,
+   or use real links with aria-current. The chosen door stands on a string; the others are dim. */
+.rk-doors { display: flex; flex-wrap: wrap; gap: 0 var(--rk-space-5); margin: 0; padding: 0; list-style: none; }
+.rk-doors > * , .rk-door { position: relative; display: inline-flex; align-items: center; min-height: var(--rk-hit); min-width: var(--rk-hit); padding: 0; border: 0; background: none; cursor: pointer; text-decoration: none;
+  color: var(--rk-dim); font-family: var(--rk-font-text); font-size: var(--rk-control-size); font-weight: 600; font-stretch: 88%; letter-spacing: 0.08em; text-transform: uppercase; -webkit-tap-highlight-color: transparent; }
+.rk-doors > *::after { content: ""; position: absolute; left: 0; right: 0; bottom: 9px; height: var(--rk-stroke-strong); background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform var(--rk-t-sixteenth) var(--rk-ease-pluck); }
+.rk-doors > [aria-checked="true"], .rk-doors > [aria-current], .rk-doors > [aria-pressed="true"] { color: var(--rk-ink); }
+.rk-doors > [aria-checked="true"]::after, .rk-doors > [aria-current]::after, .rk-doors > [aria-pressed="true"]::after { transform: scaleX(1); }
+@media (hover: hover) { .rk-doors > *:hover { color: var(--rk-ink); } }
+
+/* Readout: one big number with its label above and unit after. */
+.rk-readout { display: grid; gap: var(--rk-space-1); }
+.rk-readout__label { color: var(--rk-dim); }
+.rk-readout__value { font-family: var(--rk-font-name); font-size: var(--rk-readout-size); font-weight: 500; line-height: 1; letter-spacing: -0.01em; font-variant-numeric: tabular-nums lining-nums; }
+.rk-readout__unit { font-family: var(--rk-font-text); font-size: var(--rk-label-size); font-weight: 600; font-stretch: 80%; letter-spacing: 0.12em; text-transform: uppercase; color: var(--rk-dim); margin-left: var(--rk-space-2); }
+
+/* Number row: minus, value, plus. The buttons are full-size squares. */
+.rk-number { display: inline-flex; align-items: center; gap: var(--rk-space-2); }
+.rk-number button { width: var(--rk-hit); height: var(--rk-hit); display: grid; place-items: center; border: var(--rk-stroke) solid var(--rk-line); border-radius: var(--rk-radius); background: none; color: inherit; cursor: pointer; }
+.rk-number button:active { background: var(--rk-wash); }
+.rk-number button svg { width: 20px; height: 20px; }
+.rk-number output { min-width: 3.2ch; text-align: center; font-family: var(--rk-font-name); font-size: 1.75rem; font-weight: 500; font-variant-numeric: tabular-nums lining-nums; }
+
+/* Signal: a timing or result word with its shape. Colour repeats what the shape and word already say. */
+.rk-signal { display: inline-flex; align-items: center; gap: var(--rk-space-2); font-family: var(--rk-font-text); font-size: var(--rk-control-size); font-weight: 600; font-stretch: 88%; letter-spacing: 0.08em; text-transform: uppercase; }
+.rk-signal svg { width: 1.3em; height: 1.3em; }
+.rk-signal--early { color: var(--rk-early-text); } .rk-signal--late { color: var(--rk-late-text); }
+.rk-signal--on { color: var(--rk-on-text); } .rk-signal--miss { color: var(--rk-miss-text); }
+
+/* Slide: a bead on a string. A real range input, so keys and screen readers work. */
+.rk-slide { -webkit-appearance: none; appearance: none; width: 100%; height: var(--rk-hit); margin: 0; background: none; cursor: pointer; --at: 50%; }
+.rk-slide::-webkit-slider-runnable-track { height: var(--rk-stroke-strong); background: linear-gradient(to right, var(--rk-ink) var(--at), var(--rk-line) var(--at)); }
+.rk-slide::-moz-range-track { height: var(--rk-stroke-strong); background: var(--rk-line); }
+.rk-slide::-moz-range-progress { height: var(--rk-stroke-strong); background: var(--rk-ink); }
+.rk-slide::-webkit-slider-thumb { -webkit-appearance: none; width: calc(var(--rk-bead) + 6px); height: calc(var(--rk-bead) + 6px); margin-top: calc((var(--rk-bead) + 6px) / -2 + 1px); border-radius: 50%; background: var(--rk-spot); border: 0; box-shadow: 0 0 0 3px var(--rk-ground); transition: transform var(--rk-t-tick) var(--rk-ease-pluck); }
+.rk-slide::-moz-range-thumb { width: calc(var(--rk-bead) + 6px); height: calc(var(--rk-bead) + 6px); border-radius: 50%; background: var(--rk-spot); border: 0; box-shadow: 0 0 0 3px var(--rk-ground); }
+.rk-slide:active::-webkit-slider-thumb { transform: scale(1.25); }
+
+/* Switch: a bead that sits at one end of a short string. Use <input type="checkbox" role="switch" class="rk-switch">.
+   Off is a hollow bead on the left, on is a filled bead on the right: position and fill, not colour alone. */
+.rk-switch { -webkit-appearance: none; appearance: none; position: relative; width: 52px; height: var(--rk-hit); margin: 0; background: linear-gradient(var(--rk-line), var(--rk-line)) center / 100% var(--rk-stroke-strong) no-repeat; cursor: pointer; flex: none; }
+.rk-switch::before { content: ""; position: absolute; top: 50%; left: 0; width: 20px; height: 20px; margin-top: -10px; border-radius: 50%; background: var(--rk-ground); border: var(--rk-stroke-strong) solid var(--rk-dim); transition: transform var(--rk-t-sixteenth) var(--rk-ease-pluck), background-color var(--rk-t-tick) linear; }
+.rk-switch:checked { background-image: linear-gradient(var(--rk-ink), var(--rk-ink)); }
+.rk-switch:checked::before { transform: translateX(32px); background: var(--rk-spot); border-color: var(--rk-spot); }
+.rk-row { display: flex; align-items: center; justify-content: space-between; gap: var(--rk-space-4); min-height: calc(var(--rk-hit) + 12px); }
+
+/* Item: a piece of work in a list. Picture, name, a line of labels, a sentence, a link. */
+.rk-item { display: grid; grid-template-columns: 128px 1fr; gap: 0 var(--rk-space-5); padding: var(--rk-space-5) 0; }
+.rk-item img, .rk-item .rk-item__pic { width: 128px; height: 128px; object-fit: cover; border-radius: var(--rk-radius); background: var(--rk-wash); display: block; }
+.rk-item h2, .rk-item h3 { font-family: var(--rk-font-name); font-size: var(--rk-heading-size); font-weight: 500; line-height: 1.2; margin: 0 0 var(--rk-space-1); }
+.rk-item p { margin: var(--rk-space-2) 0 var(--rk-space-1); }
+@media (max-width: 560px) { .rk-item { grid-template-columns: 84px 1fr; gap: 0 var(--rk-space-4); } .rk-item img, .rk-item .rk-item__pic { width: 84px; height: 84px; }
+  .rk-item__body { display: contents; } .rk-item__head { align-self: center; } .rk-item p, .rk-item .rk-link { grid-column: 1 / -1; } .rk-item p { margin-top: var(--rk-space-3); } }
+
+/* Sheet: a panel over the screen. Use a real <dialog class="rk-sheet">, opened with showModal(), so focus and Escape work. */
+.rk-sheet { border: 0; border-top: var(--rk-stroke-strong) solid var(--rk-ink); border-radius: 0; padding: var(--rk-space-5); margin: auto auto 0; width: 100%; max-width: var(--rk-measure); max-height: 85dvh; background: var(--rk-ground); color: var(--rk-ink);
+  padding-bottom: max(var(--rk-space-5), env(safe-area-inset-bottom)); }
+.rk-sheet::backdrop { background: color-mix(in srgb, var(--rk-ground) 70%, transparent); }
+.rk-sheet[open] { animation: rk-rise var(--rk-t-eighth) var(--rk-ease-pluck); }
+@keyframes rk-rise { from { transform: translateY(24px); opacity: 0; } }
+
+/* Say: one line that tells you what just happened. Put role="status" on it. */
+.rk-say { display: flex; align-items: center; gap: var(--rk-space-3); min-height: var(--rk-hit); padding: var(--rk-space-2) var(--rk-space-4); background: var(--rk-ink); color: var(--rk-on-ink); border-radius: var(--rk-radius); font-size: var(--rk-small-size); }
+.rk-say button { margin-left: auto; min-height: var(--rk-hit); min-width: var(--rk-hit); background: none; border: 0; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 0.22em; cursor: pointer; }
+
+/* The live string and the symbol hold their place before the script runs. */
+rk-string { display: block; height: 24px; margin: -12px 0; position: relative; touch-action: pan-y; }
+rk-string:not(:defined) { background: linear-gradient(var(--rk-line), var(--rk-line)) center / 100% var(--rk-stroke) no-repeat; }
+rk-symbol { display: inline-grid; place-items: center; width: 24px; height: 24px; vertical-align: middle; }
+rk-symbol svg, rk-mark svg { width: 100%; height: 100%; display: block; }
+rk-mark { display: inline-block; width: 32px; height: 32px; }
+
+/* A drawn name is as tall as --rk-name-height, unless that would make it wider than its box; then it shrinks to fit. */
+rk-name { display: inline-block; width: min(100%, calc(var(--rk-name-height, 1.2em) * var(--ratio, 4))); aspect-ratio: var(--ratio, 4); vertical-align: middle; }
+/* The moment style is one line at a big moment, in Besley at its heaviest. It refuses to be small.
+   For the full voice, draw the word with the string through it: <rk-name of="cleared."> (the list is in lettering/routes.py). */
+.rk-moment { font-size: max(3rem, var(--rk-moment-size)); margin: 0; text-wrap: balance; }
+
+/* The spine: the same thin strip down the left edge of every product's main screen, so the suite reads as a shelf.
+   It carries the catalogue number and the name, reading down as on a record's spine, then the three strings.
+   <rk-spine cat="rk 002" name="tides"></rk-spine> as the first thing in the body. */
+rk-spine { position: fixed; left: 0; top: 0; bottom: 0; width: var(--rk-spine); z-index: 3; display: flex; flex-direction: column; align-items: center; gap: var(--rk-space-3); pointer-events: none;
+  padding: max(var(--rk-space-3), env(safe-area-inset-top)) 0 max(var(--rk-space-3), env(safe-area-inset-bottom)); color: var(--rk-ink);
+  font-family: var(--rk-font-text); font-size: var(--rk-label-size); font-weight: 600; font-stretch: 80%; letter-spacing: 0.12em; text-transform: uppercase; line-height: 1; }
+rk-spine span { writing-mode: vertical-rl; white-space: nowrap; }
+rk-spine a { pointer-events: auto; color: inherit; text-decoration: none; display: flex; justify-content: center; align-self: flex-start; width: var(--rk-hit); min-height: var(--rk-hit); margin-right: calc(var(--rk-spine) - var(--rk-hit)); padding-right: calc(var(--rk-hit) - var(--rk-spine)); box-sizing: border-box; }
+@media (hover: hover) { rk-spine a:hover { color: var(--rk-spot-text); } }
+rk-spine[card] { position: absolute; }
+rk-spine i { flex: 1; width: 9px; border-left: var(--rk-stroke) solid currentColor; border-right: var(--rk-stroke) solid currentColor; position: relative; }
+rk-spine i::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: var(--rk-stroke-strong); margin-left: -1px; background: var(--rk-spot); }
+.rk:has(> rk-spine) { padding-left: var(--rk-spine); }
+/* On a phone the strip crowds the page, so it goes; the signature at the foot still carries the number. Cards keep theirs. */
+@media (max-width: 720px) { rk-spine:not([card]) { display: none; } .rk:has(> rk-spine:not([card])) { padding-left: 0; } }
+/* Poster lines refuse to be small, like the moment voice. */
+.rk-poster { font-size: max(2.5rem, var(--rk-poster-size)); margin: 0; }

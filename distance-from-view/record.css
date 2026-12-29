@@ -1,0 +1,37 @@
+/* The wall fills the window. The road in front of it holds the title, the songs, the styles and the controls. */
+:root { --road: #4a4f54; --chalk: #eeece3; --black: #111318; --bare: #191a1d; }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+main { position: fixed; inset: 0; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); background: var(--road); color: var(--chalk); user-select: none; -webkit-user-select: none; }
+#wall { grid-area: 1 / 1; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; } #wall:active { cursor: grabbing; }
+#strips { grid-area: 1 / 1; justify-self: end; position: relative; width: 76px; pointer-events: none; }
+#strips > div { position: absolute; inset-inline: 0; display: grid; grid-auto-rows: minmax(0, var(--rk-hit)); align-content: center; justify-items: center; gap: 2px; color: var(--ink, var(--chalk)); }
+#strips button { pointer-events: auto; width: 56px; border: 0; padding: 0; background: none; color: inherit; cursor: pointer; font: 600 0.8125rem/1 Archivo, Arial, sans-serif; }
+#strips [aria-pressed=true] { background: var(--ink, var(--chalk)); color: var(--back, var(--black)); }
+#foot { grid-area: 2 / 1 / 3 / -1; min-width: 0; display: grid; grid-template-columns: minmax(12rem, 18rem) auto minmax(18rem, 1fr) minmax(16rem, 22rem); gap: var(--rk-space-5); align-items: center; padding: var(--rk-space-3) var(--rk-space-5) var(--rk-space-4); }
+#who { min-width: 0; } #who h1 { margin: 0 0 var(--rk-space-2); } #sign { display: block; width: 100%; height: 2.5rem; } #who rk-name { width: 7.5rem; --rk-name-height: 1.4rem; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#tracks { list-style: none; margin: 0; padding: 0; display: grid; }
+#tracks button { border: 0; background: none; color: inherit; padding: 0; min-height: 2rem; cursor: pointer; text-align: left; font: 500 1.0625rem/1 Archivo, Arial, sans-serif; white-space: nowrap; text-decoration: underline 2px transparent; text-underline-offset: 0.3em; }
+#tracks [aria-pressed=true] { font-weight: 800; text-decoration-color: currentColor; }
+#styles { min-width: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 7rem)); gap: var(--rk-space-2); justify-content: center; }
+#styles button { min-width: 0; border: 0; border-bottom: 3px solid transparent; background: none; color: inherit; padding: 0 0 var(--rk-space-1); text-align: left; cursor: pointer; font: 600 0.8125rem/1.2 Archivo, Arial, sans-serif; font-stretch: 85%; white-space: nowrap; }
+#styles [aria-pressed=true] { border-color: currentColor; } #styles canvas { display: block; width: 100%; aspect-ratio: 1.5; margin-bottom: var(--rk-space-1); }
+#hands { min-width: 0; display: grid; grid-template-columns: auto auto 1fr; gap: var(--rk-space-2) var(--rk-space-4); align-items: center; }
+#play { min-width: 72px; min-height: 48px; background: var(--chalk); color: var(--black); border-color: var(--chalk); }
+#snap { display: inline-flex; white-space: nowrap; align-items: center; gap: var(--rk-space-3); min-height: var(--rk-hit); cursor: pointer; font: 600 0.9375rem Archivo, Arial, sans-serif; }
+#snap input, #desk input, #words .rk-slide { --rk-ink: var(--chalk); --rk-ground: var(--road); --rk-spot: var(--chalk); --rk-line: var(--chalk); --rk-dim: var(--chalk); }
+#say { grid-column: 1 / -1; margin: 0; font: 400 0.9375rem/1.4 Archivo, Arial, sans-serif; min-height: 2.8em; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+@media (max-width: 1240px) {
+  #foot { grid-template-columns: minmax(0, 1fr) minmax(15rem, 20rem); gap: var(--rk-space-3) var(--rk-space-5); }
+  #who { display: flex; align-items: center; gap: var(--rk-space-4); } #who h1 { flex: 1; max-width: 20rem; margin: 0; }
+  #tracks { grid-auto-flow: column; justify-content: end; gap: var(--rk-space-4); } #tracks button { min-height: var(--rk-hit); font-size: 1rem; }
+  #styles { justify-content: start; }
+}
+@media (max-width: 760px) {
+  #foot { grid-template-columns: minmax(0, 1fr); gap: var(--rk-space-2); padding: var(--rk-space-2) var(--rk-space-4) var(--rk-space-3); }
+  #who { justify-content: space-between; } #sign { height: 1.75rem; } #who rk-name { width: 6rem; }
+  #tracks { justify-content: space-between; gap: var(--rk-space-2); } #tracks button { font-size: min(1rem, 4.2vw); }
+  #styles { grid-template-columns: repeat(5, minmax(0, 1fr)); } #styles button { font-size: 0.75rem; } #styles canvas { aspect-ratio: 1.8; }
+  #hands { gap: var(--rk-space-1) var(--rk-space-3); } #snap { gap: var(--rk-space-2); font-size: 0.875rem; } #play { min-width: 60px; } #say { font-size: 0.875rem; }
+}
