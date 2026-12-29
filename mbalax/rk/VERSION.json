@@ -1,0 +1,18 @@
+{
+  "rk-design": "0.4.0",
+  "version": "0.4.0",
+  "files": {
+    "fonts/OFL-Archivo.txt": "108b4e57c9c796d3",
+    "fonts/OFL-Besley.txt": "e8d81ba3b06080b7",
+    "fonts/archivo-latin-ext-standard-italic.woff2": "745260b77ac6f20b",
+    "fonts/archivo-latin-ext-standard-normal.woff2": "5717f37059660ca5",
+    "fonts/archivo-latin-standard-italic.woff2": "d63de74ee5ad92cd",
+    "fonts/archivo-latin-standard-normal.woff2": "e3a28eade21a900c",
+    "fonts/besley-latin-ext-wght-italic.woff2": "34ad643ad0e23e06",
+    "fonts/besley-latin-ext-wght-normal.woff2": "48681b7f341dcd56",
+    "fonts/besley-latin-wght-italic.woff2": "028647731182464c",
+    "fonts/besley-latin-wght-normal.woff2": "45a619033dd926aa",
+    "rk.css": "f64ed622a1c96489",
+    "rk.js": "74a2af12703f39bd"
+  }
+}
