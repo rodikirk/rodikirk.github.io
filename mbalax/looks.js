@@ -5,8 +5,8 @@ const C = { ink: "#1a1916", clay: "#b4452e", ochre: "#e8b23a", bush: "#2f5d50", 
 const [HANDS, BAND, ORIGINAL, MINIMAL, ORCHESTRA] = [0, 1, 2, 3, 4];
 // ground, shape, small type
 const STYLES = [
-  { name: "hands", g: C.ochre, s: C.clay, t: C.ink }, { name: "band", g: C.clay, s: C.pink, t: C.cream }, { name: "original", g: C.cream, s: C.blue, t: C.ink },
-  { name: "minimal", g: C.blue, s: C.cream, t: C.cream }, { name: "orchestra", g: C.bush, s: C.ochre, t: C.cream },
+  { name: "hands", g: C.ochre, s: C.clay, t: C.ink }, { name: "band", g: C.clay, s: C.pink, t: C.cream }, { name: "original", g: C.bush, s: C.ochre, t: C.cream },
+  { name: "minimal", g: C.blue, s: C.cream, t: C.cream }, { name: "orchestra", g: C.cream, s: C.blue, t: C.ink },
 ];
 const PARTS = ["melody", "synth", "drums"].map((name) => ({ name, bars: 4 }));   // bars: how long the stretch is that its name is spread over. The 808 plays the drums' groove, so it is part of the drums
 const hash = (a, b = 0, c = 0) => { const v = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return v - Math.floor(v); };
