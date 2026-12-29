@@ -154,9 +154,12 @@ function change() {
   const { n, play } = next; next = null; for (let i = 0; i < N; i++) move(i, 0); grabs.clear(); lift.fill(0);
   tune(n); S.beat = 0; bufs = null; turned.clear(); dress(); $("say").textContent = HELP; if (play && !loading) start(); else button();
 }
+function wake() {
+  if (!ctx) { try { navigator.audioSession.type = "playback"; } catch (e) {} ctx = new AudioContext(); tail = Tail.on(ctx); throws = PARTS.map((_, i) => { const g = ctx.createGain(); g.gain.value = sounding(i) ? SEND : 0; g.connect(tail.into); return g; }); } ctx.resume();
+}
 async function start() {
   if (S.live) { going = true; clearTimeout(halt); out.gain.cancelScheduledValues(ctx.currentTime); out.gain.setTargetAtTime(1, ctx.currentTime, 0.01); turn(1, UP); button(); return; }   // caught while it was running down
-  if (!ctx) { try { navigator.audioSession.type = "playback"; } catch (e) {} ctx = new AudioContext(); tail = Tail.on(ctx); throws = PARTS.map((_, i) => { const g = ctx.createGain(); g.gain.value = sounding(i) ? SEND : 0; g.connect(tail.into); return g; }); } ctx.resume(); tail.time(SEC * 2 / 3);
+  wake(); tail.time(SEC * 2 / 3);
   if (!bufs) {
     loading = true; button(); $("say").textContent = "Loading the song."; let got = null, n;
     try { do { n = song; const raw = await files(n); if (n !== song) continue; parcel = null; got = await Promise.all(raw.map((set) => Promise.all(set.map((f) => ctx.decodeAudioData(f.a).then((b) => trim(b, f.u)))))); } while (n !== song); }   // if another song was picked meanwhile, load that instead
