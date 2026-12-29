@@ -10,6 +10,11 @@ main { position: fixed; inset: 0; display: grid; grid-template: minmax(0, 1fr) a
 #strips button { pointer-events: auto; width: 56px; border: 0; padding: 0; background: none; color: var(--t); cursor: pointer; font: 600 0.8125rem/1 Archivo, Arial, sans-serif; }
 #strips [aria-pressed=true] { background: var(--t); color: var(--g); }
 #foot { grid-area: 2 / 1 / 3 / -1; display: grid; grid-template-columns: auto auto minmax(20rem, 1fr) minmax(20rem, 26rem); gap: var(--rk-space-6); align-items: center; padding: var(--rk-space-4) var(--rk-space-5); }
+/* Where the song has got to: a line along the top edge of the foot. Drag it to go somewhere else. */
+#foot { position: relative; }
+#where { position: absolute; inset: -12px 0 auto; width: 100%; height: 28px; margin: 0; appearance: none; -webkit-appearance: none; background: linear-gradient(var(--t), var(--t)) 0 50% / var(--at, 0%) 4px no-repeat, linear-gradient(color-mix(in srgb, var(--t) 28%, var(--g)), color-mix(in srgb, var(--t) 28%, var(--g))) 0 50% / 100% 4px no-repeat; cursor: pointer; touch-action: none; }
+#where::-webkit-slider-runnable-track { height: 28px; background: none; } #where::-webkit-slider-thumb { -webkit-appearance: none; width: 8px; height: 20px; margin-top: 4px; border: 0; border-radius: 2px; background: var(--t); }
+#where::-moz-range-track { background: none; } #where::-moz-range-thumb { width: 8px; height: 20px; border: 0; border-radius: 2px; background: var(--t); } #where[hidden] { display: none; }
 #who h1 { margin: 0 0 var(--rk-space-2) -0.04em; font: 900 clamp(2.75rem, 5vw, 4.5rem)/0.85 Besley, Georgia, serif; color: var(--s); } #who rk-name { width: 7.5rem; --rk-name-height: 1.4rem; }
 #tracks { list-style: none; margin: 0; padding: 0; display: grid; }
 #tracks button { border: 0; background: none; color: inherit; padding: 0; min-height: 2rem; cursor: pointer; text-align: left; font: 500 1.125rem/1 Besley, Georgia, serif; white-space: nowrap; text-decoration: underline 2px transparent; text-underline-offset: 0.3em; }

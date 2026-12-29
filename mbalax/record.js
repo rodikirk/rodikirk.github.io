@@ -3,8 +3,10 @@
 //   Sideways       changes the part's style, and it stays where you leave it (unless "spring back" is on)
 //   Up             repeats what is sounding in triplets, faster the further you pull. Let go and the part carries on, over the tail of the repeat (tail.js)
 //   Down           plays it backwards. Let go and the part carries on
+// The songs play from bar 1 to the end, and one after another. Only while versions are being chosen (admin.js) does it go round one passage of 64 beats.
 // Solo plays one part alone, and mute leaves one out, to judge each version by itself.
-const $ = (id) => document.getElementById(id), LOOP = 64, N = PARTS.length, all = (v) => PARTS.map(() => v);
+const $ = (id) => document.getElementById(id), N = PARTS.length, all = (v) => PARTS.map(() => v);
+let LOOP = 64, loop = true, FULL = null;   // LOOP: how many beats what is playing has. FULL: where the whole songs are (songs.json, song.py)
 const ROLL = [4 / 3, 2 / 3, 1 / 3, 1 / 6], TIMES = [2, 3, 5, 8];   // how long each repeat is, in beats. All are triplets: half note, quarter, eighth, sixteenth. TIMES: how many letters stand for it
 const S = { pos: all(0), lean: all(0), lift: all(0), hit: all(0), flip: all(1), roll: all(null), back: all(null), grab: all(0.5), beat: 0, live: false };
 const rest = (st) => ({ ...S, pos: all(st - 2), lean: all(0), lift: all(0), hit: all(0), flip: all(1), roll: all(null), live: false, small: true });
@@ -107,13 +109,15 @@ const placeAt = (t) => { const m = motor, u = Math.max(0, t - m.t); return u < m
 const speedAt = (t) => { const m = motor, u = Math.max(0, t - m.t); return u < m.d ? m.a + ((m.b - m.a) * u) / m.d : m.b; };
 const timeOf = (beat) => motor.t + motor.d + beat * SEC - placeAt(motor.t + motor.d), beatNow = () => placeAt(ctx.currentTime) / SEC;   // timeOf is for beats after it is up to speed
 const ramp = (n, m) => { n.playbackRate.cancelScheduledValues(m.t); n.playbackRate.setValueAtTime(m.a, m.t); n.playbackRate.linearRampToValueAtTime(m.b, m.t + m.d); };
-function turn(to, whole) { const t = ctx.currentTime, a = speedAt(t); motor = { t, p: placeAt(t), a, b: to, d: Math.max(0.02, whole * Math.abs(to - a)) }; for (const n of [...nodes, ...fx.filter(Boolean).flatMap((f) => f.ns)]) ramp(n, motor); }
+// When it will be p seconds into the record, or null if it stops before that.
+function whenAt(p) { const m = motor, end = placeAt(m.t + m.d); if (p >= end) return m.b > 0 ? m.t + m.d + (p - end) / m.b : null; const k = (m.b - m.a) / m.d, far = Math.max(0, p - m.p); return m.t + (Math.abs(k) < 1e-6 ? far / (m.a || 1) : (Math.sqrt(Math.max(0, m.a * m.a + 2 * k * far)) - m.a) / k); }
+function turn(to, whole) { const t = ctx.currentTime, a = speedAt(t); motor = { t, p: placeAt(t), a, b: to, d: Math.max(0.02, whole * Math.abs(to - a)) }; for (const n of [...nodes, ...fx.filter(Boolean).flatMap((f) => f.ns)]) ramp(n, motor); for (const d of decks.values()) again(d); }
 // Versions chosen with admin.js: takes.json says which file, drawing and word each place has. Without it the page has the first versions.
-let takes = { format: "flac", slots: {} };
+let known = false, takes = { format: "flac", slots: {} };
 const ready = fetch("takes.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((t) => {
   if (!t) return; takes = t;
   for (const [slot, v] of Object.entries(t.slots)) put(slot, v); dress();
-}).catch(() => {}).then(() => Admin.start()).then(dress).catch((e) => console.error(e));
+}).catch(() => {}).then(songs).then(() => Admin.start()).then(dress).catch((e) => console.error(e)).then(() => { known = true; });
 // One place on the record gets another version: its file, its drawing and its word. Without a drawing or a word it has those of the first version.
 const firsts = {};
 function put(slot, v) {
@@ -123,7 +127,7 @@ function put(slot, v) {
 // The same, for the ear: part i's new file for style st takes over in time, whether or not the record is running.
 const newest = {};
 async function swap(i, st) {
-  if (!bufs) return; const u = fileOf(song, PARTS[i].name, STYLES[st].name), set = bufs, key = i + "/" + st; newest[key] = u;
+  if (!bufs || !loop) return; const u = fileOf(song, PARTS[i].name, STYLES[st].name), set = bufs, key = i + "/" + st; newest[key] = u;
   const got = await fetch(u); if (!got.ok) throw new Error(u); const b = await ctx.decodeAudioData(await got.arrayBuffer()).then((b) => trim(b, u)); if (newest[key] !== u || bufs !== set) return;
   turned.delete(set[i][st]); set[i][st] = b; if (!gains || !S.live) return;
   const t = ctx.currentTime + 0.03, end = motor.t + motor.d, old = gains[i][st], g = ctx.createGain(), n = ctx.createBufferSource(); n.buffer = b; n.loop = true; n.loopEnd = whole(); g.gain.value = 0; n.playbackRate.setValueAtTime(speedAt(t), t); if (end > t) n.playbackRate.linearRampToValueAtTime(motor.b, end);
@@ -133,10 +137,10 @@ const fileOf = (n, part, style) => (takes.slots[`${n + 1}/${part}/${style}`] || 
 // Compressed files have a little of the loop's end before it and of its start after it, and each browser adds its own silence in front. A tick made the
 // same way says how much, so every loop is cut to the exact sample.
 let early = null;
+const tick = () => (early = early || fetch("stems/tick.m4a").then((r) => r.arrayBuffer()).then((a) => ctx.decodeAudioData(a)).then((t) => { const x = t.getChannelData(0); let at = 0; for (let i = 0; i < x.length; i++) if (Math.abs(x[i]) > Math.abs(x[at])) at = i; return at - Math.round(0.2 * ctx.sampleRate); }));
 async function trim(b, u) {
   if (u.includes(".flac")) return b;
-  early = early || fetch("stems/tick.m4a").then((r) => r.arrayBuffer()).then((a) => ctx.decodeAudioData(a)).then((t) => { const x = t.getChannelData(0); let at = 0; for (let i = 0; i < x.length; i++) if (Math.abs(x[i]) > Math.abs(x[at])) at = i; return at - Math.round(0.2 * ctx.sampleRate); });
-  const from = Math.max(0, (await early) + Math.round(0.1 * ctx.sampleRate)), len = Math.round(whole() * ctx.sampleRate), out = ctx.createBuffer(b.numberOfChannels, len, ctx.sampleRate); for (let c = 0; c < b.numberOfChannels; c++) out.copyToChannel(b.getChannelData(c).subarray(from, from + len), c); return out;
+  const from = Math.max(0, (await tick()) + Math.round(0.1 * ctx.sampleRate)), len = Math.round(whole() * ctx.sampleRate), out = ctx.createBuffer(b.numberOfChannels, len, ctx.sampleRate); for (let c = 0; c < b.numberOfChannels; c++) out.copyToChannel(b.getChannelData(c).subarray(from, from + len), c); return out;
 }
 // Only one song's sound is unpacked at a time: each takes about 200 MB. The files of the next one are fetched while the tape runs down.
 let parcel = null;
@@ -148,34 +152,37 @@ function files(n) {
 let next = null;
 function pick(n) {
   if (n === (next ? next.n : song)) return;
-  next = { n, play: next ? next.play : going || loading }; if (next.play) files(n); button(); if (S.live) stop(); else change();
+  next = { ...next, n, play: next ? next.play : going || loading }; if (next.play) loop ? files(n) : raw(n, 0).catch(() => {}); button(); if (S.live) stop(); else change();
 }
 function change() {
-  const { n, play } = next; next = null; for (let i = 0; i < N; i++) move(i, 0); grabs.clear(); lift.fill(0);
-  tune(n); S.beat = 0; bufs = null; turned.clear(); dress(); $("say").textContent = HELP; if (play && !loading) start(); else button();
+  const { n, play, to } = next, was = S.beat; next = null; for (let i = 0; i < N; i++) move(i, 0); grabs.clear(); lift.fill(0);
+  tune(n); S.beat = 0; bufs = null; decks.clear(); turned.clear(); for (const k of raws.keys()) if (!k.startsWith(n + "/")) raws.delete(k);
+  if (to !== undefined && to !== loop) { const at = FULL.at[n]; loop = to; S.beat = loop ? mod(was, 64) : at + mod(was, 64); if (!loop) songs(); }   // between a whole song and its passage, it stays where it was
+  measure(); dress(); $("say").textContent = HELP; if (play && !loading) start(); else button();
 }
 function wake() {
   if (!ctx) { try { navigator.audioSession.type = "playback"; } catch (e) {} ctx = new AudioContext(); master = Master.on(ctx); tail = Tail.on(ctx, master); throws = PARTS.map((_, i) => { const g = ctx.createGain(); g.gain.value = sounding(i) ? SEND : 0; g.connect(tail.into); return g; }); } ctx.resume();
 }
 async function start() {
   if (S.live) { going = true; clearTimeout(halt); out.gain.cancelScheduledValues(ctx.currentTime); out.gain.setTargetAtTime(1, ctx.currentTime, 0.01); turn(1, UP); button(); return; }   // caught while it was running down
-  wake(); tail.time(SEC * 2 / 3);
-  if (!bufs) {
+  wake(); if (!known) { loading = true; button(); await ready; loading = false; } tail.time(SEC * 2 / 3);
+  if (loop ? !bufs : !unpacked(pieceAt(S.beat))) {
     loading = true; button(); $("say").textContent = "Loading the song."; let got = null, n;
-    try { do { n = song; const raw = await files(n); if (n !== song) continue; parcel = null; got = await Promise.all(raw.map((set) => Promise.all(set.map((f) => ctx.decodeAudioData(f.a).then((b) => trim(b, f.u)))))); } while (n !== song); }   // if another song was picked meanwhile, load that instead
+    try { if (!loop) { let c; do { n = song; c = pieceAt(S.beat); await ready; await unpack(c); } while (n !== song || (!loop && c !== pieceAt(S.beat))); if (loop) throw new Error("changed"); } else do { n = song; const raw = await files(n); if (n !== song) continue; parcel = null; got = await Promise.all(raw.map((set) => Promise.all(set.map((f) => ctx.decodeAudioData(f.a).then((b) => trim(b, f.u)))))); } while (n !== song); }   // if another song was picked meanwhile, load that instead
     catch (e) { parcel = null; $("say").textContent = "The sound did not load. Press play to try again."; console.error(e); return; } finally { loading = false; button(); }
     bufs = got; $("say").textContent = HELP;
   }
   const t = ctx.currentTime + 0.06; if (!out) { out = ctx.createGain(); out.connect(master); } out.gain.cancelScheduledValues(0); out.gain.value = 1;
   motor = { t, p: mod(S.beat, LOOP) * SEC, a: 0, b: 1, d: UP }; strip = PARTS.map((_, i) => { const g = ctx.createGain(); g.gain.value = sounding(i) ? 1 : 0; g.connect(out); return g; }); bus = PARTS.map((_, i) => { const g = ctx.createGain(); g.connect(strip[i]); return g; });
-  gains = bufs.map((set, k) => set.map((b) => { const n = ctx.createBufferSource(), g = ctx.createGain(); n.buffer = b; n.loop = true; n.loopEnd = whole(); g.gain.value = 0; n.playbackRate.value = 0; ramp(n, motor); n.connect(g).connect(bus[k]); n.start(t, motor.p); nodes.push(n); g.n = n; return g; }));
-  S.live = going = true; button();
+  gains = !loop ? PARTS.map((p, k) => Array.from({ length: p.name === "drums" ? 6 : 5 }, () => { const g = ctx.createGain(); g.gain.value = 0; g.connect(bus[k]); return g; })) : bufs.map((set, k) => set.map((b) => { const n = ctx.createBufferSource(), g = ctx.createGain(); n.buffer = b; n.loop = true; n.loopEnd = whole(); g.gain.value = 0; n.playbackRate.value = 0; ramp(n, motor); n.connect(g).connect(bus[k]); n.start(t, motor.p); nodes.push(n); g.n = n; return g; }));
+  S.live = going = true; balance(true); if (!loop) tend(); button();
 }
 // It runs down like a tape, and next time it carries on from where it stopped.
 function stop() {
   if (!going) return; going = false; button(); turn(0, DOWN); const end = motor.t + motor.d; out.gain.setValueAtTime(1, Math.max(ctx.currentTime, end - 0.12)); out.gain.linearRampToValueAtTime(0, end);
-  halt = setTimeout(() => { S.beat = mod(placeAt(end) / SEC, LOOP); for (let k = 0; k < N; k++) { quiet(k, ctx.currentTime); S.back[k] = null; } for (const n of nodes) n.stop(); nodes = []; gains = null; S.live = false; if (next) change(); }, (end - ctx.currentTime) * 1000 + 40);
+  halt = setTimeout(() => { S.beat = mod(placeAt(end) / SEC, LOOP); silence(); if (next) change(); }, (end - ctx.currentTime) * 1000 + 40);
 }
+function silence() { clearTimeout(halt); for (let k = 0; k < N; k++) { quiet(k, ctx.currentTime); S.back[k] = null; } if (bus) for (const g of bus) { g.gain.cancelScheduledValues(ctx.currentTime); g.gain.setTargetAtTime(0, ctx.currentTime, 0.005); } for (const n of nodes) n.stop(ctx.currentTime + 0.03); nodes = []; for (const d of decks.values()) lift_off(d); gains = null; S.live = false; }
 function button() {
   const on = going || loading || (next && next.play), s = $("play").querySelector("rk-symbol"); s.setAttribute("name", on ? "stop" : "play"); s.setAttribute("label", on ? "stop" : "play"); $("play").disabled = loading;
   [...$("tracks").children].forEach((li, i) => li.firstChild.setAttribute("aria-pressed", i === (next ? next.n : song)));
@@ -187,14 +194,89 @@ function quiet(k, t) { if (!fx[k]) return; fx[k].g.gain.setTargetAtTime(0, t, 0.
 // what: 0 carry on, 1 to 4 repeat faster and faster, -1 backwards. It starts on the next eighth note, and the rest of the record runs on underneath.
 function move(i, what) {
   if (doing[i] === what) return; const was = doing[i]; doing[i] = what; const now = S.live ? Math.max(beatNow(), going ? placeAt(motor.t + motor.d) / SEC : 0) : S.beat, from = was > 0 && what > 0 && S.roll[i] ? S.roll[i].from : S.live ? Math.ceil(now * 3 + 0.05) / 3 : Math.floor(now * 3) / 3;
-  S.roll[i] = what > 0 ? { from, step: what - 1 } : null; S.back[i] = what < 0 ? from : null; if (!S.live) return;
+  const d = loop ? null : was > 0 && what > 0 && S.roll[i] ? S.roll[i].d : decks.get(pieceAt(from));
+  S.roll[i] = what > 0 ? { from, step: what - 1, d } : null; S.back[i] = what < 0 ? from : null; if (!S.live) return;
   if (!what) { quiet(i, ctx.currentTime); bus[i].gain.cancelScheduledValues(ctx.currentTime); bus[i].gain.setTargetAtTime(1, ctx.currentTime, 0.004); return; }
-  if (!going) return;
+  if (!going || (!loop && !(d && d.set))) return;
   const st = clamp(Math.round(S.pos[i]) + 2, 0, 4), beat = Math.ceil(now * 6 + 0.1) / 6, t = Math.max(ctx.currentTime, timeOf(was > 0 ? beat : from)), g = ctx.createGain(), off = mod(from, LOOP) * SEC;
   quiet(i, t); g.connect(strip[i]); g.connect(throws[i]);
+  if (!loop) { const at = pull(i, st, d, from, what, t, g); bus[i].gain.cancelScheduledValues(ctx.currentTime); bus[i].gain.setTargetAtTime(0, at, 0.003); return; }
   const ns = [[bufs[i][st], 1], ...(bufs[i][5] ? [[bufs[i][5], weight(st - 2)]] : [])].map(([b, v]) => { const n = ctx.createBufferSource(), l = ctx.createGain(); l.gain.value = v; n.loop = true; n.connect(l).connect(g); if (what > 0) { n.buffer = b; const o = Math.min(off, whole() - ROLL[what - 1] * SEC); n.loopStart = o; n.loopEnd = o + ROLL[what - 1] * SEC; n.start(t, o); } else { n.buffer = reversed(b); n.start(t, mod(whole() - off, whole())); } return n; });
   bus[i].gain.cancelScheduledValues(ctx.currentTime); bus[i].gain.setTargetAtTime(0, t, 0.003); fx[i] = { ns, g };
 }
+
+// ---------- whole songs. Each part and style is cut into pieces of 32 beats (song.py). The piece that is playing and the next one are unpacked, all styles of
+// them, and they are joined over a few milliseconds of the sound they share. ----------
+let listed = ""; const CUT = 32, PRE = 0.1, JOIN = 0.008, decks = new Map(), raws = new Map(), WHOLE = [];
+const pieceAt = (beat) => clamp(Math.floor(beat / CUT + 1e-6), 0, Math.ceil(LOOP / CUT) - 1), unpacked = (c) => decks.has(c) && decks.get(c).set;
+async function songs() { try { const r = await fetch("songs.json", { cache: "no-store" }); const t = r.ok ? await r.text() : ""; if (t && t !== listed) { listed = t; FULL = JSON.parse(t); decks.clear(); raws.clear(); WHOLE.length = 0; if (loop && !bufs && !S.live) loop = false; measure(); } } catch (e) { console.error(e); } }
+// How long what is playing is, and its drawings and hits.
+function measure() {
+  LOOP = loop ? 64 : FULL.beats[song]; EIGHTHS = LOOP * 3; $("where").hidden = loop; $("where").max = LOOP; line(true); if (loop) return; const n = song;
+  WHOLE[n] = WHOLE[n] || (async () => {
+    const got = await Promise.all(PARTS.map((p) => Promise.all(STYLES.map(async (s) => { const q = FULL.slots[`${n + 1}/${p.name}/${s.name}`], r = await fetch(`${q.url}song.json?v=${q.v}`); if (!r.ok) throw new Error(q.url); return (await r.json()).cells; }))));
+    WHOLE[n].cells = Object.fromEntries(PARTS.map((p, i) => [p.name, got[i].map(long)])); WHOLE[n].hits = got.map((g) => g[ORIGINAL].map((c, k) => [(k + c[0] / 100) / 3, c[1] / 100, c[5]]).filter((h) => h[2] >= 36 && h[1] >= 0.12)); if (n === song && !loop) hits();
+  })().catch((e) => { console.error(e); WHOLE[n] = null; });
+  if (WHOLE[n] && WHOLE[n].hits) hits(); else for (const p of PARTS) p.all = [];
+}
+function hits() { PARTS.forEach((p, i) => { p.all = WHOLE[song].hits[i]; }); }
+const FLAT = Object.assign([{ k: 0, n: 0, at: 0, loud: 0, ring: 0, fine: 0, low: 0 }], { of: Array(5000).fill(0) });
+function drawn(part, st) { return loop ? SOUNDS[song][part][st] : (WHOLE[song] && WHOLE[song].cells && WHOLE[song].cells[part][st]) || FLAT; }
+function raw(n, c) {
+  const key = n + "/" + c; if (!raws.has(key)) { const got = ready.then(() => Promise.all(PARTS.map((p) => Promise.all([...STYLES.map((s) => [p.name, s.name]), ...(p.name === "drums" ? [["808", "original"]] : [])].map(async ([part, style]) => { const q = FULL.slots[`${n + 1}/${part}/${style}`]; if (!q.pieces[c]) return null; const u = `${q.url}${c}.m4a?v=${q.v}`, r = await fetch(u); if (!r.ok) throw new Error(u); return r.arrayBuffer(); }))))); raws.set(key, got); got.catch(() => { if (raws.get(key) === got) raws.delete(key); }); }
+  return raws.get(key);
+}
+let lead = 0;   // seconds the browser adds in front of every piece
+function unpack(c) {
+  if (decks.has(c)) return decks.get(c).got; const n = song, d = { c, set: null, nodes: null, t: 0 }; decks.set(c, d);
+  d.got = (async () => { lead = Math.max(0, await tick()) / ctx.sampleRate; const sets = await raw(n, c); d.set = await Promise.all(sets.map((set) => Promise.all(set.map((a) => a && ctx.decodeAudioData(a.slice(0)))))); if (decks.get(c) === d) lay(d); return d; })();
+  d.got.catch((e) => { console.error(e); setTimeout(() => { if (decks.get(c) === d) decks.delete(c); }, S.live ? 1000 : 0); }); return d.got;
+}
+// Puts a piece on the tape: from its first beat, or from where the song has got to if that is later.
+function lay(d) {
+  if (!S.live || loop || !d.set || d.nodes) return; const from = d.c * CUT * SEC, soon = Math.max(ctx.currentTime + 0.02, motor.t), join = d.c && placeAt(soon) < from - JOIN, t = join ? whenAt(from - JOIN) : soon; if (t === null || placeAt(t) >= Math.min(LOOP, (d.c + 1) * CUT) * SEC) return;
+  const p = placeAt(t), end = motor.t + motor.d; d.t = t; d.nodes = [];
+  d.set.forEach((set, k) => set.forEach((b, j) => { if (!b) return; const n = ctx.createBufferSource(), g = ctx.createGain(); n.buffer = b; g.gain.value = 0; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + JOIN); n.playbackRate.setValueAtTime(speedAt(t), t); if (end > t) n.playbackRate.linearRampToValueAtTime(motor.b, end); n.connect(g).connect(gains[k][j]); n.start(t, lead + PRE + p - from); d.nodes.push({ n, g }); }));
+  leave(d);
+}
+// It hands over to the next piece just before that one's first beat.
+function leave(d) { const last = d.c === Math.ceil(LOOP / CUT) - 1, t = last ? null : whenAt((d.c + 1) * CUT * SEC - JOIN); for (const { n, g } of d.nodes) { if (t !== null) { g.gain.setValueAtTime(1, Math.max(t, d.t + JOIN)); g.gain.linearRampToValueAtTime(0, Math.max(t, d.t + JOIN) + JOIN); } n.stop(t === null ? ctx.currentTime + 1e5 : Math.max(t, d.t + JOIN) + JOIN + 0.01); } }
+function lift_off(d) { if (d.nodes) for (const { n } of d.nodes) n.stop(ctx.currentTime + (d.t > ctx.currentTime ? 0 : 0.03)); d.nodes = null; }
+// The motor has changed speed: what is playing follows, and what was waiting for its time gets a new one.
+function again(d) {
+  if (!d.nodes) return lay(d); const now = ctx.currentTime; if (d.t > now) { lift_off(d); return lay(d); }
+  for (const { n, g } of d.nodes) { ramp(n, motor); if (now >= d.t + JOIN) { g.gain.cancelScheduledValues(now); } } leave(d);
+}
+// Keeps the next piece ready, lets go of the last one (after 8 beats, in case a part is turned backwards into it; never more than two are unpacked), and goes on to the next song at the end. Also runs when the page is not being drawn.
+function tend() {
+  if (!S.live || loop) return; const b = beatNow(), c = pieceAt(b), last = Math.ceil(LOOP / CUT) - 1; for (const [k, d] of decks) if (k > c + 1 || k < c - 1 || (k < c && b > c * CUT + 8)) { if (k > c) lift_off(d); decks.delete(k); }
+  for (const k of raws.keys()) { const [n, q] = k.split("/").map(Number); if (n === song ? q < c - 1 : !(next && next.n === n) && !(n === song + 1 && c === last)) raws.delete(k); }
+  for (const d of decks.values()) lay(d);
+  unpack(c).catch(() => {}); if (c < last && !decks.has(c - 1)) unpack(c + 1).catch(() => {});
+  if (b / CUT - c > 0.4) (c + 2 <= last ? raw(song, c + 2) : c === last && song + 1 < SONGS.length ? raw(song + 1, 0) : Promise.resolve()).catch(() => {});
+  if (going && b >= LOOP) { silence(); going = false; next = song + 1 < SONGS.length ? { n: song + 1, play: true } : { n: 0, play: false }; change(); }
+}
+setInterval(tend, 250);
+// Somewhere else in the song.
+function seek(beat) { const on = going || loading; if (S.live) silence(); going = false; S.beat = clamp(beat, 0, LOOP - 2); for (let i = 0; i < N; i++) move(i, 0); decks.forEach((d, c) => { if (Math.abs(c - pieceAt(S.beat)) > 1) decks.delete(c); }); line(true); if (on && !loading) start(); else button(); }
+let dragging = false; const clock = (s) => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0"); let shown = -1;
+function line(now) { const w = $("where"), b = dragging ? +w.value : S.beat, at = Math.round((b / LOOP) * 1000) / 10; if (at === shown && !now) return; shown = at; if (!dragging) { w.value = b; } w.style.setProperty("--at", at + "%"); w.setAttribute("aria-valuetext", clock(b * SEC) + " of " + clock(LOOP * SEC)); }
+$("where").addEventListener("input", () => { dragging = true; line(true); }); $("where").addEventListener("change", () => { const b = +$("where").value; dragging = false; seek(b); });
+// While versions are being chosen it goes round one passage.
+function looping(v) { if ((next && next.to !== undefined ? next.to : loop) === v || !FULL) return; next = { n: song, play: going || loading, ...next, to: v }; if (S.live) stop(); else if (!loading) change(); }
+// A repeat or a backwards turn of part i, for a whole song. Backwards runs on into the pieces before.
+function pull(i, st, d, from, what, t, g) {
+  const f = (fx[i] = { ns: [], g }), voices = (set) => [[set[st], 1], ...(set[5] ? [[set[5], weight(st - 2)]] : [])].filter(([b, v]) => b && v > 0), off = (c) => lead + PRE + (from - c * CUT) * SEC;
+  const play = (b, v, t, at) => { const n = ctx.createBufferSource(), l = ctx.createGain(); n.buffer = b; l.gain.value = 0; l.gain.setValueAtTime(0, t); l.gain.linearRampToValueAtTime(v, t + 0.003); n.connect(l).connect(g); f.ns.push(n); return [n, l, at]; };
+  if (what > 0) { for (const [b, v] of voices(d.set[i])) { const [n] = play(b, v, t), o = off(d.c); n.loop = true; n.loopStart = o; n.loopEnd = o + ROLL[what - 1] * SEC; n.start(t, o); } return t; }
+  const turnBack = (set, c, t, first) => { const long = (first ? from - c * CUT : CUT) * SEC, end = t + long, late = Math.max(0, ctx.currentTime + (first ? 0.05 : 0.02) - t); if (late > long) return end; for (const [b, v] of voices(set)) { const r = turnedPart(b, lead + PRE - 0.03, long + 0.03), [n, l] = play(r, v, t + late); n.start(t + late, late); l.gain.setValueAtTime(v, Math.max(t + 0.003, end)); l.gain.linearRampToValueAtTime(0, Math.max(t + 0.003, end) + 0.003); n.stop(end + 0.02); } return end; };
+  const begin = Math.max(t, ctx.currentTime + 0.05), first = turnBack(d.set[i], d.c, t, true);
+  (async () => { let c = d.c, end = first; const n = song; while (c-- > 0) { const set = unpacked(c) ? decks.get(c).set[i] : await raw(n, c).then((sets) => Promise.all(sets[i].map((a, j) => (a && (j === st || j === 5) ? ctx.decodeAudioData(a.slice(0)) : null)))); if (fx[i] !== f) return; end = turnBack(set, c, end, false); await new Promise((r) => setTimeout(r, Math.max(0, end - ctx.currentTime - 5) * 1000)); if (fx[i] !== f) return; } })().catch((e) => console.error(e)); return begin;
+}
+// sec seconds of a piece from at, back to front. Turning takes a phone a moment, so only what is needed is turned, and it starts a little later if it has to.
+function turnedPart(b, at, sec) { const o = Math.max(0, Math.round(at * b.sampleRate)), m = Math.min(b.length - o, Math.round(sec * b.sampleRate)), r = ctx.createBuffer(b.numberOfChannels, m, b.sampleRate); for (let c = 0; c < b.numberOfChannels; c++) r.copyToChannel(b.getChannelData(c).slice(o, o + m).reverse(), c); return r; }
+// How loud each style of each part is. Straight away when it starts, since a page that is not being drawn never gets to the frame.
+function balance(now) { if (gains) gains.forEach((set, k) => { const [a, b, f] = between(S.pos[k]); set.forEach((g, j) => { const v = j === a ? Math.cos((f * Math.PI) / 2) : j === b ? Math.sin((f * Math.PI) / 2) : j === 5 ? weight(S.pos[k]) : 0; now ? g.gain.setValueAtTime(v, ctx.currentTime) : g.gain.setTargetAtTime(v, ctx.currentTime, 0.02); }); }); }
 
 // ---------- every frame ----------
 let last = performance.now();
@@ -209,7 +291,7 @@ function frame(t) {
     S.hit[i] *= Math.exp(-dt * 9);
     if (S.live) { const r = S.roll[i]; if (r) { if (Math.floor((S.beat - r.from) / ROLL[r.step]) !== Math.floor((was - r.from) / ROLL[r.step])) S.hit[i] = 0.9; } else for (const h of p.all) { const at = h[0] + Math.floor(was / LOOP) * LOOP; if ((at > was && at <= S.beat) || (at + LOOP > was && at + LOOP <= S.beat)) S.hit[i] = Math.max(S.hit[i], h[1]); } }
   });
-  if (gains) gains.forEach((set, k) => { const [a, b, f] = between(S.pos[k]); set.forEach((g, j) => g.gain.setTargetAtTime((j === a ? Math.cos((f * Math.PI) / 2) : j === b ? Math.sin((f * Math.PI) / 2) : j === 5 ? weight(S.pos[k]) : 0), ctx.currentTime, 0.02)); });
+  balance(); if (!loop) line();
   paint($("bill"), drawBill, S); paint($("band"), drawStrings, S); place(); Admin.watch(); requestAnimationFrame(frame);
 }
 dress(); listen(); button(); requestAnimationFrame(frame);

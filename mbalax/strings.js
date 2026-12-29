@@ -3,7 +3,7 @@
 // All three parts show the same stretch of the record at the same length, counted in 6/8: a long tick starts a bar, a short one its second half.
 //   hands     soft round swings, a thick line        band       sawteeth that lean     original   amen's own zigzag
 //   minimal   fine even waves, played by two strings a hair apart     orchestra   long bowed swells that come in gently
-const EIGHTHS = 192, BAR = 6;   // eighth notes in the 64 beats, and in a bar
+let EIGHTHS = 192; const BAR = 6;   // eighth notes in what is playing (record.js sets it: 64 beats, or a whole song), and in a bar
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 // An eighth with no attack of its own is the tail of the sound before it, so they are drawn as one long sound.
 const long = (cells) => {
@@ -23,12 +23,12 @@ function sway(s, kind, st, u, w) {
 }
 // One string: points [x, y, thickness]. first: the eighth it starts on, count: how many it holds.
 function trace(part, st, S, i, first, count, W, reach, heard, off) {
-  const all = SOUNDS[song][part][st], out = [], cw = W / count, r = S.roll[i], on = S.live && r && S.beat >= r.from, len = on ? ROLL[r.step] * 3 : 0, from = on ? r.from * 3 : 0, step = W < 420 ? 0.8 : 1.1;
+  const all = drawn(part, st), out = [], cw = W / count, r = S.roll[i], on = S.live && r && S.beat >= r.from, len = on ? ROLL[r.step] * 3 : 0, from = on ? r.from * 3 : 0, step = W < 420 ? 0.8 : 1.1;
   const base = 0.72, back = doing[i] < 0;
   for (let x = 0; x <= W; x += step) {
     const t = first + x / cw, look = on ? from + mod(t - from, len) : t, k = mod(Math.floor(look + 0.12), EIGHTHS), s = all[all.of[k]], lead = mod(look - s.k + 1, EIGHTHS) - 1, next = all[(all.of[k] + 1) % all.length], end = s.n + (next.at < 0 ? next.at : 0), u0 = (lead - s.at) / (end - s.at);
     let y = 0, w = 0;
-    if (u0 >= 0 && u0 < 1) {
+    if (u0 >= 0 && u0 < 1 && (loop || s.loud > 0.015)) {
       const kind = kindOf(s, part), u = back ? 1 - u0 : u0, d = KIND[kind], since = S.live ? (back ? mod(s.k + end - heard, EIGHTHS) : mod(heard - (on ? from + Math.floor((heard - from) / len) * len : s.k + s.at), EIGHTHS)) * EIGHTH : 9;
       const e = since < d.life ? s.loud * (1 - since / d.life) ** 1.5 : 0, high = base + (1.12 - base) * e + (still.matches ? 0 : 0.12 * e * Math.cos(since * d.shake)), taper = on ? (1 - mod(t - from, len) / len) ** 0.35 : 1, [a, b] = sway(s, kind, st, Math.min(0.9999, u), cw * (end - s.at));
       const loud = 0.1 + 0.9 * Math.sqrt(s.loud); y = a * loud * high * taper; w = b * loud * (0.75 + 0.5 * e) * taper;
@@ -43,7 +43,7 @@ function ink(g, points, colour, thin = 1.8, scale = 1) {
   points.forEach(([x, y, w], i) => { if (k(w) !== at) { if (i) { g.lineTo(x, y); g.stroke(); } at = k(w); g.lineWidth = at; g.beginPath(); g.moveTo(x, y); } else g.lineTo(x, y); }); g.stroke();
 }
 // Where the part is being heard, in beats. A repeat goes round, and backwards runs away from where the record is.
-function heardAt(S, i) { const r = S.roll[i], b = S.back[i]; if (doing[i] < 0 && b !== null && S.beat >= b) return 2 * b - S.beat; if (r && S.beat >= r.from) return r.from + mod(S.beat - r.from, ROLL[r.step]); return S.beat; }
+function heardAt(S, i) { const r = S.roll[i], b = S.back[i]; if (doing[i] < 0 && b !== null && S.beat >= b) return loop ? 2 * b - S.beat : Math.max(0, 2 * b - S.beat); if (r && S.beat >= r.from) return r.from + mod(S.beat - r.from, ROLL[r.step]); return S.beat; }
 const small = matchMedia("(max-width: 760px), (max-height: 500px)"), column = () => (small.matches ? 100 : 76);   // room on the right for solo and mute, which stand side by side on a phone (record.css)
 function drawStrings(g, W, H, S) {
   const phone = W < 520 || H < 420, pad = phone ? 12 : 20, wide = W - pad - column(); let top = 0;
