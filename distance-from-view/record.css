@@ -1,8 +1,11 @@
 /* The wall fills the window. The road in front of it holds the title, the songs, the styles and the controls. */
 :root { --road: #4b4f54; --chalk: #eeece3; --black: #111318; --bare: #191a1d; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } button, label { touch-action: manipulation; }
+html.rk, html.rk body { background: var(--road); }   /* seen behind the phone's keyboard */
 html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
-main { position: fixed; inset: 0; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); background: var(--road) url(art/road.webp) 0 0 / 384px; color: var(--chalk); user-select: none; -webkit-user-select: none; }
-#wall { grid-area: 1 / 1; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; } #wall:active { cursor: grabbing; }
+main { position: fixed; inset: 0; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); background: var(--road) url(art/road.webp) 0 0 / 384px; color: var(--chalk); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#view { grid-area: 1 / 1; position: relative; min-width: 0; min-height: 0; overflow: hidden; }   /* the wall's own box: straight in the grid, Safari makes a canvas as tall as the whole page, over the controls */
+#wall { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; } #wall:active { cursor: grabbing; }
 #strips { grid-area: 1 / 1; justify-self: end; position: relative; width: 76px; pointer-events: none; }
 #strips > div { position: absolute; inset-inline: 0; display: grid; grid-auto-rows: minmax(0, var(--rk-hit)); align-content: center; justify-items: center; gap: 2px; color: var(--ink, var(--chalk)); }
 #strips button { pointer-events: auto; width: 56px; border: 0; padding: 0; background: none; color: inherit; cursor: pointer; font: 600 0.8125rem/1 Archivo, Arial, sans-serif; }
@@ -34,4 +37,15 @@ main { position: fixed; inset: 0; display: grid; grid-template: minmax(0, 1fr) a
   #tracks { justify-content: space-between; gap: var(--rk-space-2); } #tracks button { font-size: min(1rem, 4.2vw); }
   #styles { grid-template-columns: repeat(5, minmax(0, 1fr)); } #styles button { font-size: 0.75rem; } #styles canvas { aspect-ratio: 1.8; }
   #hands { gap: var(--rk-space-1) var(--rk-space-3); } #snap { gap: var(--rk-space-2); font-size: 0.875rem; } #play { width: 60px; min-width: 60px; height: 60px; background-size: 67px; } #say { font-size: 0.875rem; }
+}
+@media (max-width: 760px) and (max-height: 640px) {   /* a small phone: the styles by name only, so the wall keeps its height */
+  #foot { gap: 0; padding-bottom: var(--rk-space-2); } #styles canvas { display: none; } #styles button { min-height: 40px; } #sign { height: 1.5rem; } #play { width: 52px; min-width: 52px; height: 52px; background-size: 58px; } #say { font-size: 0.8125rem; line-height: 1.3; min-height: 2.6em; }
+}
+@media (max-height: 500px) and (min-width: 561px) {   /* a phone on its side: the wall on the left, everything else on the right */
+  main { grid-template: minmax(0, 1fr) / minmax(0, 1fr) 19rem; }
+  #foot { grid-area: 1 / 2; grid-template-columns: minmax(0, 1fr); gap: var(--rk-space-1); align-content: center; padding: var(--rk-space-1) var(--rk-space-3); overflow-y: auto; }
+  #who { justify-content: space-between; gap: var(--rk-space-3); } #sign { height: 1.5rem; } #who rk-name { width: 5rem; }
+  #tracks { justify-content: space-between; gap: var(--rk-space-2); } #tracks button { font-size: 0.875rem; min-height: 40px; }
+  #styles { grid-template-columns: repeat(5, minmax(0, 1fr)); } #styles canvas { aspect-ratio: 2; } #styles button { font-size: 0.6875rem; }
+  #hands { gap: 0 var(--rk-space-3); } #play { width: 52px; min-width: 52px; height: 52px; background-size: 58px; } #snap { gap: var(--rk-space-2); font-size: 0.875rem; } #say { display: none; }
 }

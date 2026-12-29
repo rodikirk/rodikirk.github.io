@@ -19,7 +19,11 @@ const rough = (x, seed) => { const i = Math.floor(x), f = smooth(x - i); return 
 const still = matchMedia("(prefers-reduced-motion: reduce)"), COLUMN = 76;   // COLUMN: room on the right for solo, mute and spring
 
 // Where everything is, in the cover's own proportions: the wall is 790 high there and the path and kerb 144.
-function plan(W, H) { const wall = H * 0.775, base = H - (wall * 144) / 790, top = base - wall; return { W, H, top, base, wall, row: wall / N }; }
+// slim: while versions are being chosen each row also carries its controls (hold: their height), so where there is little height the wall takes nearly all of it.
+function plan(W, H, slim) {
+  const tight = slim && H < 560, wall = H * (tight ? 0.9 : 0.775), base = tight ? H * 0.95 : H - (wall * 144) / 790, top = base - wall, row = wall / N;
+  return { W, H, top, base, wall, row, hold: Math.max(row * 0.65, Math.min(80, row * 0.8)) };
+}
 
 // ---------- marks: everything drawn by hand, as lines ----------
 const line = (g, pts) => { g.beginPath(); pts.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); };
@@ -72,7 +76,7 @@ function marks(g, P, S) {
   const slim = S.compact, pad = clamp(W * 0.032, 12, 46), wide = W - pad * 2 - (slim ? 0 : COLUMN - 10); S.x0 = pad; S.w = wide; const k = P.wall / 790, him = (a, b) => [W / 2 + (a - 1230) * k - 5, W / 2 + (b - 1230) * k + 5], way = slim ? [null, null, null] : [null, him(1196, 1254), him(1138, 1312)];
   PARTS.forEach((_, i) => {
     const top = P.top + i * P.row, [a, b, f] = between(S.pos[i]), st = f < 0.5 ? a : b, turn = f < 0.5 ? clamp(1 - f * 2.4, 0, 1) : clamp((f - 0.5) * 2.4, 0, 1); g.globalAlpha = S.heard[i] ? 1 : 0.42;
-    word(g, called(i, st), pad, top + P.row * (slim ? 0.07 : i ? 0.07 : 0.13), wide, P.row * (slim ? 0.24 : 0.5), st, S, i, turn, way[i]);
+    word(g, called(i, st), pad, top + (slim ? (P.row - P.hold) * 0.2 : P.row * (i ? 0.07 : 0.13)), wide, slim ? (P.row - P.hold) * 0.69 : P.row * 0.5, st, S, i, turn, way[i]);
     if (!slim) { const y = top + P.row * (i === 2 ? 0.755 : 0.79); sound(g, S, i, pad, y, wide, P.row * 0.145, st); if (S.back[i] !== null && S.live) { const x = pad + (mod(2 * S.back[i] - S.t, S.long) / S.long) * wide; g.strokeStyle = CHALK; g.lineWidth = 2; g.beginPath(); g.arc(x, y, P.row * 0.13, 0.3, 6.4); g.stroke(); } }
   });
 }
@@ -111,7 +115,7 @@ const Wall = (() => {
   }
   // One view of the wall, W by H, in the bottom left of the canvas.
   function draw(W, H, d, S) {
-    const P = plan(W, H), w = Math.round(W * d), h = Math.round(H * d), k = (P.wall * d) / 790; if (sheet.width !== w || sheet.height !== h) { sheet.width = w; sheet.height = h; pen = sheet.getContext("2d"); } pen.setTransform(d, 0, 0, d, 0, 0); marks(pen, P, S);
+    const P = plan(W, H, S.compact), w = Math.round(W * d), h = Math.round(H * d), k = (P.wall * d) / 790; if (sheet.width !== w || sheet.height !== h) { sheet.width = w; sheet.height = h; pen = sheet.getContext("2d"); } pen.setTransform(d, 0, 0, d, 0, 0); marks(pen, P, S);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sheet); gl.viewport(0, 0, w, h); const mean = S.pos.reduce((a, v) => a + v, 0) / N, ink = (set, i) => { const [a, b, f] = between(S.pos[i]); return set[f < 0.5 ? a : b]; }; gl.uniform2f(at.size, w, h); gl.uniform3f(at.at, P.top * d, P.base * d, k); gl.uniform1f(at.dpr, d);
     gl.uniform3fv(at.cov, S.pos.map(cover)); gl.uniform3fv(at.hit, S.live ? S.hit : [0, 0, 0]); for (let i = 0; i < N; i++) { gl.uniform3fv(at["wall" + i], ink(ONWALL, i)); gl.uniform3fv(at["dark" + i], ink(ONDARK, i)); }
     const x = mix(1223, ((S.x0 + (S.t / S.long) * S.w - W / 2) * d) / k + 1230, S.away), slim = S.compact; gl.uniform3f(at.spot, x, slim ? 47 : mix(383, 395, S.away), slim ? 0.28 : 1); const t = still.matches ? 0 : S.now; gl.uniform4f(at.mood, smooth(clamp((mean - 0.2) / 1.8, 0, 1)), t * 1.6, slim ? 0 : 1, still.matches ? 0 : hash(Math.floor(t * 12)));

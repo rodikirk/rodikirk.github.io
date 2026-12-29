@@ -20,13 +20,14 @@ const Admin = (() => {
     return data.takes.filter((t) => t.song === +n && t.part === p && t.style === style && t.ready && t.mark !== "no");
   }
   const chosenIn = (slot) => data.chosen[slot];
+  const stamp = (id) => (data.takes.find((t) => t.id === id) || {}).v || 0;   // when its sound last changed
   const kept = new Map(); async function bring(slot, id) {
     if (!kept.has(id)) { const r = await fetch(`${at}take/${id}.json`); if (!r.ok) throw new Error(id); kept.set(id, await r.json()); }
-    put(slot, { id, url: `${at}take/${id}.flac`, ...kept.get(id) });
+    put(slot, { id, url: `${at}take/${id}.flac?v=${stamp(id)}`, ...kept.get(id) });
   }
   async function step(i, by) {
     const slot = slotOf(i), V = versions(slot); if (loading || V.length < 2) return; const k = Math.max(0, V.findIndex((t) => t.id === chosenIn(slot))), to = V[mod(k + by, V.length)]; await use(i, slot, to.id);
-    const then = V[mod(k + by * 2, V.length)]; if (S.live) fetch(`${at}take/${then.id}.flac`).catch(() => {});       // the one after, so the next tap is quick
+    const then = V[mod(k + by * 2, V.length)]; if (S.live) fetch(`${at}take/${then.id}.flac?v=${then.v}`).catch(() => {});       // the one after, so the next tap is quick
   }
   async function use(i, slot, id) {
     data.chosen[slot] = id; told = ""; busy[i]++; draw(); const saved = ask({ what: "use", slot, id });

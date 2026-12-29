@@ -18,7 +18,11 @@
 #words textarea { font: 400 1rem/1.4 Archivo, Arial, sans-serif; color: inherit; background: none; border: 2px solid currentColor; border-radius: var(--rk-radius); padding: var(--rk-space-3); } #words form .tick { display: flex; align-items: center; min-height: var(--rk-hit); } .tick input { width: 1.5rem; height: 1.5rem; accent-color: var(--chalk); } #words .rk-go { justify-self: start; }
 @media (max-width: 760px) {
   .which b { font-size: 0.9375rem; } #words .rk-go { padding: 0 var(--rk-space-3); font-size: 0.875rem; } .choosing #who { display: none; } #desk { gap: var(--rk-space-2) var(--rk-space-3); }
-  .choosing #strips .step, .choosing #strips .keys button { min-height: 40px; }
+  .choosing #strips .step { min-height: 40px; } .choosing #strips .keys button { min-height: 38px; }
   .choosing #strips > div { grid-template-columns: 52px minmax(0, 1fr) 52px; }
   .reading main { grid-template: minmax(0, 1.2fr) minmax(0, 1fr) / minmax(0, 1fr); } .reading #foot { display: none; } #words { grid-area: 2 / 1; border-left: 0; border-top: 2px solid var(--chalk); padding: var(--rk-space-4); }
+}
+@media (max-height: 500px) and (min-width: 561px) {
+  .which b { font-size: 0.9375rem; } .choosing #who { display: none; } #desk { gap: 0 var(--rk-space-3); } .choosing #strips .step, .choosing #strips .keys button { min-height: 38px; } .choosing #desk .rk-go { padding: 0 var(--rk-space-3); font-size: 0.8125rem; }
+  .reading main { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); } .reading #foot { display: none; } #words { grid-area: 1 / 2; border-top: 0; border-left: 2px solid var(--chalk); padding: var(--rk-space-3) var(--rk-space-4); }
 }
