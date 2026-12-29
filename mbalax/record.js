@@ -80,7 +80,7 @@ for (const c of [$("bill"), $("band")]) {
   c.addEventListener("pointerdown", (e) => {
     const r = c.getBoundingClientRect(), y = e.clientY - r.top; let s = 0; const i = Math.max(0, rows(r.height, S).findIndex((h) => (s += h) > y));
     if (e.button || [...grabs.values()].some((g) => g.i === i)) return; try { c.setPointerCapture(e.pointerId); } catch (x) {}
-    S.grab[i] = c.id === "band" ? clamp((e.clientX - r.left) / (r.width - COLUMN), 0.04, 0.96) : 0.5; grabs.set(e.pointerId, { i, x: e.clientX, y: e.clientY, dx: 0, dy: 0, pos: S.pos[i], unit: Math.min(110, r.width / 6), axis: "" });
+    S.grab[i] = c.id === "band" ? clamp((e.clientX - r.left) / (r.width - column()), 0.04, 0.96) : 0.5; grabs.set(e.pointerId, { i, x: e.clientX, y: e.clientY, dx: 0, dy: 0, pos: S.pos[i], unit: Math.min(110, r.width / 6), axis: "" });
   });
   c.addEventListener("pointermove", (e) => {
     const g = grabs.get(e.pointerId); if (!g) return; g.dx = e.clientX - g.x; g.dy = e.clientY - g.y;

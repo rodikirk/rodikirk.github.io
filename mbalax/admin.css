@@ -22,5 +22,5 @@
   .which b { font-size: 0.9375rem; } .which span { font-size: 0.78rem; letter-spacing: -0.01em; } #strips .step { min-height: 44px; width: 44px; } .choosing #strips > div { grid-template-columns: 44px minmax(0, 1fr) 44px; } #words .rk-go { padding: 0 var(--rk-space-3); font-size: 0.875rem; }
   .choosing main { grid-template-rows: minmax(0, 1fr) 288px auto; } .choosing #who { display: none; } #desk { gap: var(--rk-space-2) var(--rk-space-3); }
   .choosing #hands { grid-template-columns: auto auto 1fr; } #words, #arrivals { border-right: 0; border-top: 2px solid var(--t); padding: var(--rk-space-4); }
-  .reading main { grid-template-rows: 288px minmax(0, 1fr); } .reading #bill, .reading #foot { display: none; } .reading #band, .reading #strips { grid-area: 1 / 1; } .reading #words, #arrivals { grid-area: 2 / 1; }
+  .reading main { grid-template-rows: 288px minmax(0, 1fr); } .reading #bill-place, .reading #foot { display: none; } .reading #band-place, .reading #strips { grid-area: 1 / 1; } .reading #words, #arrivals { grid-area: 2 / 1; }
 }

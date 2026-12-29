@@ -44,9 +44,9 @@ function ink(g, points, colour, thin = 1.8, scale = 1) {
 }
 // Where the part is being heard, in beats. A repeat goes round, and backwards runs away from where the record is.
 function heardAt(S, i) { const r = S.roll[i], b = S.back[i]; if (doing[i] < 0 && b !== null && S.beat >= b) return 2 * b - S.beat; if (r && S.beat >= r.from) return r.from + mod(S.beat - r.from, ROLL[r.step]); return S.beat; }
-const COLUMN = 76;   // room on the right for solo and mute
+const small = matchMedia("(max-width: 760px), (max-height: 500px)"), column = () => (small.matches ? 100 : 76);   // room on the right for solo and mute, which stand side by side on a phone (record.css)
 function drawStrings(g, W, H, S) {
-  const phone = W < 520 || H < 420, pad = phone ? 12 : 20, wide = W - pad - COLUMN; let top = 0;
+  const phone = W < 520 || H < 420, pad = phone ? 12 : 20, wide = W - pad - column(); let top = 0;
   rows(H, S).forEach((h, i) => {
     const p = PARTS[i], [a, b, f] = between(S.pos[i]), lines = h > 150 ? 2 : 1, per = 2 * BAR, page = per * lines, heard = heardAt(S, i) * 3, first = Math.floor(heard / page) * page, tall = h / lines, reach = tall * (phone ? 0.34 : 0.43), size = Math.min(1.25, tall / 90);
     const cut = W * (1 - f);   // the new style comes in from the right, as it does in the name
