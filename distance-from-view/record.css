@@ -1,7 +1,7 @@
 /* The wall fills the window. The road in front of it holds the title, the songs, the styles and the controls. */
-:root { --road: #4a4f54; --chalk: #eeece3; --black: #111318; --bare: #191a1d; }
+:root { --road: #4b4f54; --chalk: #eeece3; --black: #111318; --bare: #191a1d; }
 html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
-main { position: fixed; inset: 0; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); background: var(--road); color: var(--chalk); user-select: none; -webkit-user-select: none; }
+main { position: fixed; inset: 0; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); background: var(--road) url(art/road.webp) 0 0 / 384px; color: var(--chalk); user-select: none; -webkit-user-select: none; }
 #wall { grid-area: 1 / 1; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; } #wall:active { cursor: grabbing; }
 #strips { grid-area: 1 / 1; justify-self: end; position: relative; width: 76px; pointer-events: none; }
 #strips > div { position: absolute; inset-inline: 0; display: grid; grid-auto-rows: minmax(0, var(--rk-hit)); align-content: center; justify-items: center; gap: 2px; color: var(--ink, var(--chalk)); }
@@ -17,7 +17,7 @@ main { position: fixed; inset: 0; display: grid; grid-template: minmax(0, 1fr) a
 #styles button { min-width: 0; border: 0; border-bottom: 3px solid transparent; background: none; color: inherit; padding: 0 0 var(--rk-space-1); text-align: left; cursor: pointer; font: 600 0.8125rem/1.2 Archivo, Arial, sans-serif; font-stretch: 85%; white-space: nowrap; }
 #styles [aria-pressed=true] { border-color: currentColor; } #styles canvas { display: block; width: 100%; aspect-ratio: 1.5; margin-bottom: var(--rk-space-1); }
 #hands { min-width: 0; display: grid; grid-template-columns: auto auto 1fr; gap: var(--rk-space-2) var(--rk-space-4); align-items: center; }
-#play { min-width: 72px; min-height: 48px; background: var(--chalk); color: var(--black); border-color: var(--chalk); }
+#play { width: 68px; min-width: 68px; height: 68px; padding: 0; border: 0; border-radius: 50%; background: url(art/disc.webp) 50% calc(50% + 3px) / 78px; color: var(--black); }
 #snap { display: inline-flex; white-space: nowrap; align-items: center; gap: var(--rk-space-3); min-height: var(--rk-hit); cursor: pointer; font: 600 0.9375rem Archivo, Arial, sans-serif; }
 #snap input, #desk input, #words .rk-slide { --rk-ink: var(--chalk); --rk-ground: var(--road); --rk-spot: var(--chalk); --rk-line: var(--chalk); --rk-dim: var(--chalk); }
 #say { grid-column: 1 / -1; margin: 0; font: 400 0.9375rem/1.4 Archivo, Arial, sans-serif; min-height: 2.8em; }
@@ -33,5 +33,5 @@ main { position: fixed; inset: 0; display: grid; grid-template: minmax(0, 1fr) a
   #who { justify-content: space-between; } #sign { height: 1.75rem; } #who rk-name { width: 6rem; }
   #tracks { justify-content: space-between; gap: var(--rk-space-2); } #tracks button { font-size: min(1rem, 4.2vw); }
   #styles { grid-template-columns: repeat(5, minmax(0, 1fr)); } #styles button { font-size: 0.75rem; } #styles canvas { aspect-ratio: 1.8; }
-  #hands { gap: var(--rk-space-1) var(--rk-space-3); } #snap { gap: var(--rk-space-2); font-size: 0.875rem; } #play { min-width: 60px; } #say { font-size: 0.875rem; }
+  #hands { gap: var(--rk-space-1) var(--rk-space-3); } #snap { gap: var(--rk-space-2); font-size: 0.875rem; } #play { width: 60px; min-width: 60px; height: 60px; background-size: 67px; } #say { font-size: 0.875rem; }
 }

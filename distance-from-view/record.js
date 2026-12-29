@@ -12,9 +12,8 @@ const WAVES = SONGS.map((s) => Object.fromEntries(PARTS.map((p) => [p.name, STYL
 
 // ---------- the page ----------
 let home = 2; const goal = all(0), pull = all(0), snap = document.querySelector("#snap input");
-function paint(c, state) { const d = Math.min(2, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight; if (!w || !h) return; const W = Math.round(w * d), H = Math.round(h * d); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } const g = c.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); drawWall(g, w, h, state, d); }
 STYLES.forEach((s, i) => { const b = document.createElement("button"); b.type = "button"; b.append(document.createElement("canvas"), s.name); b.onclick = () => { home = i; goal.fill(i - 2); pressed(); }; $("styles").append(b); });
-function dress() { [...$("styles").children].forEach((b, i) => paint(b.firstChild, rest(i))); sign($("sign"), "distance from view", C.chalk); pressed(); }
+function dress() { [...$("styles").children].forEach((b, i) => Wall.tile(b.firstChild, rest(i))); sign($("sign"), "distance from view", C.chalk); pressed(); }
 const pressed = () => [...$("styles").children].forEach((b, i) => b.setAttribute("aria-pressed", goal.every((v) => v === i - 2)));
 const HELP = "Pull a part sideways to change its style. Pull it up for spring reverb, or down to play it backwards.";
 $("say").textContent = HELP; addEventListener("resize", dress);
@@ -33,7 +32,7 @@ function listen() { strips.forEach((q, i) => { S.heard[i] = sounding(i); q.s.set
 // The buttons stand at the end of their part's row: dark on bare wall, pale where the paint has reached them.
 function place() {
   const P = plan($("wall").clientWidth, $("wall").clientHeight), slim = S.compact; strips.forEach((q, i) => {
-    const painted = slim || look(S.pos[i]).cover > 0.84, y = P.top + i * P.row + (slim ? P.row * 0.35 : 0), h = P.row * (slim ? 0.65 : 1), now = [y.toFixed(1), h.toFixed(1), painted].join(); if (now === q.was) return; q.was = now;
+    const painted = slim || cover(S.pos[i]) > 0.93, y = P.top + i * P.row + (slim ? P.row * 0.35 : 0), h = P.row * (slim ? 0.65 : 1), now = [y.toFixed(1), h.toFixed(1), painted].join(); if (now === q.was) return; q.was = now;
     q.d.style.cssText = `top:${y}px;height:${h}px;--ink:var(${painted ? "--chalk" : "--bare"});--back:var(${painted ? "--black" : "--chalk"})`;
   });
 }
@@ -167,6 +166,6 @@ function frame(t) {
     S.ring[i] = Math.max(S.ring[i] * Math.exp(-dt * 1.3), S.wet[i] * S.hit[i]); if (S.ring[i] < 0.004) S.ring[i] = 0;
   });
   if (gains) gains.forEach((set, k) => { const [a, b, f] = between(S.pos[k]); set.forEach((g, j) => g.gain.setTargetAtTime(j === a ? Math.cos((f * Math.PI) / 2) : j === b ? Math.sin((f * Math.PI) / 2) : 0, ctx.currentTime, 0.02)); });
-  paint($("wall"), S); place(); Admin.watch(); requestAnimationFrame(frame);
+  Wall.render(S); place(); Admin.watch(); requestAnimationFrame(frame);
 }
-dress(); listen(); button(); requestAnimationFrame(frame);
+listen(); button(); dress(); Wall.start($("wall")).then(() => { Wall.render(S); dress(); }).catch((e) => console.error(e)); requestAnimationFrame(frame);

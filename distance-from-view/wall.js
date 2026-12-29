@@ -1,125 +1,132 @@
-// The wall. One fixed, head-on view, as in the album's cover and videos: a painted block wall with a slate band, a black patch, one pale disc, a man with a tin of
-// paint, the pavement and the kerb. The three parts are three rows of it. Black paint covers more of a row the further its style is from folk, so the
-// original is close to the cover. What is written on the wall is dark on bare block and pale on black, whichever is behind it.
+// The wall, made of the album cover's own surfaces (art/, cut and carried on by art.py): the block wall, the black paint, the disc, the man, the path and the kerb.
+// It is one fixed, head-on view, as on the cover. The three parts are three rows of the wall. The further a row's style is from folk the more of it is painted, stroke by
+// stroke, and at "original" it is the cover. What is written on the wall is drawn first as plain lines (marks), and the shader then lets the wall take them:
+// chalk catches on the rough of the block, a brush drags its bristles, and a nail goes through the black to the wall underneath.
 //   S.pos[i]   where part i stands: -2 folk, -1 psychedelic, 0 original, 1 rock, 2 metal, and anywhere between
 //   S.wet[i]   how much of it goes into the spring, 0 to 1    S.ring[i]  how much is still ringing    S.hit[i]  how loud it is now    S.t  seconds into the loop
-const C = { block: "#cfccbf", mortar: "#aeab9f", slate: "#8790a3", cream: "#c4c1b2", paint: "#111318", chalk: "#eeece3", disc: "#aebdd6", sky: "#8fb5e8", storm: "#4a4f5b", path: "#85878a", kerb: "#26282b", road: "#4a4f54", flag: "#e2482f", blue: "#24398f" };
+const C = { chalk: "#d6d4cb" };
 const STYLES = [{ name: "folk" }, { name: "psychedelic" }, { name: "original" }, { name: "rock" }, { name: "metal" }];
-//                       folk  psy   orig  rock  metal
-const LOOK = { cover: [0.0, 0.46, 0.9, 1.0, 1.0], thick: [1.0, 0.85, 0.9, 4.2, 1.5], jag: [0, 0, 0, 0, 1], wave: [0, 1, 0, 0, 0], echo: [0, 1, 0, 0, 0], soot: [0, 0, 0, 0.12, 1], dense: [0.55, 0.8, 1, 0.62, 2], loose: [1, 1, 0, 0, 0] };
-const ONDARK = ["#eeece3", "#a9c6f2", "#eeece3", "#f0563c", "#ffffff"], ONWALL = ["#191a1d", "#24398f", "#191a1d", "#a32414", "#191a1d"];
+const COVER = [0, 0.52, 1, 1, 1], CHALK = "#ff0000", BRUSH = "#00ff00", NAIL = "#0000ff";   // COVER: how much of a row is painted black. The three colours are the shader's three kinds of mark
+// what a line is drawn in, by style: on the bare wall, and on the black
+const ONWALL = [[0.055, 0.057, 0.068], [0.13, 0.2, 0.42], [0.055, 0.057, 0.068], [0.55, 0.1, 0.075], [0.1, 0.1, 0.11]], ONDARK = [[0.78, 0.78, 0.74], [0.56, 0.68, 0.88], [0.8, 0.8, 0.76], [0.66, 0.13, 0.09], [0.86, 0.87, 0.85]];
 const PARTS = ["top", "bass", "drums"].map((name) => ({ name })), N = PARTS.length;
 const NAMES = { top: ["top", "guitars", "flute", "strings"], bass: ["bass", "bass", "sitar", "moog"], drums: ["drums", "drums", "drums", "drums"] };   // what the original of each part is called, song by song (from 1)
 const hash = (a, b = 0, c = 0) => { const v = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return v - Math.floor(v); };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, f) => a + (b - a) * f, mod = (n, m) => ((n % m) + m) % m, smooth = (f) => f * f * (3 - 2 * f);
 const between = (pos) => { const v = clamp(pos + 2, 0, 4), a = Math.min(3, Math.floor(v)); return [a, a + 1, v - a]; };
-const look = (pos) => { const [a, b, f] = between(pos); return Object.fromEntries(Object.entries(LOOK).map(([k, v]) => [k, mix(v[a], v[b], smooth(f))])); };
-const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), blend = (a, b, f) => { const [p, q] = [rgb(a), rgb(b)]; return `rgb(${p.map((v, i) => Math.round(mix(v, q[i], f)))})`; }, shade = (set, pos) => { const [a, b, f] = between(pos); return blend(set[a], set[b], f); };
+const cover = (pos) => { const [a, b, f] = between(pos); return mix(COVER[a], COVER[b], f); };
 const rough = (x, seed) => { const i = Math.floor(x), f = smooth(x - i); return mix(hash(i, seed), hash(i + 1, seed), f); };   // slow noise, 0 to 1
 const still = matchMedia("(prefers-reduced-motion: reduce)"), COLUMN = 76;   // COLUMN: room on the right for solo, mute and spring
 
-// Where everything is. A row is a third of the wall.
-function plan(W, H) { const tile = H < 130, sky = tile ? H * 0.1 : Math.max(16, H * 0.075), path = tile ? H * 0.1 : Math.max(26, H * 0.085), top = sky, base = H - path; return { W, H, sky, top, base, wall: base - top, row: (base - top) / N, kerb: tile ? H * 0.03 : Math.max(6, H * 0.016) }; }
-const canvas = (w, h) => Object.assign(document.createElement("canvas"), { width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) });
-// Holes for chalk and for dry paint: where they are, the wall shows through.
-let grain = null;
-function holes() { if (grain) return grain; const n = 220; grain = canvas(n, n); const g = grain.getContext("2d"), d = g.createImageData(n, n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = hash(x, y, 3) * 0.72 + rough(x / 5, Math.floor(y / 3)) * 0.4; d.data[(y * n + x) * 4 + 3] = v > 0.86 ? 200 : v > 0.7 ? 80 : 0; } g.putImageData(d, 0, 0); return grain; }
+// Where everything is, in the cover's own proportions: the wall is 790 high there and the path and kerb 144.
+function plan(W, H) { const wall = H * 0.775, base = H - (wall * 144) / 790, top = base - wall; return { W, H, top, base, wall, row: wall / N }; }
 
-// The bare wall, drawn once for each size.
-const walls = new Map();
-function bare(W, H, d) {
-  const key = [W, H, d].join(); if (walls.has(key)) return walls.get(key); if (walls.size > 8) walls.clear();
-  const c = canvas(W * d, H * d), g = c.getContext("2d"), P = plan(W, H); g.scale(d, d);
-  const bh = P.wall / 15, bw = bh * 2.15; g.fillStyle = C.mortar; g.fillRect(0, P.top, W, P.wall);
-  for (let r = 0; r < 15; r++) { const y = P.top + r * bh, band = r >= 5 && r < 10; for (let x = -((r % 2) * bw) / 2, k = 0; x < W; x += bw, k++) { g.fillStyle = blend(band ? C.slate : r < 5 ? C.block : C.cream, hash(r, k) > 0.5 ? "#ffffff" : "#77766f", hash(r, k, 9) * 0.09); g.fillRect(x + 0.6, y + 0.6, bw - 1.2, bh - 1.2); } }
-  g.fillStyle = "rgba(60,58,50,.35)"; g.fillRect(0, P.top, W, Math.max(1.5, H * 0.004));                                    // the coping's shadow
-  g.fillStyle = C.path; g.fillRect(0, P.base, W, H - P.base); g.fillStyle = "rgba(20,20,22,.35)"; g.fillRect(0, P.base, W, 2);
-  for (let i = 0; i < W / 3; i++) { g.fillStyle = hash(i, 4) > 0.5 ? "rgba(255,255,255,.12)" : "rgba(0,0,0,.14)"; g.fillRect(hash(i) * W, P.base + 2 + hash(i, 2) * (H - P.base - 2), 1.4, 1.2); }
-  g.fillStyle = C.kerb; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 9) g.lineTo(x, H - P.kerb + rough(x / 34, 7) * 2.4 - 1.2); g.lineTo(W, H); g.fill();
-  g.fillStyle = "#c9c6bb"; for (let i = 0; i < 5; i++) { const x = hash(i, 21) * W; g.fillRect(x, H - P.kerb - 0.5, 6 + hash(i, 22) * 22, 2); }          // chips in the kerb
-  walls.set(key, c); return c;
+// ---------- marks: everything drawn by hand, as lines ----------
+const line = (g, pts) => { g.beginPath(); pts.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); };
+// One stroke in the way of one style. size: the height of the letter it belongs to, or of the wave. seed: so that each is unlike the next, and stays as it is
+function stroke(g, pts, st, size, seed, t, hit) {
+  if (pts.length < 2) return; const fine = Math.max(1.3, size * 0.03), off = (a, w) => pts.map(([x, y], k) => [x + (rough(k / 5, seed + a) - 0.5) * w, y + (rough(k / 5, seed + a + 40) - 0.5) * w]), a0 = g.globalAlpha; g.lineCap = g.lineJoin = "round";
+  if (st === 0) { g.strokeStyle = CHALK; g.lineWidth = fine * 1.25; line(g, pts); g.lineWidth = fine * 0.9; line(g, off(1, fine)); }                                    // a thin brush, dipped in the black
+  if (st === 1) { g.strokeStyle = CHALK; g.lineWidth = fine; line(g, pts); for (let e = 1; e < 5; e++) { g.globalAlpha = a0 * (0.8 - e * 0.13); g.lineWidth = fine * 0.75; const w = size * 0.036 * Math.ceil(e / 2) * (e % 2 ? 1 : -1) * (1 + hit * 0.7); line(g, pts.map(([x, y], k) => [x + w + Math.sin(k / 6 + t * 1.3 + e * 0.5) * w * 0.45, y + Math.sin(k / 8 + t + e) * w * 0.3])); } }   // coloured chalk, gone round and round
+  if (st === 2) { g.strokeStyle = CHALK; g.globalAlpha = a0 * 0.86; g.lineWidth = fine * 1.05; line(g, pts); g.globalAlpha = a0 * 0.35; g.lineWidth = fine * 2; line(g, off(2, fine * 0.7)); }              // chalk, as on the road
+  if (st === 3) {   // a wide brush, running dry towards the end of each stroke
+    const w = size * 0.17, n = 15; g.strokeStyle = BRUSH; g.lineCap = "butt"; for (let b = 0; b < n; b++) { const u = (b / (n - 1) - 0.5) * w, ends = 1 - 0.4 * hash(b, seed) ** 2, q = pts.slice(Math.floor(hash(b, seed, 3) * 2), Math.max(2, Math.ceil(pts.length * ends))); g.lineWidth = (w / n) * (1.1 + hash(b, seed, 2) * 0.9); g.globalAlpha = a0 * (0.62 + 0.38 * hash(b, seed, 5)); line(g, q.map(([x, y], k) => { const [p, r] = [q[Math.max(0, k - 1)], q[Math.min(q.length - 1, k + 1)]], dx = r[0] - p[0], dy = r[1] - p[1], l = Math.hypot(dx, dy) || 1; return [x - (dy / l) * u, y + (dx / l) * u * 0.8]; })); }
+    if (hash(seed, 7) > 0.72) { const [x, y] = pts[Math.floor(pts.length * (0.25 + 0.6 * hash(seed, 8)))], len = size * (0.2 + 0.5 * hash(seed, 9)); g.lineCap = "round"; g.globalAlpha = a0 * 0.95; g.lineWidth = Math.max(1, size * 0.022); line(g, [[x, y], [x + 0.4, y + w * 0.4 + len]]); g.lineWidth *= 1.6; line(g, [[x + 0.4, y + w * 0.4 + len - 1], [x + 0.4, y + w * 0.4 + len]]); }   // a run of paint
+  }
+  if (st === 4) { g.strokeStyle = NAIL; const m = 7; for (let e = 0; e < m; e++) { const q = off(e * 3 + 5, size * 0.085), [a, b] = [q[0], q[1]], [y, z] = [q.at(-1), q.at(-2)], far = size * 0.16 * hash(e, seed), out = (p, r) => { const l = Math.hypot(p[0] - r[0], p[1] - r[1]) || 1; return [p[0] + ((p[0] - r[0]) / l) * far, p[1] + ((p[1] - r[1]) / l) * far]; }; g.globalAlpha = a0 * (0.5 + 0.5 * hash(e, seed, 4)); g.lineWidth = Math.max(0.8, size * (0.007 + 0.016 * hash(e, seed, 6))); g.lineCap = "butt"; line(g, [out(a, b), ...q.filter((_, k) => k % 4 === 0 || k === q.length - 1), out(y, z)]); } }   // scratched through with a nail, over and over
+  g.globalAlpha = a0;
 }
-function sky(g, P, S) {
-  const small = S.small; const mood = S.pos.reduce((a, v) => a + v, 0) / N, dark = smooth(clamp((mood + 0.2) / 2.2, 0, 1)); g.fillStyle = blend(C.sky, C.storm, dark); g.fillRect(0, 0, P.W, P.top + 1); g.save(); g.beginPath(); g.rect(0, 0, P.W, P.top); g.clip();
-  const drift = still.matches ? 0 : S.now * 0.0022; for (let i = 0; i < (small ? 3 : 9); i++) { const x = mod(hash(i, 31) + drift * (0.6 + hash(i, 33)), 1.3) * P.W * 1.1 - P.W * 0.15, r = P.top * (0.7 + hash(i, 32) * 1.5), y = P.top * (0.35 + hash(i, 34) * 0.8); g.fillStyle = blend("#ffffff", "#6b707c", dark); g.globalAlpha = 0.85; for (let k = 0; k < 4; k++) { g.beginPath(); g.ellipse(x + (k - 1.5) * r * 0.9, y + hash(i, k, 5) * r * 0.3, r * (0.7 + hash(i, k) * 0.5), r * 0.46, 0, 0, 7); g.fill(); } }
-  g.restore();
-}
-// The paint on a row: a path with roller edges. It spreads from the middle, sideways first and then up and down, until nothing of the wall is left.
-function patch(P, i, cover) {
-  const p = new Path2D(); if (cover < 0.01) return p; const wide = clamp(cover * 1.12, 0, 1), tall = clamp(0.5 + cover * 0.62, 0, 1), full = smooth(clamp((cover - 0.86) / 0.14, 0, 1)), mid = P.top + (i + 0.5) * P.row, edge = Math.min(P.W, P.row * 6) * 0.03;
-  const l = P.W * (0.5 - wide / 2) - full * edge * 3, r = P.W - l, t = mid - (P.row / 2) * tall - (i ? 1 : full * 9), b = mid + (P.row / 2) * tall + (i < N - 1 ? 1 : full * 6), n = Math.max(8, Math.round((r - l) / 13)), m = Math.max(5, Math.round((b - t) / 9)), join = smooth(clamp((cover - 0.8) / 0.1, 0, 1)), bite = (k, s) => (rough(k / 2.6, s + i) - 0.5) * edge * 0.8 + (hash(k, s, i) - 0.5) * edge * 0.3;
-  p.moveTo(l, t); for (let k = 0; k <= n; k++) p.lineTo(mix(l, r, k / n), t + bite(k, 40) * (i ? 1 - join : 1)); for (let k = 0; k <= m; k++) p.lineTo(r + bite(k, 50) * 1.8, mix(t, b, k / m)); for (let k = n; k >= 0; k--) p.lineTo(mix(l, r, k / n), b + bite(k, 60) * (i < N - 1 ? 1 - join : 1)); for (let k = m; k >= 0; k--) p.lineTo(l + bite(k, 70) * 1.8, mix(t, b, k / m)); p.closePath(); return p;
-}
-
-// ---------- writing ----------
-// One stroke of points [x, y], thicker or thinner, with thorns when it is metal.
-function stroke(g, pts, w, jag, seed) {
-  if (pts.length < 2) return; g.lineWidth = w; g.beginPath(); pts.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); if (jag < 0.03) return;
-  const spike = (x, y, dx, dy, len, base) => { const l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l; g.beginPath(); g.moveTo(x - uy * base, y + ux * base); g.lineTo(x + ux * len, y + uy * len); g.lineTo(x + uy * base, y - ux * base); g.fill(); };
-  const [a, b] = [pts[0], pts[Math.min(3, pts.length - 1)]], [y, z] = [pts.at(-1), pts[Math.max(0, pts.length - 4)]]; spike(a[0], a[1], a[0] - b[0], a[1] - b[1], w * 7 * jag, w * 0.7); spike(y[0], y[1], y[0] - z[0], y[1] - z[1], w * 11 * jag, w * 0.7);
-  for (let k = 3; k < pts.length - 3; k += 4) { const [p, q] = [pts[k], pts[k + 1]], side = hash(k, seed) > 0.5 ? 1 : -1, dx = q[0] - p[0], dy = q[1] - p[1]; spike(p[0], p[1], -dy * side + dx * 0.7, dx * side + dy * 0.7, w * (1.6 + 3.2 * hash(k, seed, 2)) * jag, w * 0.55); }
-}
-// A word across the width it is given, written as far as `done` (0 to 1).
-function word(g, text, x, y, w, h, L, size, S, i, done) {
-  const set = [...text].map((ch) => HAND[ch]).filter(Boolean); if (!set.length) return; const total = set.reduce((a, q) => a + q.wide, 0), gap = Math.min(w * 0.045, h * 0.5), unit = Math.min((w - gap * (set.length - 1)) / total, h * 1.5), used = unit * total + gap * (set.length - 1); let at = x + (w - used) / 2;
-  const t = still.matches ? 0 : S.now, wide = size * L.thick; g.lineJoin = g.lineCap = L.jag > 0.5 ? "miter" : "round"; if (L.jag > 0.5) g.lineCap = "butt"; g.miterLimit = 6;
+// A word from the left, spread along the row as the title is along the road, and written as far as `done` (0 to 1).
+function word(g, text, x, y, w, h, st, S, i, done, man) {   // man: from where to where he stands in the way, or null. The letters go round him
+  const set = [...text].map((ch) => HAND[ch]).filter(Boolean); if (!set.length) return; const sum = set.reduce((a, q) => a + q.wide, 0), many = set.length - 1, t = still.matches ? 0 : S.now; let size = Math.min(h, w / (sum + many * 0.2)), gap = many ? clamp((w - sum * size) / many, 0, size * 0.8) : 0, spots;
+  for (let k = 0; k < 40; k++) { let at = x; spots = set.map((q) => { if (man && at + q.wide * size > man[0] && at < man[1]) at = man[1]; const o = at; at += q.wide * size + gap; return o; }); if (at - gap <= x + w + 1) break; if (gap > size * 0.22) gap *= 0.9; else { size *= 0.95; gap *= 0.95; } } y += (h - size) / 2;
   set.forEach((q, n) => {
-    const cw = unit * q.wide, share = clamp(done * set.length - n * 0.82, 0, 1), lift = (hash(n, i, 4) - 0.5) * h * 0.05, grow = 1 + (hash(n, i, 6) - 0.5) * 0.07, sag = S.wet[i] * Math.sin(t * 19 + n * 1.3) * h * 0.025;
-    const put = (k = 1) => q.strokes.map((s) => s.filter((p) => p[2] <= share).map(([u, v]) => { const px = at + (0.5 + (u - 0.5) * k) * cw + (rough(v * 4 + n * 9, i) - 0.5) * cw * 0.05, py = y + (0.5 + (v - 0.5) * k * grow) * h + lift + sag; return [px + L.wave * Math.sin(v * 7 + t * 1.6 + n) * cw * 0.06 * (1 + S.hit[i]), py + L.wave * Math.sin(u * 6 + t * 1.3) * h * 0.02]; }));
-    put().forEach((s, k) => stroke(g, s, wide, L.jag, n * 13 + k)); if (L.echo > 0.05) for (const e of [1, 2]) { g.globalAlpha *= 0.55 * L.echo; put(1 + e * (0.13 + 0.05 * S.hit[i])).forEach((s) => stroke(g, s, wide * 0.6, 0, 0)); g.globalAlpha /= 0.55 * L.echo; }
-    at += cw + gap;
+    const at = spots[n], share = clamp(done * set.length - n * 0.82, 0, 1), up = (hash(n, i, 4) - 0.5) * size * 0.07, tall = 1 + (hash(n, i, 6) - 0.5) * 0.08, shake = S.wet[i] * Math.sin(t * 23 + n * 1.7) * size * 0.022;
+    q.strokes.forEach((s, k) => stroke(g, s.filter((p) => p[2] <= share).map(([u, v]) => [at + u * size, y + up + v * size * tall + shake * Math.sin(v * 9 + t * 30)]), st, size, n * 13 + k * 5 + i * 71, t, S.hit[i]));
   });
 }
-// The part's sound along the row, the whole loop from left to right. Sent into the spring, the line winds itself into one.
-function sound(g, S, i, x, y, w, reach, L, size, small) {
-  const [a, b, f] = between(S.pos[i]), A = drawn(i, a), B = drawn(i, b), n = Math.max(30, Math.round(Math.min(small ? 44 : 480, w / 2.6) * Math.min(1, L.dense) * (1 + Math.max(0, L.dense - 1) * 0.5))), pts = [], coil = smooth(clamp(Math.max(S.wet[i], S.ring[i] * 0.45), 0, 1)), t = still.matches ? 0 : S.now, shake = Math.max(S.wet[i] * 0.4, S.ring[i]);
-  for (let k = 0; k <= n; k++) { const u = k / n, j = Math.min(479, Math.floor(u * 480)), v = mix(A[j][0], B[j][0], f) / 99, bright = mix(A[j][1], B[j][1], f) / 99, near = S.live ? Math.exp(-(((u - S.t / S.long) * w) ** 2) / (2 * (reach * 0.8) ** 2)) : 0, up = (k % 2 ? 1 : -1) * (0.55 + 0.45 * hash(k, i, 8)) * (0.06 + v * (0.82 + 0.4 * near * S.hit[i])) * (1 + L.jag * 0.35 * (hash(k, 5) - 0.3)); pts.push([x + u * w, y + clamp(up, -1.15, 1.15) * reach * (1 - coil), 0.55 + 0.75 * (1 - bright) * v]); }
-  g.lineJoin = L.jag > 0.5 ? "miter" : "round"; g.lineCap = "round"; g.miterLimit = 12; const line = size * mix(L.thick, 1.7, L.thick > 2 ? 0.45 : 0) * 0.75;
-  if (coil < 0.985) for (const e of L.echo > 0.05 ? [0, 1] : [0]) { g.globalAlpha *= (e ? 0.5 * L.echo : 1) * (1 - coil * 0.8); g.lineWidth = line * (e ? 0.7 : 1); g.beginPath(); pts.forEach(([px, py], k) => { const q = y + (py - y) * (e ? 0.55 : 1) + e * reach * 0.16 * Math.sin(px / 40 + t * 2); if (!k) g.moveTo(px, q); else if (L.loose > 0.5) { const o = pts[k - 1], oy = y + (o[1] - y) * (e ? 0.55 : 1) + e * reach * 0.16 * Math.sin(o[0] / 40 + t * 2); g.quadraticCurveTo(o[0], oy, (o[0] + px) / 2, (oy + q) / 2); } else g.lineTo(px, q); }); g.stroke(); g.globalAlpha /= (e ? 0.5 * L.echo : 1) * (1 - coil * 0.8); }
-  if (coil > 0.015) {   // the spring
-    const r = reach * 0.72 * coil, pitch = Math.max(7, reach * 0.3), m = Math.round((w / pitch) * 14); g.globalAlpha *= Math.min(1, coil * 1.6); g.lineWidth = Math.max(1.4, line * 0.9); g.beginPath();
-    for (let k = 0; k <= m; k++) { const u = k / m, th = (k / 14) * Math.PI * 2, run = Math.sin(u * 34 - t * 31) * Math.sin(u * 9 + t * 7) * shake, px = x + u * w + Math.sin(th) * r * 0.34 + Math.sin(u * 60 - t * 40) * shake * pitch * 0.6 * Math.sin(Math.PI * u), py = y - Math.cos(th) * r + run * reach * 0.34; k ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke(); g.globalAlpha /= Math.min(1, coil * 1.6);
+// The part's sound along the row, the whole loop from left to right, as strokes made one at a time by hand, like a count kept on a wall: tall where it is loud.
+// Sent into the spring, they lean over and join up into one.
+const SPACE = [7, 7.5, 7, 12, 5.5], tallies = new Map();
+function heights(i, st, n) {   // how tall each of n strokes is, 0 to 1: the loudest moment in its stretch, against the quietest and loudest of the loop
+  const key = [song, i, st, n].join(), W = drawn(i, st), had = tallies.get(key); if (had && had.W === W) return had.v; if (tallies.size > 90) tallies.clear();
+  const top = Array.from({ length: n }, (_, k) => { const a = Math.floor((k / n) * 480), b = Math.max(a + 1, Math.floor(((k + 1) / n) * 480)); let m = 0; for (let j = a; j < b; j++) m = Math.max(m, W[j][0]); return m; }), sorted = [...top].sort((a, b) => a - b), lo = sorted[Math.floor(n * 0.08)] * 0.85, hi = sorted[Math.floor(n * 0.97)], v = top.map((m) => clamp((m - lo) / (hi - lo + 4), 0, 1.12)); tallies.set(key, { W, v }); return v;
+}
+function sound(g, S, i, x, y, w, reach, st) {
+  const [a, b, f] = between(S.pos[i]), n = Math.round(clamp(w / SPACE[st], 14, 260)), A = heights(i, a, n), B = heights(i, b, n), coil = smooth(clamp(Math.max(S.wet[i], S.ring[i] * 0.45), 0, 1)), t = still.matches ? 0 : S.now, shake = Math.max(S.wet[i] * 0.4, S.ring[i]), size = reach * 2.2, fine = Math.max(1.25, size * 0.03), a0 = g.globalAlpha, step = w / n;
+  g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = st === 3 ? BRUSH : st === 4 ? NAIL : CHALK;
+  if (coil < 0.985) for (let k = 0; k < n; k++) {
+    const u = (k + 0.5) / n, near = S.live ? Math.exp(-(((u - S.t / S.long) * w) ** 2) / (2 * (reach * 0.9) ** 2)) : 0, v = 0.07 + 0.93 * mix(A[k], B[k], f) ** 1.15, h = reach * v * (1 + 0.35 * near * S.hit[i]) * (0.93 + 0.14 * hash(k, i, 8)), cx = x + u * w + (hash(k, i, 2) - 0.5) * step * 0.45, cy = y + (hash(k, i, 3) - 0.5) * reach * 0.13, lean = (0.09 + (hash(k, i, 4) - 0.5) * 0.12) * h + coil * step * 1.6, bow = (hash(k, i, 5) - 0.5) * 0.12 * h, pts = [[cx + lean, cy - h], [cx + lean * 0.45 + bow, cy - h * 0.3], [cx - lean * 0.4 + bow * 0.8, cy + h * 0.4], [cx - lean, cy + h * (0.9 + 0.2 * hash(k, i, 6))]];
+    g.globalAlpha = a0 * (1 - coil * 0.9) * (0.72 + 0.28 * hash(k, i, 7));
+    if (st === 3) { const m = 6, wide = Math.max(4, step * 0.5) * (0.8 + 0.4 * hash(k, i)); for (let e = 0; e < m; e++) { g.lineCap = "butt"; g.lineWidth = (wide / m) * 1.45; const o = (e / (m - 1) - 0.5) * wide, p = pts.map(([px, py]) => [px + o, py]); p[3] = [p[3][0], p[3][1] - h * 0.5 * hash(e, k) ** 2]; p[0] = [p[0][0], p[0][1] + h * 0.12 * hash(e, k, 1)]; line(g, p); } }
+    else if (st === 4) for (let e = 0; e < 3; e++) { g.lineWidth = fine * (0.35 + 0.5 * hash(e, k)); const o = (hash(e, k, 1) - 0.5) * step * 1.3, q = (hash(e, k, 2) - 0.5) * step * 1.6; line(g, [[pts[0][0] + o, pts[0][1] - h * 0.3 * hash(e, k, 3)], [pts[3][0] + q, pts[3][1] + h * 0.3 * hash(e, k, 4)]]); }
+    else { g.lineWidth = fine * (0.85 + 0.35 * hash(k, i, 9)); line(g, pts); if (st === 1) for (let e = 1; e < 3; e++) { g.globalAlpha = a0 * (1 - coil * 0.9) * (0.62 - e * 0.2); line(g, pts.map(([px, py], q) => [px + e * 1.6 + Math.sin(u * 40 + t * 1.5 + e + q) * 1.6, y + (py - y) * (1 + e * 0.16) + Math.sin(u * 22 + t * 1.2) * reach * 0.1 * e])); } }
   }
+  if (coil > 0.015) { const r = reach * 0.78 * coil, pitch = Math.max(8, reach * 0.36), m = Math.round((w / pitch) * 14), p = []; for (let k = 0; k <= m; k++) { const u = k / m, th = (k / 14) * Math.PI * 2, run = Math.sin(u * 34 - t * 31) * Math.sin(u * 9 + t * 7) * shake; p.push([x + u * w + (rough(k / 14, i + 90) - 0.5) * pitch * 0.75 + Math.sin(th) * r * (0.26 + 0.2 * rough(k / 11, i + 91)) + Math.sin(u * 60 - t * 40) * shake * pitch * 0.6 * Math.sin(Math.PI * u), y + (rough(k / 30, i + 92) - 0.5) * r * 0.16 - Math.cos(th) * r * (0.82 + 0.3 * rough(k / 9, i + 93)) + run * reach * 0.34]); } g.globalAlpha = a0 * Math.min(1, coil * 1.6); g.lineWidth = Math.max(1.4, size * (st === 3 ? 0.06 : 0.032)); line(g, p); }
+  g.globalAlpha = a0;
 }
 const drawn = (i, st) => WAVES[song][PARTS[i].name][st], called = (i, st) => WORDS[song][PARTS[i].name][st];
-
-// The pale disc: the place in the loop. When nothing plays it rests behind the man's head, as on the cover.
-function disc(g, x, y, r, level) { g.fillStyle = C.disc; g.beginPath(); for (let k = 0; k <= 60; k++) { const a = (k / 60) * Math.PI * 2, q = r * (1 + 0.05 * level) * (1 + (rough(k / 3, 90) - 0.5) * 0.035 * Math.min(1, k / 4, (60 - k) / 4)); g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.fill(); g.save(); g.clip(); g.strokeStyle = "rgba(255,255,255,.35)"; g.lineWidth = 1; const s = r / 2.6; for (let k = -3; k < 4; k++) { const yy = Math.round((y + k * s) / s) * s; g.beginPath(); g.moveTo(x - r, yy); g.lineTo(x + r, yy); g.stroke(); } g.restore(); }
-// Seen from behind: white hair, black suit, a tin of paint in one hand and the brush in the other.
-function man(g, x, foot, h, S) {
-  const u = h / 100, sway = still.matches ? 0 : Math.sin(S.now * 0.9) * 0.5; g.save(); g.translate(x, foot); g.scale(u, u); g.lineJoin = g.lineCap = "round";
-  g.fillStyle = "rgba(10,10,12,.5)"; g.beginPath(); g.ellipse(-19, 0.6, 23, 1.5, 0, 0, 7); g.fill();
-  const suit = "#0b0c0f", fill = (c, p) => { g.fillStyle = c; g.fill(new Path2D(p)); };
-  fill(suit, "M-7.6 -47 L-6.6 -2 L-0.7 -2 L0 -40 L0.9 -2 L6.8 -2 L7.8 -47Z"); fill("#050506", "M-7.6 -2.4 L-0.6 -2.4 L-0.6 0 L-8.6 0Z M0.8 -2.4 L7.6 -2.4 L8.6 0 L0.8 0Z");
-  g.translate(sway * 0.3, 0); fill(suit, "M-3.4 -86 C-8 -84.6 -12.2 -83 -12.8 -79 L-15 -57 L-15.4 -46 L-11.4 -45.4 L-9.6 -58 L-9.4 -41 L9.6 -41 L9.8 -58 L11.6 -45.4 L15.6 -46 L15 -57 L12.8 -79 C12.2 -83 8 -84.6 3.4 -86Z");
-  g.strokeStyle = "#24262c"; g.lineWidth = 0.6; g.stroke(new Path2D("M0 -84 L0 -43 M0 -50 L0 -41 M-9.6 -60 L-9.9 -74 M9.8 -60 L10 -74")); fill("#e9e6df", "M-3.3 -87.2 L3.3 -87.2 L3.8 -85.2 L-3.8 -85.2Z M-15.4 -46.6 L-11.5 -46 L-11.6 -44.8 L-15.4 -45.4Z M15.6 -46.6 L11.7 -46 L11.8 -44.8 L15.6 -45.4Z");
-  fill("#c99f86", "M-2.7 -90 L2.7 -90 L3 -86.8 L-3 -86.8Z M-15.2 -45.4 L-11.8 -44.9 L-12.2 -41.6 L-14.6 -41.4Z M15.4 -45.4 L12 -44.9 L12.4 -41.6 L14.8 -41.4Z M-5 -94.6 L-4 -94.6 L-4 -91.8 L-4.8 -92Z M5 -94.6 L4 -94.6 L4 -91.8 L4.8 -92Z"); fill("#efede8", "M-4.6 -93 C-5.6 -101.6 5.6 -101.6 4.6 -93 C4.2 -89.6 2.6 -88.4 0 -88.4 C-2.6 -88.4 -4.2 -89.6 -4.6 -93Z");
-  g.strokeStyle = "#c8c5be"; g.lineWidth = 0.4; g.stroke(new Path2D("M-2.6 -98 C-3.4 -95 -3 -92 -2.2 -89.6 M0.4 -99 C0 -95 0.4 -92 0.4 -89 M3 -97.4 C3.4 -95 3 -92 2.2 -89.8"));
-  g.strokeStyle = "#8d9095"; g.lineWidth = 0.7; g.beginPath(); g.arc(-13.4, -36.6, 4.4, Math.PI, 0); g.stroke(); fill("#d5d7da", "M-17.9 -36.8 L-8.9 -36.8 L-9.3 -26 L-17.5 -26Z"); fill("#15171c", "M-17.9 -36.8 L-8.9 -36.8 L-9 -34.6 L-10.6 -34.4 L-11 -31 L-12 -34.4 L-15 -34.6 L-15.6 -32.4 L-16.2 -34.6 L-17.8 -34.8Z"); g.strokeStyle = "#b89a6a"; g.lineWidth = 1; g.stroke(new Path2D("M13.6 -42 L15.6 -36.4")); fill("#e8e6e0", "M14.8 -37 L17 -37.4 L18 -33.4 L15.6 -33Z"); g.restore();
+function marks(g, P, S) {
+  const { W, H } = P; g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; g.fillStyle = "#000"; g.fillRect(0, 0, W, H); g.globalCompositeOperation = "lighter";
+  if (S.small) { const st = clamp(Math.round(S.pos[0]) + 2, 0, 4); g.save(); sound(g, { ...S, small: false }, 0, W * 0.04, P.top + P.wall * 0.36, W * 0.92, P.wall * 0.24, st); g.restore(); return; }
+  const slim = S.compact, pad = clamp(W * 0.032, 12, 46), wide = W - pad * 2 - (slim ? 0 : COLUMN - 10); S.x0 = pad; S.w = wide; const k = P.wall / 790, him = (a, b) => [W / 2 + (a - 1230) * k - 5, W / 2 + (b - 1230) * k + 5], way = slim ? [null, null, null] : [null, him(1196, 1254), him(1138, 1312)];
+  PARTS.forEach((_, i) => {
+    const top = P.top + i * P.row, [a, b, f] = between(S.pos[i]), st = f < 0.5 ? a : b, turn = f < 0.5 ? clamp(1 - f * 2.4, 0, 1) : clamp((f - 0.5) * 2.4, 0, 1); g.globalAlpha = S.heard[i] ? 1 : 0.42;
+    word(g, called(i, st), pad, top + P.row * (slim ? 0.07 : i ? 0.07 : 0.13), wide, P.row * (slim ? 0.24 : 0.5), st, S, i, turn, way[i]);
+    if (!slim) { const y = top + P.row * (i === 2 ? 0.755 : 0.79); sound(g, S, i, pad, y, wide, P.row * 0.145, st); if (S.back[i] !== null && S.live) { const x = pad + (mod(2 * S.back[i] - S.t, S.long) / S.long) * wide; g.strokeStyle = CHALK; g.lineWidth = 2; g.beginPath(); g.arc(x, y, P.row * 0.13, 0.3, 6.4); g.stroke(); } }
+  });
 }
 
-// ---------- the whole thing ----------
-let sheet = null;   // where the writing is drawn before its holes are cut
-function drawWall(g, W, H, S, d) {
-  const P = plan(W, H), small = S.small, size = clamp(P.row / 62, small ? 0.8 : 1.5, 3.4); sky(g, P, S); g.drawImage(bare(W, H, d), 0, 0, W, H);
-  if (!sheet) sheet = canvas(1, 1); const over = small ? canvas(W * d, H * d) : sheet; if (over.width !== Math.round(W * d) || over.height !== Math.round(H * d)) { over.width = Math.round(W * d); over.height = Math.round(H * d); } const o = over.getContext("2d");
-  const looks = PARTS.map((_, i) => look(S.pos[i])), paint = PARTS.map((_, i) => patch(P, i, looks[i].cover)), all = new Path2D(); paint.forEach((p) => all.addPath(p)); const mh = P.wall * 0.36, foot = P.base + (H - P.base - P.kerb) * 0.55, hx = W / 2, hy = foot - mh * 0.93, away = S.away;
-  g.save(); g.beginPath(); g.rect(0, P.top, W, P.wall); g.clip(); g.globalAlpha = 0.94; g.fillStyle = C.paint; for (const p of paint) g.fill(p); g.globalAlpha = 1;
-  g.save(); g.clip(all); g.fillStyle = "rgba(160,170,190,.05)"; for (let k = 0; k < 26; k++) { const x = hash(k, 81) * W, y = P.top + hash(k, 82) * P.wall; g.fillRect(x, y, 30 + hash(k, 83) * W * 0.12, 3 + hash(k, 84) * 9); } g.restore();                 // the roller's marks
-  looks.forEach((L, i) => { if (L.soot > 0.02 && !small) for (let k = 0; k < 4; k++) { const x = (0.12 + k * 0.25 + hash(k, i, 7) * 0.1) * W, y = P.top + (i + 0.9) * P.row, r = P.row * (0.5 + hash(k, i) * 0.4), f = still.matches ? 0.7 : 0.6 + 0.4 * rough(S.now * 5 + k * 9, i), q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(226,84,30,${0.34 * L.soot * f * (0.5 + 0.8 * S.hit[i])})`); q.addColorStop(1, "rgba(226,84,30,0)"); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); } });
-  const dx = mix(hx, S.x0 + (S.t / S.long) * S.w, away), dy = mix(hy, P.top + P.wall * 0.5, away); disc(g, dx, S.compact ? P.top + P.row * 0.175 : dy, S.compact ? P.row * 0.13 : mix(mh * 0.25, P.wall * 0.13, away), S.live ? Math.max(...S.hit) : 0);
-  const write = (bareWall) => {
-    o.setTransform(d, 0, 0, d, 0, 0); o.clearRect(0, 0, W, H);
-    PARTS.forEach((_, i) => {
-      const L = looks[i], top = P.top + i * P.row, [a, b, f] = between(S.pos[i]), one = called(i, a), two = called(i, b), turn = one === two ? 1 : f < 0.5 ? clamp(1 - f * 2.4, 0, 1) : clamp((f - 0.5) * 2.4, 0, 1), text = f < 0.5 ? one : two, slim = S.compact, pad = small ? W * 0.06 : clamp(W * 0.03, 12, 40), wide = W - pad * 2 - (small || slim ? 0 : COLUMN - 12);
-      o.save(); o.beginPath(); o.rect(0, i ? top - 2 : 0, W, P.row + (i ? 4 : top + 2)); o.clip(); o.globalAlpha = S.heard[i] ? 1 : 0.28; o.strokeStyle = o.fillStyle = shade(bareWall ? ONWALL : ONDARK, S.pos[i]);
-      if (small) word(o, text, pad, top + P.row * 0.2, wide, P.row * 0.6, L, size, S, i, 1); else { word(o, text, pad, top + P.row * (slim ? 0.08 : 0.11), wide, P.row * (slim ? 0.24 : 0.47), L, size * (slim ? 0.7 : 1), S, i, turn); S.x0 = pad; S.w = wide; if (!slim) { sound(o, S, i, pad, top + P.row * 0.79, wide, P.row * 0.165, L, size, false); if (S.back[i] !== null && S.live) { const x = pad + (mod(2 * S.back[i] - S.t, S.long) / S.long) * wide; o.lineWidth = 2.4; o.beginPath(); o.arc(x, top + P.row * 0.79, P.row * 0.1, 0, 7); o.stroke(); } } }
-      o.restore();
-    });
-    o.globalCompositeOperation = "destination-out"; o.fillStyle = o.createPattern(holes(), "repeat"); o.fillRect(0, 0, W, H); o.globalCompositeOperation = "source-over"; g.drawImage(over, 0, 0, W, H);
-  };
-  const open = new Path2D(); open.rect(0, 0, W, H); if (looks.some((L) => L.cover < 0.999)) { g.save(); const out = new Path2D(open); out.addPath(all); g.clip(out, "evenodd"); write(true); g.restore(); } g.save(); g.clip(all); write(false); g.restore();
-  g.restore(); if (!small && !S.compact) man(g, hx, foot, mh, S);
+// ---------- the shader: the wall, the paint, and how the marks take ----------
+const FRAG = `precision highp float;
+uniform sampler2D bare, black, order, disc, man, shade, ground, sky, tooth, mark; uniform vec2 size; uniform vec3 at, cov, hit, wall0, wall1, wall2, dark0, dark1, dark2, spot; uniform vec4 mood; uniform float dpr;
+float back(float v, float n) { float m = mod(v, 2. * n); return m > n ? 2. * n - m : m; }
+vec4 cut(sampler2D t, vec2 p, vec4 box) { vec2 u = (p - box.xy) / box.zw; return u.x < 0. || u.y < 0. || u.x > 1. || u.y > 1. ? vec4(0.) : texture2D(t, u); }
+void main() {
+  vec2 p = vec2(gl_FragCoord.x, size.y - gl_FragCoord.y); float s = at.z; vec2 w = vec2((p.x - size.x * .5) / s + 1230., (p.y - at.x) / s); float wx = back(w.x, 2460.) / 2460.; vec3 c, n = texture2D(tooth, p / dpr / 400.).rgb; float down = p.y - at.y;
+  if (w.y < 0.) {
+    vec2 u = vec2(back(w.x - 630. + mood.y, 1200.) / 1200., clamp(1. + w.y / 171., 0., 1.)); c = texture2D(sky, u).rgb; float l = dot(c, vec3(.3, .5, .2)); c = mix(c, vec3(.92, .96, 1.05) * (.10 + .42 * l * l), mood.x);
+  } else if (down < 0.) {
+    vec2 u = vec2(wx, w.y / 790.); vec3 b = texture2D(bare, u).rgb; vec4 k = texture2D(black, u); float o = texture2D(order, u).r, row = w.y / 790. * 3. + (o - .5) * .16;
+    float cv = mix(mix(cov.x, cov.y, smoothstep(.95, 1.05, row)), cov.z, smoothstep(1.95, 2.05, row)), far = abs(p.x - size.x * .5) / (size.x * .5) * .74 + o * .26, wet = smoothstep(-.012, .012, cv * 1.03 - far - .015) * k.a;
+    c = mix(mix(b, k.rgb * 1.08, smoothstep(.72, 1., cv)), k.rgb * 1.12, wet); vec4 d = cut(disc, w, vec4(spot.xy - 138. * spot.z, 276. * spot.z, 276. * spot.z)); c = mix(c, d.rgb * (1. + .28 * max(hit.x, max(hit.y, hit.z))), d.a);
+    float r = w.y / 790. * 3.; vec3 on = r < 1. ? wall0 : r < 2. ? wall1 : wall2, off = r < 1. ? dark0 : r < 2. ? dark1 : dark2; vec3 m = texture2D(mark, p / size).rgb; float under = max(wet, smoothstep(.72, 1., cv)) * (1. - d.a);
+    float chalk = smoothstep(n.r * .62, n.r * .62 + .34, m.r) * mix(.9, .93, under); c = mix(c, mix(on, off, under) * (.9 + .2 * n.b), chalk);
+    float brush = smoothstep(n.r * .5, n.r * .5 + .3, m.g); c = mix(c, mix(on, off, under) * (.78 + .4 * n.r), brush * .96);
+    float nail = smoothstep(.16 + n.r * .3, .5 + n.r * .3, m.b), lip = smoothstep(.3, .8, texture2D(mark, (p - vec2(1.2, 1.4) * dpr * .7) / size).b); c *= 1. - .45 * lip; c = mix(c, mix(on, off * (.8 + .35 * n.r), under), nail);
+  } else {
+    vec2 u = vec2(wx, down / s / 144.); c = u.y < 1. ? texture2D(ground, u).rgb : vec3(.29, .295, .31); if (mood.z > .5) c = mix(c, vec3(.03), cut(shade, w - vec2(0., 790.), vec4(965., 14., 325., 30.)).a);
+  }
+  if (mood.z > .5) { vec4 m = cut(man, w, vec4(1120., 365., 220., 470.)); c = mix(c, m.rgb, m.a); }
+  if (w.y >= 0.) c *= mix(1., .74 + .34 * hit.z, mood.x);
+  c += (texture2D(tooth, p / dpr / 470. + mood.w).b - .5) * .05; gl_FragColor = vec4(c, 1.);
+}`;
+const Wall = (() => {
+  const FILES = ["bare.webp", "black.webp", "order.webp", "disc.webp", "man.webp", "shadow.webp", "ground.webp", "sky.webp", "tooth.png"], SLOTS = ["bare", "black", "order", "disc", "man", "shade", "ground", "sky", "tooth", "mark"]; let gl = null, at = {}, pics = null, sheet = document.createElement("canvas"), pen = null, canvas = null;
+  const loaded = Promise.all(FILES.map((f) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(f)); i.src = "art/" + f; })));
+  function set() {
+    const make = (kind, src) => { const s = gl.createShader(kind); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }, prog = gl.createProgram(); gl.attachShader(prog, make(gl.VERTEX_SHADER, "attribute vec2 a; void main() { gl_Position = vec4(a, 0., 1.); }")); gl.attachShader(prog, make(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(prog); gl.useProgram(prog);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(prog, 0, "a"); gl.vertexAttribPointer(gl.getAttribLocation(prog, "a"), 2, gl.FLOAT, false, 0, 0); at = new Proxy({}, { get: (o, k) => (k in o ? o[k] : (o[k] = gl.getUniformLocation(prog, k))) });
+    SLOTS.forEach((name, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); const wrap = name === "tooth" ? gl.REPEAT : gl.CLAMP_TO_EDGE; for (const [k, v] of [[gl.TEXTURE_WRAP_S, wrap], [gl.TEXTURE_WRAP_T, wrap], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v); if (pics[i]) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, pics[i]); gl.uniform1i(at[name], i); }); gl.activeTexture(gl.TEXTURE9);
+  }
+  // One view of the wall, W by H, in the bottom left of the canvas.
+  function draw(W, H, d, S) {
+    const P = plan(W, H), w = Math.round(W * d), h = Math.round(H * d), k = (P.wall * d) / 790; if (sheet.width !== w || sheet.height !== h) { sheet.width = w; sheet.height = h; pen = sheet.getContext("2d"); } pen.setTransform(d, 0, 0, d, 0, 0); marks(pen, P, S);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sheet); gl.viewport(0, 0, w, h); const mean = S.pos.reduce((a, v) => a + v, 0) / N, ink = (set, i) => { const [a, b, f] = between(S.pos[i]); return set[f < 0.5 ? a : b]; }; gl.uniform2f(at.size, w, h); gl.uniform3f(at.at, P.top * d, P.base * d, k); gl.uniform1f(at.dpr, d);
+    gl.uniform3fv(at.cov, S.pos.map(cover)); gl.uniform3fv(at.hit, S.live ? S.hit : [0, 0, 0]); for (let i = 0; i < N; i++) { gl.uniform3fv(at["wall" + i], ink(ONWALL, i)); gl.uniform3fv(at["dark" + i], ink(ONDARK, i)); }
+    const x = mix(1223, ((S.x0 + (S.t / S.long) * S.w - W / 2) * d) / k + 1230, S.away), slim = S.compact; gl.uniform3f(at.spot, x, slim ? 47 : mix(383, 395, S.away), slim ? 0.28 : 1); const t = still.matches ? 0 : S.now; gl.uniform4f(at.mood, smooth(clamp((mean - 0.2) / 1.8, 0, 1)), t * 1.6, slim ? 0 : 1, still.matches ? 0 : hash(Math.floor(t * 12)));
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  function render(S) { if (!gl) return; let d = Math.min(2, devicePixelRatio || 1); const W = canvas.clientWidth, H = canvas.clientHeight; if (!W || !H) return; d = Math.min(d, Math.sqrt(3.4e6 / (W * H))); const w = Math.round(W * d), h = Math.round(H * d); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } draw(W, H, d, S); }
+  // A small view, for a style's button.
+  function tile(c, S) { if (!gl) return; const d = Math.min(2, devicePixelRatio || 1), W = c.clientWidth, H = c.clientHeight, w = Math.round(W * d), h = Math.round(H * d); if (!w || !h || canvas.width < w || canvas.height < h) return; c.width = w; c.height = h; draw(W, H, d, S); c.getContext("2d").drawImage(canvas, 0, canvas.height - h, w, h, 0, 0, w, h); }
+  function start(c) { canvas = c; const go = () => { gl = c.getContext("webgl", { alpha: false, antialias: false }); if (!gl) throw new Error("no WebGL"); set(); }; c.addEventListener("webglcontextlost", (e) => { e.preventDefault(); gl = null; }); c.addEventListener("webglcontextrestored", go); return loaded.then((p) => { pics = p; go(); }); }
+  return { start, render, tile };
+})();
+// The title, on the road under the wall, in the same chalk.
+let grit = null;
+function sign(c, text, colour) {
+  const d = Math.min(2, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight; if (!w || !h) return; c.width = Math.round(w * d); c.height = Math.round(h * d); const g = c.getContext("2d"); g.scale(d, d); g.strokeStyle = colour; g.lineCap = g.lineJoin = "round"; const set = [...text], sum = set.reduce((a, ch) => a + (HAND[ch] ? HAND[ch].wide : 0.25), 0), size = Math.min(h - 6, (w - 6) / (sum + (set.length - 1) * 0.2)), gap = Math.min(size * 0.3, (w - 6 - sum * size) / (set.length - 1)); let x = 3; g.lineWidth = Math.max(1.4, size * 0.034);
+  set.forEach((ch, n) => { const q = HAND[ch]; if (q) for (const s of q.strokes) line(g, s.map(([u, v]) => [x + u * size, 3 + (h - 6 - size) / 2 + (hash(n, 3) - 0.5) * size * 0.05 + v * size])); x += (q ? q.wide : 0.25) * size + gap; });
+  if (!grit) { const n = 256; grit = document.createElement("canvas"); grit.width = grit.height = n; const q = grit.getContext("2d"), m = q.createImageData(n, n); for (let i = 0; i < n * n; i++) m.data[i * 4 + 3] = hash(i % n, Math.floor(i / n)) > 0.62 ? 150 * hash(i, 5) : 0; q.putImageData(m, 0, 0); } g.globalCompositeOperation = "destination-out"; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = g.createPattern(grit, "repeat"); g.fillRect(0, 0, c.width, c.height);
 }
-// A line in the same hand, for the title on the road.
-function sign(c, text, colour) { const d = Math.min(2, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight; if (!w || !h) return; c.width = Math.round(w * d); c.height = Math.round(h * d); const g = c.getContext("2d"); g.scale(d, d); g.strokeStyle = g.fillStyle = colour; const parts = text.split(" "), of = (t) => [...t].reduce((a, ch) => a + HAND[ch].wide, 0), sum = parts.reduce((a, t) => a + of(t) + (t.length - 1) * 0.3, 0) + (parts.length - 1) * 1.1, u = (w - 6) / sum; let x = 3; const none = { wet: [0], hit: [0], now: 0 }; for (const t of parts) { const wide = (of(t) + (t.length - 1) * 0.3) * u; let at = x; for (const [n, ch] of [...t].entries()) { const q = HAND[ch], cw = q.wide * u; g.lineJoin = g.lineCap = "round"; for (const s of q.strokes) stroke(g, s.map(([a, b]) => [at + a * cw, 3 + (hash(n, 3) - 0.5) * h * 0.06 + b * (h - 7)]), clamp(h / 24, 1.6, 2.6), 0, 0); at += cw + 0.3 * u; } x += wide + 1.1 * u; } g.globalCompositeOperation = "destination-out"; g.fillStyle = g.createPattern(holes(), "repeat"); g.fillRect(0, 0, w, h); }
