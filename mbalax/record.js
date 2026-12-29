@@ -60,8 +60,8 @@ spring.addEventListener("change", () => { if (spring.checked) goal.fill(home - 2
 
 // ---------- solo and mute ----------
 // One solo at a time. Soloing a muted part unmutes it, and muting the soloed part ends the solo.
-const mute = all(false), under = document.querySelector("#under input"); let solo = -1;
-const weight = (pos) => mix(under.checked ? UNDER : 0, 1, Math.max(0, 1 - Math.abs(pos)));   // how loud the 808 is, by how far the drums are from the original
+const mute = all(false); let solo = -1;
+const weight = (pos) => Math.max(0, 1 - Math.abs(pos));   // how loud the 808 is, by how far the drums are from the original
 function sounding(i) { return solo < 0 ? !mute[i] : solo === i; }
 const strips = PARTS.map((p, i) => {
   const d = document.createElement("div"), make = (name, act) => { const b = document.createElement("button"); b.type = "button"; b.textContent = name; b.setAttribute("aria-label", name + " " + p.name); b.onclick = () => { act(); listen(); }; d.append(b); return b; };
@@ -97,10 +97,10 @@ for (const c of [$("bill"), $("band")]) {
 }
 
 // ---------- sound: for each song three stems in five styles, all the same length and always running together (build_stems.py). The
-// drums have a sixth: the original's 808, in full under the original drums and quiet or absent under the others ----------
+// drums have a sixth: the original's 808, which plays only with the original drums ----------
 const url = (n, stem, style) => `stems/${n + 1}/${stem}_${style}.flac`, whole = () => LOOP * SEC;
 const UP = 0.18, DOWN = 0.88, SEND = 1.4;   // seconds the tape takes to get up to speed, and to run down. SEND: how much of a repeat goes into the tail
-let ctx = null, bufs = null, nodes = [], gains = null, bus = null, strip = null, tail = null, throws = null, out = null, going = false, loading = false, halt = 0; const turned = new Map(), doing = all(0), fx = all(null);
+let ctx = null, bufs = null, nodes = [], gains = null, bus = null, strip = null, tail = null, master = null, throws = null, out = null, going = false, loading = false, halt = 0; const turned = new Map(), doing = all(0), fx = all(null);
 // The motor. It was at speed a, p seconds into the record, at time t, and takes d seconds to reach speed b.
 let motor = { t: 0, p: 0, a: 0, b: 0, d: 0 };
 const placeAt = (t) => { const m = motor, u = Math.max(0, t - m.t); return u < m.d ? m.p + m.a * u + ((m.b - m.a) * u * u) / (2 * m.d) : m.p + ((m.a + m.b) / 2) * m.d + m.b * (u - m.d); };
@@ -134,7 +134,7 @@ const fileOf = (n, part, style) => (takes.slots[`${n + 1}/${part}/${style}`] || 
 // same way says how much, so every loop is cut to the exact sample.
 let early = null;
 async function trim(b, u) {
-  if (u.endsWith(".flac")) return b;
+  if (u.includes(".flac")) return b;
   early = early || fetch("stems/tick.m4a").then((r) => r.arrayBuffer()).then((a) => ctx.decodeAudioData(a)).then((t) => { const x = t.getChannelData(0); let at = 0; for (let i = 0; i < x.length; i++) if (Math.abs(x[i]) > Math.abs(x[at])) at = i; return at - Math.round(0.2 * ctx.sampleRate); });
   const from = Math.max(0, (await early) + Math.round(0.1 * ctx.sampleRate)), len = Math.round(whole() * ctx.sampleRate), out = ctx.createBuffer(b.numberOfChannels, len, ctx.sampleRate); for (let c = 0; c < b.numberOfChannels; c++) out.copyToChannel(b.getChannelData(c).subarray(from, from + len), c); return out;
 }
@@ -155,7 +155,7 @@ function change() {
   tune(n); S.beat = 0; bufs = null; turned.clear(); dress(); $("say").textContent = HELP; if (play && !loading) start(); else button();
 }
 function wake() {
-  if (!ctx) { try { navigator.audioSession.type = "playback"; } catch (e) {} ctx = new AudioContext(); tail = Tail.on(ctx); throws = PARTS.map((_, i) => { const g = ctx.createGain(); g.gain.value = sounding(i) ? SEND : 0; g.connect(tail.into); return g; }); } ctx.resume();
+  if (!ctx) { try { navigator.audioSession.type = "playback"; } catch (e) {} ctx = new AudioContext(); master = Master.on(ctx); tail = Tail.on(ctx, master); throws = PARTS.map((_, i) => { const g = ctx.createGain(); g.gain.value = sounding(i) ? SEND : 0; g.connect(tail.into); return g; }); } ctx.resume();
 }
 async function start() {
   if (S.live) { going = true; clearTimeout(halt); out.gain.cancelScheduledValues(ctx.currentTime); out.gain.setTargetAtTime(1, ctx.currentTime, 0.01); turn(1, UP); button(); return; }   // caught while it was running down
@@ -166,7 +166,7 @@ async function start() {
     catch (e) { parcel = null; $("say").textContent = "The sound did not load. Press play to try again."; console.error(e); return; } finally { loading = false; button(); }
     bufs = got; $("say").textContent = HELP;
   }
-  const t = ctx.currentTime + 0.06; if (!out) { out = ctx.createGain(); out.connect(ctx.destination); } out.gain.cancelScheduledValues(0); out.gain.value = 1;
+  const t = ctx.currentTime + 0.06; if (!out) { out = ctx.createGain(); out.connect(master); } out.gain.cancelScheduledValues(0); out.gain.value = 1;
   motor = { t, p: mod(S.beat, LOOP) * SEC, a: 0, b: 1, d: UP }; strip = PARTS.map((_, i) => { const g = ctx.createGain(); g.gain.value = sounding(i) ? 1 : 0; g.connect(out); return g; }); bus = PARTS.map((_, i) => { const g = ctx.createGain(); g.connect(strip[i]); return g; });
   gains = bufs.map((set, k) => set.map((b) => { const n = ctx.createBufferSource(), g = ctx.createGain(); n.buffer = b; n.loop = true; n.loopEnd = whole(); g.gain.value = 0; n.playbackRate.value = 0; ramp(n, motor); n.connect(g).connect(bus[k]); n.start(t, motor.p); nodes.push(n); g.n = n; return g; }));
   S.live = going = true; button();

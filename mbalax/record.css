@@ -17,8 +17,8 @@ main { position: fixed; inset: 0; display: grid; grid-template: minmax(0, 1fr) a
 #styles [aria-pressed=true] { border-color: currentColor; } #styles canvas { display: block; width: 100%; aspect-ratio: 1; margin-bottom: var(--rk-space-1); }
 #hands { display: grid; grid-template-columns: auto auto 1fr; gap: var(--rk-space-2) var(--rk-space-4); align-items: center; }
 #play { min-width: 72px; min-height: 48px; background: var(--t); color: var(--g); border-color: var(--t); }
-#spring, #under { display: inline-flex; white-space: nowrap; align-items: center; gap: var(--rk-space-3); min-height: var(--rk-hit); cursor: pointer; font: 600 0.9375rem Archivo, Arial, sans-serif; }
-#spring input, #under input { --rk-ink: var(--t); --rk-ground: var(--g); --rk-spot: var(--t); --rk-line: var(--t); --rk-dim: var(--t); }
+#spring { display: inline-flex; white-space: nowrap; align-items: center; gap: var(--rk-space-3); min-height: var(--rk-hit); cursor: pointer; font: 600 0.9375rem Archivo, Arial, sans-serif; }
+#spring input { --rk-ink: var(--t); --rk-ground: var(--g); --rk-spot: var(--t); --rk-line: var(--t); --rk-dim: var(--t); }
 #say { grid-column: 1 / -1; margin: 0; font: 400 0.9375rem/1.4 Archivo, Arial, sans-serif; min-height: 2.8em; }
 :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 @media (max-width: 1240px) {
@@ -32,6 +32,6 @@ main { position: fixed; inset: 0; display: grid; grid-template: minmax(0, 1fr) a
   #who { display: flex; align-items: center; justify-content: space-between; } #who h1 { font-size: 2.25rem; margin-bottom: 0; } #who rk-name { width: 6rem; }
   #tracks { grid-area: auto; justify-content: space-between; } #tracks button { font-size: min(1rem, 4.2vw); }
   #styles, #hands { grid-area: auto; } #styles { grid-template-columns: repeat(5, 1fr); } #styles canvas { aspect-ratio: 2; } #styles button { font-size: 0.75rem; }
-  #hands { gap: var(--rk-space-2) var(--rk-space-3); } #spring, #under { gap: var(--rk-space-2); font-size: 0.875rem; } #play { min-width: 60px; }
+  #hands { gap: var(--rk-space-2) var(--rk-space-3); } #spring { gap: var(--rk-space-2); font-size: 0.875rem; } #play { min-width: 60px; }
   #say { font-size: 0.875rem; }
 }

@@ -23,11 +23,11 @@ const Admin = (() => {
   const cells = new Map(); async function bring(slot, id) {
     const [n, p, style] = slot.split("/"); if (id === FIRST) return put(slot, { url: `${at}stems/${n}/${p}_${style}.flac` });
     if (!cells.has(id)) { const r = await fetch(`${at}take/${id}.json`); if (!r.ok) throw new Error(id); cells.set(id, await r.json()); }
-    put(slot, { url: `${at}take/${id}.flac`, cells: cells.get(id).cells, word: cells.get(id).word });
+    put(slot, { url: `${at}take/${id}.flac?mix=1`, cells: cells.get(id).cells, word: cells.get(id).word });
   }
   async function step(i, by) {
     const slot = slotOf(i), V = versions(slot); if (loading || V.length < 2) return; const k = Math.max(0, V.findIndex((t) => t.id === chosenIn(slot))), to = V[mod(k + by, V.length)]; await use(i, slot, to.id);
-    const then = V[mod(k + by * 2, V.length)]; if (then.id !== FIRST && S.live) fetch(`${at}take/${then.id}.flac`).catch(() => {});       // the one after, so the next tap is quick
+    const then = V[mod(k + by * 2, V.length)]; if (then.id !== FIRST && S.live) fetch(`${at}take/${then.id}.flac?mix=1`).catch(() => {});       // the one after, so the next tap is quick
   }
   async function use(i, slot, id) {
     if (id === FIRST) delete data.chosen[slot]; else data.chosen[slot] = id; told = ""; busy[i]++; draw(); const saved = ask({ what: "use", slot, id: id === FIRST ? null : id });
@@ -59,7 +59,7 @@ const Admin = (() => {
       for (const [b, icon, text, by] of [[back, "‹", "version before, ", -1], [next, "›", "next version, ", 1]]) { b.textContent = icon; b.setAttribute("aria-label", text + PARTS[i].name); b.onclick = () => step(i, by); }
       more.onclick = () => { listing = false; part = part === i ? -1 : i; draw(); panel.scrollTop = 0; }; more.setAttribute("aria-label", "words for " + PARTS[i].name); row.append(make("em", "", PARTS[i].name), q.s, q.m, more); q.d.append(back, label, next, row); rows.push({ back, name, sub, next, more, d: q.d, was: "" });
     });
-    desk = make("div"); desk.id = "desk"; const edit = make("label"), sw = make("input", "rk-switch"), go = make("button", "rk-go"), news = make("p"); sw.type = "checkbox"; sw.setAttribute("role", "switch"); edit.append(sw, make("span", "", "versions")); news.setAttribute("role", "status"); sw.onchange = () => { on = sw.checked; if (on && goal.every((v) => !v)) $("styles").children[0].click(); if (!on) { part = -1; listing = false; } draw(); }; go.onclick = async () => { go.disabled = true; await ask({ what: "publish" }); draw(); }; bell = make("button"); bell.id = "bell"; bell.onclick = () => { listing = !listing; part = -1; shown = []; draw(); }; desk.append(edit, go, news); $("under").after(bell); $("hands").append(desk);
+    desk = make("div"); desk.id = "desk"; const edit = make("label"), sw = make("input", "rk-switch"), go = make("button", "rk-go"), news = make("p"); sw.type = "checkbox"; sw.setAttribute("role", "switch"); edit.append(sw, make("span", "", "versions")); news.setAttribute("role", "status"); sw.onchange = () => { on = sw.checked; if (on && goal.every((v) => !v)) $("styles").children[0].click(); if (!on) { part = -1; listing = false; } draw(); }; go.onclick = async () => { go.disabled = true; await ask({ what: "publish" }); draw(); }; bell = make("button"); bell.id = "bell"; bell.onclick = () => { listing = !listing; part = -1; shown = []; draw(); }; desk.append(edit, go, news); $("spring").after(bell); $("hands").append(desk);
     panel = make("section"); panel.id = "words"; panel.hidden = true;
     panel.innerHTML = `<header><h2></h2><button type="button" id="shut">close</button></header><p id="facts"></p><p id="text"></p><div class="keys"><button type="button" class="rk-go" id="perm">two permutations</button><button type="button" class="rk-go rk-go--line" id="bin">throw away</button></div>
       <form><h3>Write a new one</h3><label>What should it sound like?<textarea name="text" rows="4" maxlength="900"></textarea></label><button type="button" id="copy">start from the words above</button>
