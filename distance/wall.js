@@ -3,7 +3,7 @@
 // stroke, and at "original" it is the cover. What is written on the wall is drawn first as plain lines (marks), and the shader then lets the wall take them:
 // chalk catches on the rough of the block, a brush drags its bristles, and a nail goes through the black to the wall underneath.
 //   S.pos[i]   where part i stands: -2 folk, -1 psychedelic, 0 original, 1 rock, 2 metal, and anywhere between
-//   S.wet[i]   how much of it goes into the spring, 0 to 1    S.ring[i]  how much is still ringing    S.hit[i]  how loud it is now    S.t  seconds into the loop
+//   S.wet[i]   how much of it goes into the spring, 0 to 1    S.ring[i]  how much is still ringing    S.hit[i]  how loud it is now    S.t  seconds into the song, or the loop
 const C = { chalk: "#d6d4cb" };
 const STYLES = [{ name: "folk" }, { name: "psychedelic" }, { name: "original" }, { name: "rock" }, { name: "metal" }];
 const COVER = [0, 0.52, 1, 1, 1], CHALK = "#ff0000", BRUSH = "#00ff00", NAIL = "#0000ff";   // COVER: how much of a row is painted black. The three colours are the shader's three kinds of mark
@@ -49,7 +49,7 @@ function word(g, text, x, y, w, h, st, S, i, done, man) {   // man: from where t
     q.strokes.forEach((s, k) => stroke(g, s.filter((p) => p[2] <= share).map(([u, v]) => [at + u * size, y + up + v * size * tall + shake * Math.sin(v * 9 + t * 30)]), st, size, n * 13 + k * 5 + i * 71, t, S.hit[i]));
   });
 }
-// The part's sound along the row, the whole loop from left to right, as strokes made one at a time by hand, like a count kept on a wall: tall where it is loud.
+// The part's sound along the row, the whole song (or loop) from left to right, as strokes made one at a time by hand, like a count kept on a wall: tall where it is loud.
 // Sent into the spring, they lean over and join up into one.
 const SPACE = [7, 7.5, 7, 12, 5.5], tallies = new Map();
 function heights(i, st, n) {   // how tall each of n strokes is, 0 to 1: the loudest moment in its stretch, against the quietest and loudest of the loop
@@ -69,7 +69,7 @@ function sound(g, S, i, x, y, w, reach, st) {
   if (coil > 0.015) { const r = reach * 0.78 * coil, pitch = Math.max(8, reach * 0.36), m = Math.round((w / pitch) * 14), p = []; for (let k = 0; k <= m; k++) { const u = k / m, th = (k / 14) * Math.PI * 2, run = Math.sin(u * 34 - t * 31) * Math.sin(u * 9 + t * 7) * shake; p.push([x + u * w + (rough(k / 14, i + 90) - 0.5) * pitch * 0.75 + Math.sin(th) * r * (0.26 + 0.2 * rough(k / 11, i + 91)) + Math.sin(u * 60 - t * 40) * shake * pitch * 0.6 * Math.sin(Math.PI * u), y + (rough(k / 30, i + 92) - 0.5) * r * 0.16 - Math.cos(th) * r * (0.82 + 0.3 * rough(k / 9, i + 93)) + run * reach * 0.34]); } g.globalAlpha = a0 * Math.min(1, coil * 1.6); g.lineWidth = Math.max(1.4, size * (st === 3 ? 0.06 : 0.032)); line(g, p); }
   g.globalAlpha = a0;
 }
-const drawn = (i, st) => WAVES[song][PARTS[i].name][st], called = (i, st) => WORDS[song][PARTS[i].name][st];
+const drawn = (i, st) => WAVES[form][song][PARTS[i].name][st], called = (i, st) => WORDS[form][song][PARTS[i].name][st];
 function marks(g, P, S) {
   const { W, H } = P; g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; g.fillStyle = "#000"; g.fillRect(0, 0, W, H); g.globalCompositeOperation = "lighter";
   if (S.small) { const st = clamp(Math.round(S.pos[0]) + 2, 0, 4); g.save(); sound(g, { ...S, small: false }, 0, W * 0.04, P.top + P.wall * 0.36, W * 0.92, P.wall * 0.24, st); g.restore(); return; }
@@ -77,7 +77,7 @@ function marks(g, P, S) {
   PARTS.forEach((_, i) => {
     const top = P.top + i * P.row, [a, b, f] = between(S.pos[i]), st = f < 0.5 ? a : b, turn = f < 0.5 ? clamp(1 - f * 2.4, 0, 1) : clamp((f - 0.5) * 2.4, 0, 1); g.globalAlpha = S.heard[i] ? 1 : 0.42;
     word(g, called(i, st), pad, top + (slim ? (P.row - P.hold) * 0.2 : P.row * (i ? 0.07 : 0.13)), wide, slim ? (P.row - P.hold) * 0.69 : P.row * 0.5, st, S, i, turn, way[i]);
-    if (!slim) { const y = top + P.row * (i === 2 ? 0.755 : 0.79); sound(g, S, i, pad, y, wide, P.row * 0.145, st); if (S.back[i] !== null && S.live) { const x = pad + (mod(2 * S.back[i] - S.t, S.long) / S.long) * wide; g.strokeStyle = CHALK; g.lineWidth = 2; g.beginPath(); g.arc(x, y, P.row * 0.13, 0.3, 6.4); g.stroke(); } }
+    if (!slim) { const y = top + P.row * (i === 2 ? 0.755 : 0.79); sound(g, S, i, pad, y, wide, P.row * 0.145, st); if (S.back[i] !== null && S.live) { const x = pad + (around(2 * S.back[i] - S.t) / S.long) * wide; g.strokeStyle = CHALK; g.lineWidth = 2; g.beginPath(); g.arc(x, y, P.row * 0.13, 0.3, 6.4); g.stroke(); } }
   });
 }
 
@@ -107,7 +107,7 @@ void main() {
 }`;
 const Wall = (() => {
   const FILES = ["bare.webp", "black.webp", "order.webp", "disc.webp", "man.webp", "shadow.webp", "ground.webp", "sky.webp", "tooth.png"], SLOTS = ["bare", "black", "order", "disc", "man", "shade", "ground", "sky", "tooth", "mark"]; let gl = null, at = {}, pics = null, sheet = document.createElement("canvas"), pen = null, canvas = null;
-  const loaded = Promise.all(FILES.map((f) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(f)); i.src = "art/" + f; })));
+  const loaded = Promise.all(FILES.map((f) => new Promise((ok, no) => { let go = 0; const get = () => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => (++go < 6 ? setTimeout(get, 400 * 2 ** go) : no(new Error(f))); i.src = "art/" + f + (go ? "?" + go : ""); }; get(); })));   // a picture that gets lost on the way is asked for again: without all of them there is no wall
   function set() {
     const make = (kind, src) => { const s = gl.createShader(kind); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }, prog = gl.createProgram(); gl.attachShader(prog, make(gl.VERTEX_SHADER, "attribute vec2 a; void main() { gl_Position = vec4(a, 0., 1.); }")); gl.attachShader(prog, make(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(prog); gl.useProgram(prog);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(prog, 0, "a"); gl.vertexAttribPointer(gl.getAttribLocation(prog, "a"), 2, gl.FLOAT, false, 0, 0); at = new Proxy({}, { get: (o, k) => (k in o ? o[k] : (o[k] = gl.getUniformLocation(prog, k))) });
