@@ -1,11 +1,11 @@
 // The wall, made of the album cover's own surfaces (art/, cut and carried on by art.py): the block wall, the black paint, the disc, the man, the path and the kerb.
-// It is one fixed, head-on view, as on the cover. The three parts are three rows of the wall. The further a row's style is from folk the more of it is painted, stroke by
+// It is one fixed, head-on view, as on the cover. The three parts are three rows of the wall. The further a row's style is from western the more of it is painted, stroke by
 // stroke, and at "original" it is the cover. What is written on the wall is drawn first as plain lines (marks), and the shader then lets the wall take them:
 // chalk catches on the rough of the block, a brush drags its bristles, and a nail goes through the black to the wall underneath.
-//   S.pos[i]   where part i stands: -2 folk, -1 psychedelic, 0 original, 1 rock, 2 metal, and anywhere between
+//   S.pos[i]   where part i stands: -2 western, -1 psych folk, 0 original, 1 psych rock, 2 metal, and anywhere between
 //   S.wet[i]   how much of it goes into the spring, 0 to 1    S.ring[i]  how much is still ringing    S.hit[i]  how loud it is now    S.t  seconds into the song, or the loop
 const C = { chalk: "#d6d4cb" };
-const STYLES = [{ name: "folk" }, { name: "psychedelic" }, { name: "original" }, { name: "rock" }, { name: "metal" }];
+const STYLES = ["western", "psych-folk", "original", "psych-rock", "metal"].map((name) => ({ name, says: name.replace("-", " ") }));   // name: as in takes.json. says: as people read it
 const COVER = [0, 0.52, 1, 1, 1], CHALK = "#ff0000", BRUSH = "#00ff00", NAIL = "#0000ff";   // COVER: how much of a row is painted black. The three colours are the shader's three kinds of mark
 // what a line is drawn in, by style: on the bare wall, and on the black
 const ONWALL = [[0.055, 0.057, 0.068], [0.13, 0.2, 0.42], [0.055, 0.057, 0.068], [0.55, 0.1, 0.075], [0.1, 0.1, 0.11]], ONDARK = [[0.78, 0.78, 0.74], [0.56, 0.68, 0.88], [0.8, 0.8, 0.76], [0.66, 0.13, 0.09], [0.86, 0.87, 0.85]];

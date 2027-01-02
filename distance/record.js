@@ -14,7 +14,7 @@ const WAVES = { loop: table((s, p) => s.waves[p]), whole: table((s, p) => s.whol
 
 // ---------- the page ----------
 let home = 2; const goal = all(0), pull = all(0), snap = document.querySelector("#snap input");
-STYLES.forEach((s, i) => { const b = document.createElement("button"); b.type = "button"; b.append(document.createElement("canvas"), s.name); b.onclick = () => { home = i; goal.fill(i - 2); pressed(); }; $("styles").append(b); });
+STYLES.forEach((s, i) => { const b = document.createElement("button"); b.type = "button"; b.append(document.createElement("canvas"), s.says); b.onclick = () => { home = i; goal.fill(i - 2); pressed(); }; $("styles").append(b); });
 function dress() { [...$("styles").children].forEach((b, i) => Wall.tile(b.firstChild, rest(i))); sign($("sign"), "distance from view", C.chalk); pressed(); }
 const pressed = () => [...$("styles").children].forEach((b, i) => b.setAttribute("aria-pressed", goal.every((v) => v === i - 2)));
 const HELP_LOOP = "Pull a part sideways to change its style. Pull it up for spring reverb, or down to play it backwards.", HELP = "Pull a part sideways for its style, up for spring reverb, or down for backwards. Tap the wall to jump.", help = () => (form === "loop" ? HELP_LOOP : HELP);
@@ -56,7 +56,7 @@ const grabs = new Map();
       if (dt > 0) { const fast = (g.ly - e.clientY) / dt; if (fast > 1.3 && up > 24 && !g.knocked) { g.knocked = true; knock(g.i, clamp(fast / 4, 0.3, 1)); } if (fast < 0.1) g.knocked = false; }
     }
     if (dt > 0) { g.ly = e.clientY; g.lt = e.timeStamp; }
-    if (g.axis) $("say").textContent = g.axis === "style" ? called(g.i, Math.round(goal[g.i]) + 2) + ", " + STYLES[Math.round(goal[g.i]) + 2].name : doing[g.i] ? "backwards" : pull[g.i] > 0 ? "spring reverb" : help();
+    if (g.axis) $("say").textContent = g.axis === "style" ? called(g.i, Math.round(goal[g.i]) + 2) + ", " + STYLES[Math.round(goal[g.i]) + 2].says : doing[g.i] ? "backwards" : pull[g.i] > 0 ? "spring reverb" : help();
   });
   for (const t of ["pointerup", "pointercancel"]) c.addEventListener(t, (e) => {
     const g = grabs.get(e.pointerId); if (!g) return; grabs.delete(e.pointerId); move(g.i, false); pull[g.i] = 0; throwIn(g.i);
@@ -94,7 +94,7 @@ function rig() {
   try { navigator.audioSession.type = "playback"; } catch (e) {} ctx = new AudioContext(); master = Master.on(ctx); master.song(song, 0);
   out = ctx.createGain(); out.connect(master.into); tank = Spring.on(ctx); tank.out.disconnect(); tank.out.connect(master.into); const gain = (v, to) => { const g = ctx.createGain(); g.gain.value = v; g.connect(to); return g; };
   dry = PARTS.map(() => gain(1, out)); throws = PARTS.map(() => gain(0, tank.into)); strip = PARTS.map((_, i) => { const g = gain(sounding(i) ? 1 : 0, dry[i]); g.connect(throws[i]); return g; }); bus = PARTS.map((_, i) => gain(1, strip[i]));
-  ears = strip.map((g) => { const a = ctx.createAnalyser(); a.fftSize = 1024; g.connect(a); return a; }); voices = PARTS.map((_, i) => STYLES.map(() => ({ g: gain(0, bus[i]), was: 0, q: [] }))); setInterval(tend, 250);
+  ears = strip.map((g) => { const a = ctx.createAnalyser(); a.fftSize = 1024; g.connect(a); return a; }); voices = PARTS.map((_, i) => STYLES.map(() => ({ g: gain(0, bus[i]), q: [], share: 0 }))); setInterval(tend, 250);
 }
 // A call, Siri or a locked phone can stop all sound on the page, and Safari does not always start it again by itself.
 const wake = () => { if (ctx && going && ctx.state !== "running") ctx.resume().catch(() => {}); };
@@ -129,17 +129,19 @@ function load(n, i, st, k, f = form) {
   x = { b: null, tries: 0 }; shelf.set(u, x); x.got = (async () => { const r = await get(u); if (!r.ok) throw new Error(u); x.b = await trim(await ctx.decodeAudioData(await r.arrayBuffer()), u, lengthOf(n, k, f), f === "loop" ? 0 : TAIL); return x.b; })();
   x.got.then(tend, () => setTimeout(() => { if (shelf.get(u) === x) shelf.delete(u); }, 1500)); return x.got;   // one that failed is asked for again a little later
 }
-const inUse = (i) => { const [a, b, f] = between(S.pos[i]), [c, d, g] = between(goal[i]); return [...new Set([f < 0.99 ? a : b, f > 0.01 ? b : a, g < 0.99 ? c : d, g > 0.01 ? d : c])]; };
+const inUse = (i) => { const [c, d, g] = between(goal[i]); return [...new Set([g < 0.99 ? c : d, g > 0.01 ? d : c, ...(voices && S.live ? STYLES.map((_, st) => st).filter((st) => voices[i][st].share > 0) : [])])]; };   // where it is going, and whatever can still be heard
 const nearby = (i) => { const u = inUse(i); return STYLES.map((_, st) => st).filter((st) => form === "loop" || u.some((v) => Math.abs(v - st) <= 1)); };
 const first = (n, p, f = form) => Promise.all(PARTS.flatMap((_, i) => inUse(i).map((st) => load(n, i, st, pieceAt(p, f), f))));
 
 // ---------- keeping it running ----------
 // A piece fades in over the first 6 ms of its time, while the one before it, which is the same sound there, fades out.
 function handover(x, t) {
-  const g = x.e.gain; g.cancelScheduledValues(t); if (t > x.t0) g.setValueAtTime(1, t); else { g.setValueAtTime(x.soft ? 0 : 1, x.t0); if (x.soft) g.linearRampToValueAtTime(1, x.t0 + x.soft); }
+  const g = x.e.gain; g.cancelScheduledValues(t); if (t > x.t0) g.setValueAtTime(1, t); else { g.setValueAtTime(x.soft ? 0 : 1, x.t0); if (x.soft > 0.1) g.linearRampToValueAtTime(0.71, x.t0 + x.soft / 2); if (x.soft) g.linearRampToValueAtTime(1, x.t0 + x.soft); }
   const t1 = x.until(); if (x.loop || !isFinite(t1)) return; if (t1 > t) { g.setValueAtTime(1, t1); g.linearRampToValueAtTime(0, t1 + LAP); }
 }
 function play(q, to, b, at, t, soft, until, more) { const n = ctx.createBufferSource(), e = ctx.createGain(), x = { n, e, t0: t, soft, until, b, ...more }; n.buffer = b; if (x.loop) { n.loop = true; n.loopEnd = whole(); } follow(n, t); n.connect(e).connect(to); handover(x, t); n.start(t, Math.max(0, at)); n.onended = () => { x.over = true; tend(); }; q.push(x); return x; }
+// The same style in another version: the old one gives way while the new one comes in, as loud together as either alone.
+const SWAP = 0.3, giveWay = (x, t) => { const g = x.e.gain; g.cancelScheduledValues(t); g.setValueAtTime(1, t); g.linearRampToValueAtTime(0.71, t + SWAP / 2); g.linearRampToValueAtTime(0, t + SWAP); x.n.stop(t + SWAP + 0.02); };
 const retire = (x, t = ctx.currentTime, soft = 0.02) => { x.e.gain.cancelScheduledValues(t); x.e.gain.setTargetAtTime(0, t, soft); x.n.stop(Math.max(t, x.t0) + soft * 8); };
 let tending = false;
 function tend() {
@@ -152,7 +154,7 @@ function tend() {
         const u = fileOf(song, i, st, k), x = shelf.get(u); keep.add(u); if (!x) { if (k >= k0) ask[(used.includes(st) ? 0 : 2) + (k - k0)].push([i, st, k]); continue; } if (k < k0 || !x.b) continue;
         const had = v.q.find((y) => y.k === k); if (had && had.b === x.b) continue;
         const start = k * PIECE, t = Math.max(now + 0.03, k > k0 ? timeAt(start) : 0); if (!isFinite(t)) continue; const from = placeAt(t); if (!all8 && from >= start + lengthOf(song, k, form)) continue;
-        play(v.q, v.g, x.b, all8 ? mod(from, whole()) : from - start, t, k > k0 ? LAP : k || from > 0.05 ? 0.012 : 0, () => timeAt(start + PIECE), { k, loop: all8 }); if (had) { retire(had, t); v.q = v.q.filter((y) => y !== had); }
+        play(v.q, v.g, x.b, all8 ? mod(from, whole()) : from - start, t, had ? SWAP : k > k0 ? LAP : k || from > 0.05 ? 0.012 : 0, () => timeAt(start + PIECE), { k, loop: all8 }); if (had) { giveWay(had, t); v.q = v.q.filter((y) => y !== had); }
       }
     }); backing(i, keep); });
     ask.flat().forEach(([i, st, k]) => load(song, i, st, k).catch(() => {}));
@@ -161,14 +163,25 @@ function tend() {
     for (const u of shelf.keys()) if (!keep.has(u)) shelf.delete(u); weigh();
   } finally { tending = false; }
 }
-// How much of each style is heard. A style whose sound has not arrived yet lends its place to the nearest one that has.
+// How much of each style is heard. Every style has a share, and a part's shares add up to 1. A change goes straight from what is heard to what is asked for, never through the styles in between,
+// slow at both ends and quickest in the middle; under a finger it keeps up with the finger. While a style's sound has not arrived, what was playing stays.
+// The whole change is given to the sound's own clock at once, so it is as smooth on a slow phone as on a fast one.
+// ALIKE: how nearly the same wave two styles of a part are, 0 to 1, measured over all versions. Two basses add up to more than two drum kits do; this keeps the middle of a change as loud as its ends.
+const ALIKE = { any: [0.22, 0.65, 0.13], original: [0.03, 0.54, 0.03], heavy: [0.43, 0.76, 0.17] }, alike = (i, a, b) => ALIKE[a === 2 || b === 2 ? "original" : a > 2 && b > 2 ? "heavy" : "any"][i], EASE = 7, HELD = 32, paths = all(null);   // EASE, HELD: how fast, a second
+// Where a change is, d seconds in: each style's share, and how fast that is moving.
+function along(P, d) { const fall = Math.exp(-P.w * d), over = P.w * d > 14; return P.from.map(([s, v], j) => { const x = s - P.want[j], k = v + P.w * x; return over ? [P.want[j], 0] : [clamp(P.want[j] + (x + k * d) * fall, 0, 1), (v - P.w * k * d) * fall]; }); }
+function gains(i, now) { let sum = 0; for (let a = 0; a < 5; a++) if (now[a][0]) for (let b = 0; b < 5; b++) if (now[b][0]) sum += a === b ? now[a][0] : alike(i, a, b) * Math.sqrt(now[a][0] * now[b][0]); return now.map(([s]) => (s ? Math.sqrt(s / sum) : 0)); }
 function weigh() {
   const now = ctx.currentTime; voices.forEach((set, i) => {
-    const [a, b, f] = between(S.pos[i]), here = set.map((v) => v.q.some((x) => x.t0 <= now + 0.02 && !x.over)), w = [0, 0, 0, 0, 0]; if (!here.includes(true)) here.fill(true);
-    for (const [st, v] of [[a, Math.cos((f * Math.PI) / 2)], [b, Math.sin((f * Math.PI) / 2)]]) { let to = st; if (!here[st]) here.forEach((h, j) => { if (h && (!here[to] || Math.abs(j - S.pos[i] - 2) < Math.abs(to - S.pos[i] - 2))) to = j; }); w[to] = Math.hypot(w[to], v); }
-    set.forEach((v, j) => { const x = Math.min(1, w[j]); if (Math.abs(x - v.was) < 0.0005) return; v.was = x; v.g.gain.setTargetAtTime(x, now, 0.02); });
+    const P = paths[i], is = P ? along(P, now - P.t) : null, [a, b, f] = between(goal[i]), here = set.map((v) => v.q.some((x) => x.t0 <= now + 0.02 && !x.over)), want = [0, 0, 0, 0, 0]; if (is) set.forEach((v, j) => (v.share = is[j][0])); if (!here.includes(true)) here.fill(true);
+    for (const [st, v] of [[a, Math.cos((f * Math.PI) / 2) ** 2], [b, Math.sin((f * Math.PI) / 2) ** 2]]) { if (v < 1e-9) continue; let to = st; if (!here[st]) here.forEach((h, j) => { const more = set[j].share - set[to].share; if (h && (!here[to] || more > 1e-6 || (Math.abs(more) <= 1e-6 && Math.abs(j - st) < Math.abs(to - st)))) to = j; }); want[to] += v; }
+    const w = [...grabs.values()].some((g) => g.i === i && g.axis === "style") ? HELD : EASE; if (P && want.every((v, j) => Math.abs(v - P.want[j]) < 1e-4) && (w === P.w || now - P.t > 14 / P.w)) return;
+    const Q = (paths[i] = { t: now, w, want, from: is || want.map((v) => [v, 0]) }), step = w === HELD ? 0.012 : 0.02, live = set.map((_, j) => want[j] > 0 || Q.from[j][0] > 0), n = is ? Math.ceil(14 / w / step) : 0;
+    const put = (d, how) => { const g = gains(i, along(Q, d)); set.forEach((v, j) => { if (live[j]) v.g.gain[how](g[j], now + d); }); }; set.forEach((v, j) => { v.share = Q.from[j][0]; v.g.gain.cancelScheduledValues(now); if (!live[j]) v.g.gain.setValueAtTime(0, now); });
+    put(0, "setValueAtTime"); for (let k = 1; k <= n; k++) put(k === n ? 15 / w : k * step, "linearRampToValueAtTime");
   });
 }
+const settle = () => { paths.fill(null); for (const v of voices.flat()) v.share = 0; };   // nothing is playing, so the next sound starts where it is asked for
 // The same place, for the ear: part i's new version for style st takes over in time, whether or not the record is running.
 async function swap(i, st) { if (!ctx || form !== "loop" || !S.live) return; await load(song, i, st, 0); tend(); }
 // Another song: the tape runs down, and comes up again on the new one from its start. Every part stays in the style it was in.
@@ -192,7 +205,7 @@ async function start() {
   try { await ready; for (let n = -1, f = ""; n !== song || f !== form; ) { n = song; f = form; await first(n, S.t); } }   // if another song was picked meanwhile, load that instead
   catch (e) { $("say").textContent = "The sound did not load. Press play to try again."; console.error(e); return; } finally { clearTimeout(wait); loading = false; button(); }
   $("say").textContent = help(); const t = ctx.currentTime + 0.05; out.gain.cancelScheduledValues(0); out.gain.value = 1; motor = { t, p: S.t, a: 0, b: 1, d: UP }; for (const b of bus) { b.gain.cancelScheduledValues(0); b.gain.value = 1; }
-  S.live = going = true; tend(); button();
+  settle(); S.live = going = true; tend(); button();
 }
 // It runs down like a tape, and next time it carries on from where it stopped.
 function stop() {
