@@ -54,7 +54,7 @@ function drawBill(g, W, H, S) {
 let home = 2; const goal = all(0), speed = all(0), lift = all(0), spring = document.querySelector("#spring input");
 function paint(c, draw, state) { const d = Math.min(2, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight; if (!w || !h) return; const W = Math.round(w * d), H = Math.round(h * d); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } const g = c.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); draw(g, w, h, state); }
 STYLES.forEach((s, i) => { const b = document.createElement("button"); b.type = "button"; b.append(document.createElement("canvas"), s.name); b.onclick = () => { home = i; goal.fill(i - 2); dress(); }; $("styles").append(b); });
-function dress() { const s = STYLES[home]; for (const [k, v] of [["--g", s.g], ["--s", s.s], ["--t", s.t]]) document.body.style.setProperty(k, v); [...$("styles").children].forEach((b, i) => paint(b.firstChild, drawBill, rest(i))); pressed(); }
+function dress() { const s = STYLES[home]; for (const [k, v] of [["--g", s.g], ["--s", s.s], ["--t", s.t]]) document.documentElement.style.setProperty(k, v); [...$("styles").children].forEach((b, i) => paint(b.firstChild, drawBill, rest(i))); pressed(); }
 const pressed = () => [...$("styles").children].forEach((b, i) => b.setAttribute("aria-pressed", goal.every((v) => v === i - 2)));
 const HELP = "Pull a part sideways to change its style. Pull it up to repeat, or down to play it backwards, and let go to carry on.";
 $("say").textContent = HELP; addEventListener("resize", dress);
@@ -130,8 +130,9 @@ async function swap(i, st) {
   if (!bufs || !loop) return; const u = fileOf(song, PARTS[i].name, STYLES[st].name), set = bufs, key = i + "/" + st; newest[key] = u;
   const got = await fetch(u); if (!got.ok) throw new Error(u); const b = await ctx.decodeAudioData(await got.arrayBuffer()).then((b) => trim(b, u)); if (newest[key] !== u || bufs !== set) return;
   turned.delete(set[i][st]); set[i][st] = b; if (!gains || !S.live) return;
-  const t = ctx.currentTime + 0.03, end = motor.t + motor.d, old = gains[i][st], g = ctx.createGain(), n = ctx.createBufferSource(); n.buffer = b; n.loop = true; n.loopEnd = whole(); g.gain.value = 0; n.playbackRate.setValueAtTime(speedAt(t), t); if (end > t) n.playbackRate.linearRampToValueAtTime(motor.b, end);
-  n.connect(g).connect(bus[i]); n.start(t, mod(placeAt(t), whole())); g.n = n; nodes.push(n); gains[i][st] = g; nodes = nodes.filter((q) => q !== old.n); old.gain.cancelScheduledValues(ctx.currentTime); old.gain.setTargetAtTime(0, t, 0.02); old.n.stop(t + 0.2);
+  const t = ctx.currentTime + 0.03, end = motor.t + motor.d, g = gains[i][st], old = { n: g.n, l: g.l }, l = ctx.createGain(), n = ctx.createBufferSource(); n.buffer = b; n.loop = true; n.loopEnd = whole(); n.playbackRate.setValueAtTime(speedAt(t), t); if (end > t) n.playbackRate.linearRampToValueAtTime(motor.b, end);
+  n.connect(l).connect(g); n.start(t, mod(placeAt(t), whole())); g.n = n; g.l = l; nodes.push(n); nodes = nodes.filter((q) => q !== old.n); likes.delete(set[i]);
+  l.gain.value = 0; l.gain.setTargetAtTime(1, t, 0.04); old.l.gain.setTargetAtTime(0, t, 0.04); old.n.stop(t + 0.4);
 }
 const fileOf = (n, part, style) => (takes.slots[`${n + 1}/${part}/${style}`] || {}).url || url(n, part, style).replace("flac", takes.format);
 // Compressed files have a little of the loop's end before it and of its start after it, and each browser adds its own silence in front. A tick made the
@@ -174,7 +175,7 @@ async function start() {
   }
   const t = ctx.currentTime + 0.06; if (!out) { out = ctx.createGain(); out.connect(master); } out.gain.cancelScheduledValues(0); out.gain.value = 1;
   motor = { t, p: mod(S.beat, LOOP) * SEC, a: 0, b: 1, d: UP }; strip = PARTS.map((_, i) => { const g = ctx.createGain(); g.gain.value = sounding(i) ? 1 : 0; g.connect(out); return g; }); bus = PARTS.map((_, i) => { const g = ctx.createGain(); g.connect(strip[i]); return g; });
-  gains = !loop ? PARTS.map((p, k) => Array.from({ length: p.name === "drums" ? 6 : 5 }, () => { const g = ctx.createGain(); g.gain.value = 0; g.connect(bus[k]); return g; })) : bufs.map((set, k) => set.map((b) => { const n = ctx.createBufferSource(), g = ctx.createGain(); n.buffer = b; n.loop = true; n.loopEnd = whole(); g.gain.value = 0; n.playbackRate.value = 0; ramp(n, motor); n.connect(g).connect(bus[k]); n.start(t, motor.p); nodes.push(n); g.n = n; return g; }));
+  gains = !loop ? PARTS.map((p, k) => Array.from({ length: p.name === "drums" ? 6 : 5 }, () => { const g = ctx.createGain(); g.gain.value = 0; g.connect(bus[k]); return g; })) : bufs.map((set, k) => set.map((b) => { const n = ctx.createBufferSource(), g = ctx.createGain(); n.buffer = b; n.loop = true; n.loopEnd = whole(); g.gain.value = 0; n.playbackRate.value = 0; ramp(n, motor); const l = ctx.createGain(); n.connect(l).connect(g).connect(bus[k]); n.start(t, motor.p); nodes.push(n); g.n = n; g.l = l; return g; }));
   S.live = going = true; balance(true); if (!loop) tend(); button();
 }
 // It runs down like a tape, and next time it carries on from where it stopped.
@@ -275,8 +276,34 @@ function pull(i, st, d, from, what, t, g) {
 }
 // sec seconds of a piece from at, back to front. Turning takes a phone a moment, so only what is needed is turned, and it starts a little later if it has to.
 function turnedPart(b, at, sec) { const o = Math.max(0, Math.round(at * b.sampleRate)), m = Math.min(b.length - o, Math.round(sec * b.sampleRate)), r = ctx.createBuffer(b.numberOfChannels, m, b.sampleRate); for (let c = 0; c < b.numberOfChannels; c++) r.copyToChannel(b.getChannelData(c).slice(o, o + m).reverse(), c); return r; }
-// How loud each style of each part is. Straight away when it starts, since a page that is not being drawn never gets to the frame.
-function balance(now) { if (gains) gains.forEach((set, k) => { const [a, b, f] = between(S.pos[k]); set.forEach((g, j) => { const v = j === a ? Math.cos((f * Math.PI) / 2) : j === b ? Math.sin((f * Math.PI) / 2) : j === 5 ? weight(S.pos[k]) : 0; now ? g.gain.setValueAtTime(v, ctx.currentTime) : g.gain.setTargetAtTime(v, ctx.currentTime, 0.02); }); }); }
+// How loud each style of each part is. Under a finger it follows the finger through the styles between. Let go, or tapped, it fades straight from what is heard to the
+// style it is going to, without passing through the ones between, over one beat. Two versions of a part play the same notes, so some are nearly the same
+// wave and would swell by up to 3 dB half way: how alike they are is measured, and the sum is kept equally loud. The whole fade is given to the audio clock at
+// once, so a page that draws slowly, or not at all, still fades smoothly.
+const STEPS = 16, mixes = [], likes = new WeakMap();
+function alike(k) {
+  const d = loop ? null : decks.get(pieceAt(beatNow())), set = loop ? bufs && bufs[k] : d && d.set && d.set[k]; if (!set) return null; if (likes.has(set)) return likes.get(set);
+  const e = all5(0), r = e.map(() => all5(0)), two = (a, b) => { let v = 0; for (let c = 0; c < Math.min(2, a.numberOfChannels, b.numberOfChannels); c++) { const x = a.getChannelData(c), y = b.getChannelData(c), n = Math.min(x.length, y.length); for (let i = 0; i < n; i += 11) v += x[i] * y[i]; } return v; };
+  for (let a = 0; a < 5; a++) if (set[a]) e[a] = two(set[a], set[a]);
+  for (let a = 0; a < 5; a++) for (let b = a + 1; b < 5; b++) r[a][b] = r[b][a] = e[a] > 1e-6 && e[b] > 1e-6 ? clamp(two(set[a], set[b]) / Math.sqrt(e[a] * e[b]), 0, 1) : 0;
+  likes.set(set, r); return r;
+}
+const all5 = (v) => Array(5).fill(v);
+function even(w, r) { let p = 0; for (let a = 0; a < 5; a++) for (let b = 0; b < 5; b++) if (w[a] && w[b]) p += w[a] * w[b] * (a === b ? 1 : r ? r[a][b] : 0); return p > 1e-9 ? w.map((v) => v / Math.sqrt(p)) : w; }
+function towards(pos, r) { const [a, b, f] = between(pos), w = all5(0); w[a] = Math.cos((f * Math.PI) / 2); w[b] = f ? Math.sin((f * Math.PI) / 2) : 0; return even(w, r); }
+function mixAt(m, t) { const u = m.d ? clamp((t - m.t) / m.d, 0, 1) : 1, q = ((1 - Math.cos(u * Math.PI)) * Math.PI) / 4; return u === 1 ? m.to : even(m.to.map((v, j) => Math.cos(q) * m.from[j] + Math.sin(q) * v), m.r); }
+function balance(now) {
+  if (!gains) return; const t = ctx.currentTime, at = (w, j) => w[j === 5 ? ORIGINAL : j];   // the 808 goes with the original drums
+  gains.forEach((set, k) => {
+    const m = mixes[k], held = !now && [...grabs.values()].some((g) => g.i === k && g.axis === "style"), key = held ? "held" + S.pos[k] : "to" + goal[k]; if (!now && m && m.key === key) return;
+    if (now || !m) { const to = towards(goal[k], alike(k)); mixes[k] = { key, to, from: to, t, d: 0 }; set.forEach((g, j) => { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(at(to, j), t); }); return; }
+    const r = alike(k), from = mixAt(m, t);
+    if (held) { const to = towards(S.pos[k], r); mixes[k] = { key, to, from: to, t, d: 0 }; set.forEach((g, j) => { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(at(to, j), t, 0.035); }); return; }
+    const to = towards(goal[k], r), far = Math.min(1, Math.hypot(...to.map((v, j) => v - from[j])) / Math.SQRT2), f = (mixes[k] = { key, to, from, r, t, d: Math.max(0.12, SEC * Math.sqrt(far)) }), step = f.d / STEPS;
+    const ws = Array.from({ length: STEPS }, (_, s) => mixAt(f, t + (s + 1) * step + 1e-6)); ws[STEPS - 1] = to;
+    set.forEach((g, j) => { g.gain.cancelScheduledValues(t); ws.forEach((w, s) => g.gain.setTargetAtTime(at(w, j), t + s * step, step / 2)); });
+  });
+}
 
 // ---------- every frame ----------
 let last = performance.now();

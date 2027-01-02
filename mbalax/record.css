@@ -1,6 +1,6 @@
 /* The record, opened out: the bill on the left, the line-up on the right, the facts along the foot. */
-html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
-main { position: fixed; inset: 0; display: grid; grid-template: minmax(0, 1fr) auto / 1fr 1fr; background: var(--g); color: var(--t); user-select: none; -webkit-user-select: none; }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--g); }   /* Safari on a phone colours its bars like this. It stops following it as soon as something position: fixed reaches the edge */
+main { position: absolute; inset: 0; display: grid; grid-template: minmax(0, 1fr) auto / 1fr 1fr; background: var(--g); color: var(--t); user-select: none; -webkit-user-select: none; }
 /* Each drawing lies inside a box that the grid sizes. Safari gives a canvas standing in the grid itself the height of the whole page. */
 #bill-place, #band-place { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
 #bill, #band { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; } #bill:active, #band:active { cursor: grabbing; }
