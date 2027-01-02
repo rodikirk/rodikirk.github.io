@@ -153,7 +153,7 @@ function files(n) {
 let next = null;
 function pick(n) {
   if (n === (next ? next.n : song)) return;
-  next = { ...next, n, play: next ? next.play : going || loading }; if (next.play) loop ? files(n) : raw(n, 0).catch(() => {}); button(); if (S.live) stop(); else change();
+  next = { ...next, n, play: next ? next.play : going || loading }; if (next.play) loop ? files(n) : ahead(n, 0).catch(() => {}); button(); if (S.live) stop(); else change();
 }
 function change() {
   const { n, play, to } = next, was = S.beat; next = null; for (let i = 0; i < N; i++) move(i, 0); grabs.clear(); lift.fill(0);
@@ -167,9 +167,9 @@ function wake() {
 async function start() {
   if (S.live) { going = true; clearTimeout(halt); out.gain.cancelScheduledValues(ctx.currentTime); out.gain.setTargetAtTime(1, ctx.currentTime, 0.01); turn(1, UP); button(); return; }   // caught while it was running down
   wake(); if (!known) { loading = true; button(); await ready; loading = false; } tail.time(SEC * 2 / 3);
-  if (loop ? !bufs : !unpacked(pieceAt(S.beat))) {
+  if (loop ? !bufs : !enough(pieceAt(S.beat))) {
     loading = true; button(); $("say").textContent = "Loading the song."; let got = null, n;
-    try { if (!loop) { let c; do { n = song; c = pieceAt(S.beat); await ready; await unpack(c); } while (n !== song || (!loop && c !== pieceAt(S.beat))); if (loop) throw new Error("changed"); } else do { n = song; const raw = await files(n); if (n !== song) continue; parcel = null; got = await Promise.all(raw.map((set) => Promise.all(set.map((f) => ctx.decodeAudioData(f.a).then((b) => trim(b, f.u)))))); } while (n !== song); }   // if another song was picked meanwhile, load that instead
+    try { if (!loop) { let c; do { n = song; c = pieceAt(S.beat); await ready; trouble = null; while (n === song && !loop && c === pieceAt(S.beat) && !enough(c)) { load(); await new Promise((r) => setTimeout(r, 30)); if (trouble) throw trouble; } } while (n !== song || (!loop && c !== pieceAt(S.beat))); if (loop) throw new Error("changed"); } else do { n = song; const raw = await files(n); if (n !== song) continue; parcel = null; got = await Promise.all(raw.map((set) => Promise.all(set.map((f) => ctx.decodeAudioData(f.a).then((b) => trim(b, f.u)))))); } while (n !== song); }   // if another song was picked meanwhile, load that instead
     catch (e) { parcel = null; $("say").textContent = "The sound did not load. Press play to try again."; console.error(e); return; } finally { loading = false; button(); }
     bufs = got; $("say").textContent = HELP;
   }
@@ -198,8 +198,8 @@ function move(i, what) {
   const d = loop ? null : was > 0 && what > 0 && S.roll[i] ? S.roll[i].d : decks.get(pieceAt(from));
   S.roll[i] = what > 0 ? { from, step: what - 1, d } : null; S.back[i] = what < 0 ? from : null; if (!S.live) return;
   if (!what) { quiet(i, ctx.currentTime); bus[i].gain.cancelScheduledValues(ctx.currentTime); bus[i].gain.setTargetAtTime(1, ctx.currentTime, 0.004); return; }
-  if (!going || (!loop && !(d && d.set))) return;
-  const st = clamp(Math.round(S.pos[i]) + 2, 0, 4), beat = Math.ceil(now * 6 + 0.1) / 6, t = Math.max(ctx.currentTime, timeOf(was > 0 ? beat : from)), g = ctx.createGain(), off = mod(from, LOOP) * SEC;
+  if (!going || (!loop && !d)) return;
+  const st = !loop && mixes[i] ? mixes[i].to.indexOf(Math.max(...mixes[i].to)) : clamp(Math.round(S.pos[i]) + 2, 0, 4), beat = Math.ceil(now * 6 + 0.1) / 6, t = Math.max(ctx.currentTime, timeOf(was > 0 ? beat : from)), g = ctx.createGain(), off = mod(from, LOOP) * SEC; if (!loop && !has(d, i, st)) return;
   quiet(i, t); g.connect(strip[i]); g.connect(throws[i]);
   if (!loop) { const at = pull(i, st, d, from, what, t, g); bus[i].gain.cancelScheduledValues(ctx.currentTime); bus[i].gain.setTargetAtTime(0, at, 0.003); return; }
   const ns = [[bufs[i][st], 1], ...(bufs[i][5] ? [[bufs[i][5], weight(st - 2)]] : [])].map(([b, v]) => { const n = ctx.createBufferSource(), l = ctx.createGain(); l.gain.value = v; n.loop = true; n.connect(l).connect(g); if (what > 0) { n.buffer = b; const o = Math.min(off, whole() - ROLL[what - 1] * SEC); n.loopStart = o; n.loopEnd = o + ROLL[what - 1] * SEC; n.start(t, o); } else { n.buffer = reversed(b); n.start(t, mod(whole() - off, whole())); } return n; });
@@ -209,7 +209,7 @@ function move(i, what) {
 // ---------- whole songs. Each part and style is cut into pieces of 32 beats (song.py). The piece that is playing and the next one are unpacked, all styles of
 // them, and they are joined over a few milliseconds of the sound they share. ----------
 let listed = ""; const CUT = 32, PRE = 0.1, JOIN = 0.008, decks = new Map(), raws = new Map(), WHOLE = [];
-const pieceAt = (beat) => clamp(Math.floor(beat / CUT + 1e-6), 0, Math.ceil(LOOP / CUT) - 1), unpacked = (c) => decks.has(c) && decks.get(c).set;
+const pieceAt = (beat) => clamp(Math.floor(beat / CUT + 1e-6), 0, Math.ceil(LOOP / CUT) - 1);
 async function songs() { try { const r = await fetch("songs.json", { cache: "no-store" }); const t = r.ok ? await r.text() : ""; if (t && t !== listed) { listed = t; FULL = JSON.parse(t); decks.clear(); raws.clear(); WHOLE.length = 0; if (loop && !bufs && !S.live) loop = false; measure(); } } catch (e) { console.error(e); } }
 // How long what is playing is, and its drawings and hits.
 function measure() {
@@ -223,38 +223,69 @@ function measure() {
 function hits() { PARTS.forEach((p, i) => { p.all = WHOLE[song].hits[i]; }); }
 const FLAT = Object.assign([{ k: 0, n: 0, at: 0, loud: 0, ring: 0, fine: 0, low: 0 }], { of: Array(5000).fill(0) });
 function drawn(part, st) { return loop ? SOUNDS[song][part][st] : (WHOLE[song] && WHOLE[song].cells && WHOLE[song].cells[part][st]) || FLAT; }
-function raw(n, c) {
-  const key = n + "/" + c; if (!raws.has(key)) { const got = ready.then(() => Promise.all(PARTS.map((p) => Promise.all([...STYLES.map((s) => [p.name, s.name]), ...(p.name === "drums" ? [["808", "original"]] : [])].map(async ([part, style]) => { const q = FULL.slots[`${n + 1}/${part}/${style}`]; if (!q.pieces[c]) return null; const u = `${q.url}${c}.m4a?v=${q.v}`, r = await fetch(u); if (!r.ok) throw new Error(u); return r.arrayBuffer(); }))))); raws.set(key, got); got.catch(() => { if (raws.get(key) === got) raws.delete(key); }); }
-  return raws.get(key);
+const MAKES = (i) => (PARTS[i].name === "drums" ? [0, 1, 2, 3, 4, 5] : [0, 1, 2, 3, 4]);   // 5 is the 808, which comes with the original drums
+function file(n, c, i, j) {
+  const key = n + "/" + c, at = i + "/" + j; if (!raws.has(key)) raws.set(key, new Map()); const got = raws.get(key);
+  if (!got.has(at)) { const f = ready.then(async () => { const q = FULL.slots[`${n + 1}/${j === 5 ? "808/original" : PARTS[i].name + "/" + STYLES[j].name}`]; if (!q.pieces[c]) return null; const u = `${q.url}${c}.m4a?v=${q.v}`, r = await fetch(u); if (!r.ok) throw new Error(u); return r.arrayBuffer(); }); got.set(at, f); f.catch(() => { if (got.get(at) === f) got.delete(at); }); }
+  return got.get(at);
 }
+const raw = (n, c) => Promise.all(PARTS.map((_, i) => Promise.all(MAKES(i).map((j) => file(n, c, i, j)))));
+// The styles each part is in, or on its way to: these are fetched before the others, so that a slow connection can start sooner and keep up.
+const wanted = (i) => { const [a, b, f] = between(goal[i]); return (f < 0.001 ? [a] : f > 0.999 ? [b] : [a, b]).flatMap((j) => (j === ORIGINAL && PARTS[i].name === "drums" ? [j, 5] : [j])); };
+const ahead = (n, c) => Promise.all(PARTS.map((_, i) => Promise.all(wanted(i).map((j) => file(n, c, i, j)))));
+const has = (d, i, j) => !!d && d.set[i][j] !== undefined, enough = (c) => { const d = decks.get(c); return !!d && PARTS.every((_, i) => wanted(i).every((j) => has(d, i, j))); };   // null is a silent piece, undefined one that is not here yet
 let lead = 0;   // seconds the browser adds in front of every piece
-function unpack(c) {
-  if (decks.has(c)) return decks.get(c).got; const n = song, d = { c, set: null, nodes: null, t: 0 }; decks.set(c, d);
-  d.got = (async () => { lead = Math.max(0, await tick()) / ctx.sampleRate; const sets = await raw(n, c); d.set = await Promise.all(sets.map((set) => Promise.all(set.map((a) => a && ctx.decodeAudioData(a.slice(0)))))); if (decks.get(c) === d) lay(d); return d; })();
-  d.got.catch((e) => { console.error(e); setTimeout(() => { if (decks.get(c) === d) decks.delete(c); }, S.live ? 1000 : 0); }); return d.got;
+const deck = (c) => { if (!decks.has(c)) decks.set(c, { n: song, c, set: PARTS.map(() => Array(5)), nodes: null, t: 0, full: false }); return decks.get(c); };
+// What to fetch next: one thing at a time, so that on a slow connection a style you ask for never waits long, and the song never runs out.
+const style = (j) => (j === 5 ? ORIGINAL : j);
+function lacking(here, just) {   // [part, styles] still to come, the nearest to what is wanted first. just: only what is wanted
+  const out = []; PARTS.forEach((_, i) => { const w = wanted(i), by = new Map(); for (const j of MAKES(i)) if (!here(i, j) && (!just || w.includes(j))) by.set(style(j), [...(by.get(style(j)) || []), j]); for (const [j, js] of by) out.push([i, js, w.includes(j) ? 0 : Math.abs(j - goal[i] - 2)]); });
+  return out.sort((a, b) => a[2] - b[2]);
 }
-// Puts a piece on the tape: from its first beat, or from where the song has got to if that is later.
+function due() {
+  const b = S.live ? beatNow() : S.beat, c = pieceAt(b), last = Math.ceil(LOOP / CUT) - 1, d = deck(c), e = S.live && c < last && !decks.has(c - 1) ? deck(c + 1) : decks.get(c + 1), left = S.live && going ? ((c + 1) * CUT - b) * SEC : 1e9;
+  const need = (q, just) => (q ? lacking((i, j) => has(q, i, j), just) : []), now = need(d, true), soon = need(e, true), all = need(d), then = need(e);
+  if (now.length && (left > 3 || !soon.length)) return [d, now];
+  if (soon.length && (left < 10 || !all.length)) return [e, left < 6 ? soon : soon.slice(0, 1)];
+  if (now.length) return [d, now]; if (all.length) return [d, all.slice(0, 1)]; if (then.length) return [e, then.slice(0, 1)]; if (!S.live || (c < last && !e)) return null;
+  const to = c + 2 <= last ? [song, c + 2] : c === last && song + 1 < SONGS.length ? [song + 1, 0] : null, got = to && raws.get(to.join("/")), more = to ? lacking((i, j) => !!got && got.has(i + "/" + j)) : []; return more.length ? [{ n: to[0], c: to[1], file: true }, more.slice(0, 1)] : null;
+}
+let fetching = null, trouble = null;
+function load() {
+  return (fetching = fetching || (async () => {
+    lead = Math.max(0, await tick()) / ctx.sampleRate;
+    while (!loop) {
+      const q = due(); if (!q) break; const [d, parts] = q;
+      try {
+        await Promise.all(parts.map(async ([i, js]) => { const got = await Promise.all(js.map((j) => file(d.n, d.c, i, j).then((a) => (d.file || !a ? null : ctx.decodeAudioData(a.slice(0)))))); if (!d.file) { js.forEach((j, k) => { d.set[i][j] = got[k]; }); if (decks.get(d.c) === d) lay(d); } }));
+        if (!d.file) { d.full = !lacking((i, j) => has(d, i, j)).length; balance(); }
+      } catch (e) { console.error(e); if (!S.live) { trouble = e; break; } await new Promise((r) => setTimeout(r, 1000)); }
+    }
+  })().catch((e) => { trouble = e; }).finally(() => { fetching = null; }));
+}
+// Puts a piece on the tape: from its first beat, or from where the song has got to if that is later. Called again when more of its styles have come.
 function lay(d) {
-  if (!S.live || loop || !d.set || d.nodes) return; const from = d.c * CUT * SEC, soon = Math.max(ctx.currentTime + 0.02, motor.t), join = d.c && placeAt(soon) < from - JOIN, t = join ? whenAt(from - JOIN) : soon; if (t === null || placeAt(t) >= Math.min(LOOP, (d.c + 1) * CUT) * SEC) return;
-  const p = placeAt(t), end = motor.t + motor.d; d.t = t; d.nodes = [];
-  d.set.forEach((set, k) => set.forEach((b, j) => { if (!b) return; const n = ctx.createBufferSource(), g = ctx.createGain(); n.buffer = b; g.gain.value = 0; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + JOIN); n.playbackRate.setValueAtTime(speedAt(t), t); if (end > t) n.playbackRate.linearRampToValueAtTime(motor.b, end); n.connect(g).connect(gains[k][j]); n.start(t, lead + PRE + p - from); d.nodes.push({ n, g }); }));
-  leave(d);
+  if (!S.live || loop) return; const todo = d.set.flatMap((set, k) => set.map((b, j) => [b, k, j])).filter(([b, k, j]) => b && !(d.nodes && d.nodes.some((q) => q.k === k && q.j === j))); if (!todo.length) { d.nodes = d.nodes || []; return; }
+  const from = d.c * CUT * SEC, soon = Math.max(ctx.currentTime + 0.02, motor.t), join = d.c && placeAt(soon) < from - JOIN, t = join ? whenAt(from - JOIN) : soon; if (t === null || placeAt(t) >= Math.min(LOOP, (d.c + 1) * CUT) * SEC) return;
+  const p = placeAt(t), end = motor.t + motor.d; if (!d.nodes || !d.nodes.length) d.t = t;
+  const fresh = todo.map(([b, k, j]) => { const n = ctx.createBufferSource(), g = ctx.createGain(); n.buffer = b; g.gain.value = 0; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + JOIN); n.playbackRate.setValueAtTime(speedAt(t), t); if (end > t) n.playbackRate.linearRampToValueAtTime(motor.b, end); n.connect(g).connect(gains[k][j]); n.start(t, lead + PRE + p - from); return { n, g, k, j, t }; });
+  d.nodes = [...(d.nodes || []), ...fresh]; leave(d, fresh);
 }
 // It hands over to the next piece just before that one's first beat.
-function leave(d) { const last = d.c === Math.ceil(LOOP / CUT) - 1, t = last ? null : whenAt((d.c + 1) * CUT * SEC - JOIN); for (const { n, g } of d.nodes) { if (t !== null) { g.gain.setValueAtTime(1, Math.max(t, d.t + JOIN)); g.gain.linearRampToValueAtTime(0, Math.max(t, d.t + JOIN) + JOIN); } n.stop(t === null ? ctx.currentTime + 1e5 : Math.max(t, d.t + JOIN) + JOIN + 0.01); } }
+function leave(d, some = d.nodes) { const last = d.c === Math.ceil(LOOP / CUT) - 1, at = last ? null : whenAt((d.c + 1) * CUT * SEC - JOIN); for (const { n, g, t } of some) { const e = at === null ? null : Math.max(at, t + JOIN); if (e !== null) { g.gain.setValueAtTime(1, e); g.gain.linearRampToValueAtTime(0, e + JOIN); } n.stop(e === null ? ctx.currentTime + 1e5 : e + JOIN + 0.01); } }
 function lift_off(d) { if (d.nodes) for (const { n } of d.nodes) n.stop(ctx.currentTime + (d.t > ctx.currentTime ? 0 : 0.03)); d.nodes = null; }
 // The motor has changed speed: what is playing follows, and what was waiting for its time gets a new one.
 function again(d) {
   if (!d.nodes) return lay(d); const now = ctx.currentTime; if (d.t > now) { lift_off(d); return lay(d); }
-  for (const { n, g } of d.nodes) { ramp(n, motor); if (now >= d.t + JOIN) { g.gain.cancelScheduledValues(now); } } leave(d);
+  d.nodes = d.nodes.filter((q) => { if (q.t <= now) return true; q.n.stop(now); q.g.disconnect(); return false; });   // a style that came this very moment is laid again
+  for (const { n, g, t } of d.nodes) { ramp(n, motor); if (now >= t + JOIN) { g.gain.cancelScheduledValues(now); } } leave(d); lay(d);
 }
 // Keeps the next piece ready, lets go of the last one (after 8 beats, in case a part is turned backwards into it; never more than two are unpacked), and goes on to the next song at the end. Also runs when the page is not being drawn.
 function tend() {
   if (!S.live || loop) return; const b = beatNow(), c = pieceAt(b), last = Math.ceil(LOOP / CUT) - 1; for (const [k, d] of decks) if (k > c + 1 || k < c - 1 || (k < c && b > c * CUT + 8)) { if (k > c) lift_off(d); decks.delete(k); }
   for (const k of raws.keys()) { const [n, q] = k.split("/").map(Number); if (n === song ? q < c - 1 : !(next && next.n === n) && !(n === song + 1 && c === last)) raws.delete(k); }
   for (const d of decks.values()) lay(d);
-  unpack(c).catch(() => {}); if (c < last && !decks.has(c - 1)) unpack(c + 1).catch(() => {});
-  if (b / CUT - c > 0.4) (c + 2 <= last ? raw(song, c + 2) : c === last && song + 1 < SONGS.length ? raw(song + 1, 0) : Promise.resolve()).catch(() => {});
+  load(); balance();
   if (going && b >= LOOP) { silence(); going = false; next = song + 1 < SONGS.length ? { n: song + 1, play: true } : { n: 0, play: false }; change(); }
 }
 setInterval(tend, 250);
@@ -272,7 +303,7 @@ function pull(i, st, d, from, what, t, g) {
   if (what > 0) { for (const [b, v] of voices(d.set[i])) { const [n] = play(b, v, t), o = off(d.c); n.loop = true; n.loopStart = o; n.loopEnd = o + ROLL[what - 1] * SEC; n.start(t, o); } return t; }
   const turnBack = (set, c, t, first) => { const long = (first ? from - c * CUT : CUT) * SEC, end = t + long, late = Math.max(0, ctx.currentTime + (first ? 0.05 : 0.02) - t); if (late > long) return end; for (const [b, v] of voices(set)) { const r = turnedPart(b, lead + PRE - 0.03, long + 0.03), [n, l] = play(r, v, t + late); n.start(t + late, late); l.gain.setValueAtTime(v, Math.max(t + 0.003, end)); l.gain.linearRampToValueAtTime(0, Math.max(t + 0.003, end) + 0.003); n.stop(end + 0.02); } return end; };
   const begin = Math.max(t, ctx.currentTime + 0.05), first = turnBack(d.set[i], d.c, t, true);
-  (async () => { let c = d.c, end = first; const n = song; while (c-- > 0) { const set = unpacked(c) ? decks.get(c).set[i] : await raw(n, c).then((sets) => Promise.all(sets[i].map((a, j) => (a && (j === st || j === 5) ? ctx.decodeAudioData(a.slice(0)) : null)))); if (fx[i] !== f) return; end = turnBack(set, c, end, false); await new Promise((r) => setTimeout(r, Math.max(0, end - ctx.currentTime - 5) * 1000)); if (fx[i] !== f) return; } })().catch((e) => console.error(e)); return begin;
+  (async () => { let c = d.c, end = first; const n = song; while (c-- > 0) { const e = decks.get(c), set = Array(5); for (const j of st === ORIGINAL && PARTS[i].name === "drums" ? [st, 5] : [st]) set[j] = has(e, i, j) ? e.set[i][j] : await file(n, c, i, j).then((a) => a && ctx.decodeAudioData(a.slice(0))); if (fx[i] !== f) return; end = turnBack(set, c, end, false); await new Promise((r) => setTimeout(r, Math.max(0, end - ctx.currentTime - 5) * 1000)); if (fx[i] !== f) return; } })().catch((e) => console.error(e)); return begin;
 }
 // sec seconds of a piece from at, back to front. Turning takes a phone a moment, so only what is needed is turned, and it starts a little later if it has to.
 function turnedPart(b, at, sec) { const o = Math.max(0, Math.round(at * b.sampleRate)), m = Math.min(b.length - o, Math.round(sec * b.sampleRate)), r = ctx.createBuffer(b.numberOfChannels, m, b.sampleRate); for (let c = 0; c < b.numberOfChannels; c++) r.copyToChannel(b.getChannelData(c).slice(o, o + m).reverse(), c); return r; }
@@ -280,29 +311,32 @@ function turnedPart(b, at, sec) { const o = Math.max(0, Math.round(at * b.sample
 // style it is going to, without passing through the ones between, over one beat. Two versions of a part play the same notes, so some are nearly the same
 // wave and would swell by up to 3 dB half way: how alike they are is measured, and the sum is kept equally loud. The whole fade is given to the audio clock at
 // once, so a page that draws slowly, or not at all, still fades smoothly.
-const STEPS = 16, mixes = [], likes = new WeakMap();
-function alike(k) {
-  const d = loop ? null : decks.get(pieceAt(beatNow())), set = loop ? bufs && bufs[k] : d && d.set && d.set[k]; if (!set) return null; if (likes.has(set)) return likes.get(set);
-  const e = all5(0), r = e.map(() => all5(0)), two = (a, b) => { let v = 0; for (let c = 0; c < Math.min(2, a.numberOfChannels, b.numberOfChannels); c++) { const x = a.getChannelData(c), y = b.getChannelData(c), n = Math.min(x.length, y.length); for (let i = 0; i < n; i += 11) v += x[i] * y[i]; } return v; };
-  for (let a = 0; a < 5; a++) if (set[a]) e[a] = two(set[a], set[a]);
-  for (let a = 0; a < 5; a++) for (let b = a + 1; b < 5; b++) r[a][b] = r[b][a] = e[a] > 1e-6 && e[b] > 1e-6 ? clamp(two(set[a], set[b]) / Math.sqrt(e[a] * e[b]), 0, 1) : 0;
-  likes.set(set, r); return r;
+// While a song is still loading, a style may not be here yet: then the part stays in the one it is in until it is.
+const STEPS = 16, mixes = [], likes = new WeakMap(); let waiting = -1;
+function alike(set) {   // how alike versions a and b of a part are, 0 to 1
+  if (!set) return () => 0; if (!likes.has(set)) likes.set(set, new Map()); const seen = likes.get(set), two = (a, b) => { let v = 0; for (let c = 0; c < Math.min(2, a.numberOfChannels, b.numberOfChannels); c++) { const x = a.getChannelData(c), y = b.getChannelData(c), n = Math.min(x.length, y.length); for (let i = 0; i < n; i += 11) v += x[i] * y[i]; } return v; };
+  return (a, b) => { if (!set[a] || !set[b]) return 0; const key = Math.min(a, b) + "" + Math.max(a, b); if (!seen.has(key)) { const p = two(set[a], set[a]) * two(set[b], set[b]); seen.set(key, p > 1e-12 ? clamp(two(set[a], set[b]) / Math.sqrt(p), 0, 1) : 0); } return seen.get(key); };
 }
-const all5 = (v) => Array(5).fill(v);
-function even(w, r) { let p = 0; for (let a = 0; a < 5; a++) for (let b = 0; b < 5; b++) if (w[a] && w[b]) p += w[a] * w[b] * (a === b ? 1 : r ? r[a][b] : 0); return p > 1e-9 ? w.map((v) => v / Math.sqrt(p)) : w; }
-function towards(pos, r) { const [a, b, f] = between(pos), w = all5(0); w[a] = Math.cos((f * Math.PI) / 2); w[b] = f ? Math.sin((f * Math.PI) / 2) : 0; return even(w, r); }
-function mixAt(m, t) { const u = m.d ? clamp((t - m.t) / m.d, 0, 1) : 1, q = ((1 - Math.cos(u * Math.PI)) * Math.PI) / 4; return u === 1 ? m.to : even(m.to.map((v, j) => Math.cos(q) * m.from[j] + Math.sin(q) * v), m.r); }
+const none = () => Array(5).fill(0), only = (j) => none().map((_, q) => (q === j ? 1 : 0));
+function even(w, like) { let p = 0; for (let a = 0; a < 5; a++) for (let b = 0; b < 5; b++) if (w[a] && w[b]) p += w[a] * w[b] * (a === b ? 1 : like(a, b)); return p > 1e-9 ? w.map((v) => v / Math.sqrt(p)) : w; }
+function shape(pos) { const [a, b, f] = between(pos), w = none(); if (f < 0.999) w[a] = Math.cos((f * Math.PI) / 2); if (f > 0.001) w[b] = Math.sin((f * Math.PI) / 2); return w; }
+function mixAt(m, t) { const u = m.d ? clamp((t - m.t) / m.d, 0, 1) : 1, q = ((1 - Math.cos(u * Math.PI)) * Math.PI) / 4; return u === 1 ? m.to : even(m.to.map((v, j) => Math.cos(q) * m.from[j] + Math.sin(q) * v), m.like); }
 function balance(now) {
-  if (!gains) return; const t = ctx.currentTime, at = (w, j) => w[j === 5 ? ORIGINAL : j];   // the 808 goes with the original drums
+  if (!gains) return; const t = ctx.currentTime, at = (w, j) => w[j === 5 ? ORIGINAL : j], d = loop ? null : decks.get(pieceAt(beatNow())); let late = -1;   // the 808 goes with the original drums
   gains.forEach((set, k) => {
-    const m = mixes[k], held = !now && [...grabs.values()].some((g) => g.i === k && g.axis === "style"), key = held ? "held" + S.pos[k] : "to" + goal[k]; if (!now && m && m.key === key) return;
-    if (now || !m) { const to = towards(goal[k], alike(k)); mixes[k] = { key, to, from: to, t, d: 0 }; set.forEach((g, j) => { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(at(to, j), t); }); return; }
-    const r = alike(k), from = mixAt(m, t);
-    if (held) { const to = towards(S.pos[k], r); mixes[k] = { key, to, from: to, t, d: 0 }; set.forEach((g, j) => { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(at(to, j), t, 0.035); }); return; }
-    const to = towards(goal[k], r), far = Math.min(1, Math.hypot(...to.map((v, j) => v - from[j])) / Math.SQRT2), f = (mixes[k] = { key, to, from, r, t, d: Math.max(0.12, SEC * Math.sqrt(far)) }), step = f.d / STEPS;
+    const bufsOf = loop ? bufs && bufs[k] : d && d.set[k], here = (j) => loop || (bufsOf && bufsOf[j] !== undefined && (j !== ORIGINAL || set.length < 6 || bufsOf[5] !== undefined)), m = mixes[k], held = !now && [...grabs.values()].some((g) => g.i === k && g.axis === "style"), pos = held ? S.pos[k] : goal[k];
+    if (!loop && !bufsOf) return; if (!wanted(k).every((j) => j === 5 || here(j))) late = Math.round(goal[k]) + 2;
+    const key = (held ? "held" : "to") + pos + [0, 1, 2, 3, 4].map((j) => (here(j) ? 1 : 0)).join(""); if (!now && m && m.key === key) return;
+    const can = (w) => { const v = w.map((x, j) => (here(j) ? x : 0)); return v.some((x) => x > 0.01) ? v : null; }, like = alike(bufsOf), near = [0, 1, 2, 3, 4].filter(here).sort((a, b) => Math.abs(a - 2 - pos) - Math.abs(b - 2 - pos))[0];
+    const w = can(shape(pos)) || (m && !now && can(m.to)) || (near === undefined ? null : only(near)); if (!w) return; const to = even(w, like);
+    if (now || !m) { mixes[k] = { key, to, from: to, like, t, d: 0 }; set.forEach((g, j) => { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(at(to, j), t); }); return; }
+    if (held) { mixes[k] = { key, to, from: to, like, t, d: 0 }; set.forEach((g, j) => { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(at(to, j), t, 0.035); }); return; }
+    if (!m.key.startsWith("held") && to.every((v, j) => Math.abs(v - m.to[j]) < 1e-3)) { m.key = key; return; }   // it is there, or on its way
+    const from = mixAt(m, t), far = Math.min(1, Math.hypot(...to.map((v, j) => v - from[j])) / Math.SQRT2), f = (mixes[k] = { key, to, from, like, t, d: Math.max(0.12, SEC * Math.sqrt(far)) }), step = f.d / STEPS;
     const ws = Array.from({ length: STEPS }, (_, s) => mixAt(f, t + (s + 1) * step + 1e-6)); ws[STEPS - 1] = to;
     set.forEach((g, j) => { g.gain.cancelScheduledValues(t); ws.forEach((w, s) => g.gain.setTargetAtTime(at(w, j), t + s * step, step / 2)); });
   });
+  if (late !== waiting && !grabs.size) { waiting = late; $("say").textContent = late < 0 ? HELP : "Loading " + STYLES[late].name + "."; }
 }
 
 // ---------- every frame ----------
